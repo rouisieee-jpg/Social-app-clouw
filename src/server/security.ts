@@ -1,0 +1,216 @@
+import crypto from 'crypto';
+import type { Request, Response } from 'express';
+
+export const OWNER_EMAIL = 'renatarodriguez0211@gmail.com';
+export const SESSION_COOKIE_NAME = 'clouw_session';
+
+const RUNTIME_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
+
+export function hashPassword(password: string): string {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derived = crypto.scryptSync(password, salt, 64).toString('hex');
+  return `${salt}:${derived}`;
+}
+
+export function verifyPassword(password: string, storedHash: string): boolean {
+  if (!storedHash || !storedHash.includes(':')) return false;
+  const [salt, key] = storedHash.split(':');
+  if (!salt || !key) return false;
+  try {
+    const derived = crypto.scryptSync(password, salt, 64);
+    const keyBuf = Buffer.from(key, 'hex');
+    if (derived.length !== keyBuf.length) return false;
+    return crypto.timingSafeEqual(derived, keyBuf);
+  } catch {
+    return false;
+  }
+}
+
+export interface SessionPayload {
+  userId: number;
+  uid: string;
+  role: string;
+  exp: number;
+}
+
+export function signToken(payload: Omit<SessionPayload, 'exp'>, ttlSeconds = 60 * 60 * 24 * 30): string {
+  const full: SessionPayload = {
+    ...payload,
+    exp: Math.floor(Date.now() / 1000) + ttlSeconds,
+  };
+  const encoded = Buffer.from(JSON.stringify(full)).toString('base64url');
+  const sig = crypto.createHmac('sha256', RUNTIME_SECRET).update(encoded).digest('base64url');
+  return `${encoded}.${sig}`;
+}
+
+export function verifyToken(token: string): SessionPayload | null {
+  if (!token || !token.includes('.')) return null;
+  const [encoded, sig] = token.split('.');
+  if (!encoded || !sig) return null;
+  const expected = crypto.createHmac('sha256', RUNTIME_SECRET).update(encoded).digest('base64url');
+  const a = Buffer.from(sig);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+  try {
+    const parsed = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8')) as SessionPayload;
+    if (!parsed || typeof parsed.userId !== 'number' || typeof parsed.exp !== 'number') return null;
+    if (parsed.exp < Math.floor(Date.now() / 1000)) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function hashSha256(value: string): string {
+  return crypto.createHash('sha256').update(value).digest('hex');
+}
+
+export function hmacAudit(value: string): string {
+  return crypto.createHmac('sha256', RUNTIME_SECRET).update(value).digest('hex');
+}
+
+export function parseCookies(cookieHeader?: string): Record<string, string> {
+  const result: Record<string, string> = {};
+  if (!cookieHeader) return result;
+  for (const part of cookieHeader.split(';')) {
+    const idx = part.indexOf('=');
+    if (idx === -1) continue;
+    const key = part.slice(0, idx).trim();
+    const val = decodeURIComponent(part.slice(idx + 1).trim());
+    if (key) result[key] = val;
+  }
+  return result;
+}
+
+export function setSessionCookie(req: Request, res: Response, token: string, remember: boolean): void {
+  const isHttps =
+    req.secure ||
+    req.headers['x-forwarded-proto'] === 'https' ||
+    (req.headers.origin && req.headers.origin.startsWith('https://'));
+
+  const maxAge = remember ? 60 * 60 * 24 * 30 : 60 * 60 * 12;
+  const parts = [
+    `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}`,
+    'Path=/',
+    'HttpOnly',
+    `Max-Age=${maxAge}`,
+  ];
+  if (isHttps) {
+    parts.push('Secure', 'SameSite=None', 'Partitioned');
+  } else {
+    parts.push('SameSite=Lax');
+  }
+  res.setHeader('Set-Cookie', parts.join('; '));
+}
+
+export function clearSessionCookie(req: Request, res: Response): void {
+  const isHttps =
+    req.secure ||
+    req.headers['x-forwarded-proto'] === 'https' ||
+    (req.headers.origin && req.headers.origin.startsWith('https://'));
+
+  const parts = [
+    `${SESSION_COOKIE_NAME}=`,
+    'Path=/',
+    'HttpOnly',
+    'Max-Age=0',
+  ];
+  if (isHttps) {
+    parts.push('Secure', 'SameSite=None', 'Partitioned');
+  } else {
+    parts.push('SameSite=Lax');
+  }
+  res.setHeader('Set-Cookie', parts.join('; '));
+}
+
+export function validateSafeMediaUrl(url: string | null | undefined): boolean {
+  if (!url) return true;
+  const trimmed = url.trim();
+  if (trimmed.startsWith('/uploads/') || trimmed.startsWith('/src/assets/')) {
+    return !trimmed.includes('..');
+  }
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
+export function calculateAge(dobStr: string): number | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dobStr)) return null;
+  const dob = new Date(`${dobStr}T00:00:00Z`);
+  if (Number.isNaN(dob.getTime())) return null;
+  const now = new Date();
+  let age = now.getUTCFullYear() - dob.getUTCFullYear();
+  const monthDiff = now.getUTCMonth() - dob.getUTCMonth();
+  if (monthDiff < 0 || (monthDiff === 0 && now.getUTCDate() < dob.getUTCDate())) {
+    age--;
+  }
+  return age;
+}
+
+const rateLimits = new Map<string, { count: number; resetAt: number }>();
+
+export function checkRateLimit(key: string, maxRequests: number, windowMs: number): boolean {
+  const now = Date.now();
+  const entry = rateLimits.get(key);
+  if (!entry || entry.resetAt <= now) {
+    rateLimits.set(key, { count: 1, resetAt: now + windowMs });
+    return true;
+  }
+  if (entry.count >= maxRequests) {
+    return false;
+  }
+  entry.count += 1;
+  return true;
+}
+
+export function generateInviteCode(): string {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const bytes = crypto.randomBytes(8);
+  let code = 'CLOUW-';
+  for (let i = 0; i < 8; i++) {
+    if (i === 4) code += '-';
+    code += chars[bytes[i] % chars.length];
+  }
+  return code;
+}
+
+export function toPublicUser(user: any) {
+  if (!user) return null;
+  return {
+    id: user.id,
+    uid: user.uid,
+    username: user.username,
+    alias: user.alias,
+    avatarUrl: user.avatarUrl || '',
+    bio: user.bio || '',
+    role: user.role,
+    accountStatus: user.accountStatus,
+    isPrivate: Boolean(user.isPrivate),
+    isVerified: Boolean(user.isVerified),
+    verificationBadge: user.verificationBadge || 'none',
+    verificationCategory: user.verificationCategory || '',
+    isOfficial: Boolean(user.isOfficial),
+    isBot: Boolean(user.isBot),
+    isTestAccount: Boolean(user.isTestAccount),
+    allowMessagesFrom: user.allowMessagesFrom || 'everyone',
+    allowNotesReplies: Boolean(user.allowNotesReplies),
+    createdAt: user.createdAt,
+  };
+}
+
+export function toSelfUser(user: any) {
+  if (!user) return null;
+  return {
+    ...toPublicUser(user),
+    email: user.email,
+    dob: user.dob,
+    approvalStatus: user.approvalStatus,
+    themePreference: user.themePreference || 'auto',
+    notificationPrefs: user.notificationPrefs,
+    inviteCodeUsed: user.inviteCodeUsed || null,
+    acceptedRulesAt: user.acceptedRulesAt || null,
+  };
+}

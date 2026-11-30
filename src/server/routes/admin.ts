@@ -1,0 +1,901 @@
+import crypto from 'crypto';
+import { Router } from 'express';
+import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import { db } from '../../db/index.ts';
+import {
+  adminLogs,
+  appSettings,
+  botsConfig,
+  follows,
+  inviteCodes,
+  inviteRequests,
+  mailboxMessages,
+  posts,
+  reports,
+  users,
+} from '../../db/schema.ts';
+import { isEmailProviderConfigured, sendInviteCodeEmail } from '../email.ts';
+import {
+  type AuthenticatedRequest,
+  createNotification,
+  requireAdmin,
+  requireAuth,
+} from '../helpers.ts';
+import {
+  generateInviteCode,
+  hashPassword,
+  toPublicUser,
+  validateSafeMediaUrl,
+} from '../security.ts';
+
+export const adminRouter = Router();
+
+adminRouter.use(requireAuth, requireAdmin);
+
+async function logAdminAction(
+  adminUserId: number,
+  action: string,
+  targetType: string,
+  targetId?: string,
+  details?: string
+) {
+  await db.insert(adminLogs).values({
+    adminUserId,
+    action,
+    targetType,
+    targetId: targetId || null,
+    details: details || null,
+  });
+}
+
+// --- Overview & Stats ---
+adminRouter.get('/overview', async (_req, res) => {
+  try {
+    const [
+      usersCount,
+      postsCount,
+      draftsCount,
+      pendingRequestsCount,
+      pendingReportsCount,
+      pendingMailboxCount,
+      botsCount,
+      officialCount,
+    ] = await Promise.all([
+      db.select({ count: sql<number>`COUNT(*)::int` }).from(users),
+      db.select({ count: sql<number>`COUNT(*)::int` }).from(posts).where(eq(posts.status, 'published')),
+      db.select({ count: sql<number>`COUNT(*)::int` }).from(posts).where(eq(posts.status, 'draft')),
+      db.select({ count: sql<number>`COUNT(*)::int` }).from(inviteRequests).where(eq(inviteRequests.status, 'pending')),
+      db.select({ count: sql<number>`COUNT(*)::int` }).from(reports).where(eq(reports.status, 'pending')),
+      db.select({ count: sql<number>`COUNT(*)::int` }).from(mailboxMessages).where(eq(mailboxMessages.status, 'pending')),
+      db.select({ count: sql<number>`COUNT(*)::int` }).from(users).where(eq(users.isBot, true)),
+      db.select({ count: sql<number>`COUNT(*)::int` }).from(users).where(eq(users.isOfficial, true)),
+    ]);
+    const [accessSetting] = await db
+      .select({ value: appSettings.value })
+      .from(appSettings)
+      .where(eq(appSettings.key, 'allow_public_invite_requests'))
+      .limit(1);
+
+    res.json({
+      stats: {
+        totalUsers: usersCount[0]?.count || 0,
+        publishedPosts: postsCount[0]?.count || 0,
+        pendingDrafts: draftsCount[0]?.count || 0,
+        pendingInviteRequests: pendingRequestsCount[0]?.count || 0,
+        pendingReports: pendingReportsCount[0]?.count || 0,
+        pendingMailbox: pendingMailboxCount[0]?.count || 0,
+        botsCount: botsCount[0]?.count || 0,
+        officialCount: officialCount[0]?.count || 0,
+      },
+      allowPublicInviteRequests: accessSetting ? accessSetting.value === 'true' : false,
+      emailStatus: isEmailProviderConfigured(),
+    });
+  } catch (err) {
+    console.error('Admin overview error:', err);
+    res.status(500).json({ error: 'Error al cargar resumen administrativo.' });
+  }
+});
+
+// --- Users & Verifications ---
+adminRouter.get('/users', async (_req, res) => {
+  try {
+    const allUsers = await db.select().from(users).orderBy(desc(users.createdAt));
+    const followerCounts = await db
+      .select({
+        userId: follows.followingId,
+        count: sql<number>`COUNT(*)::int`,
+      })
+      .from(follows)
+      .where(eq(follows.status, 'accepted'))
+      .groupBy(follows.followingId);
+    const fMap = new Map(followerCounts.map((f) => [f.userId, f.count]));
+
+    res.json({
+      users: allUsers.map((u) => ({
+        ...toPublicUser(u),
+        email: u.email,
+        approvalStatus: u.approvalStatus,
+        inviteCodeUsed: u.inviteCodeUsed,
+        followersCount: fMap.get(u.id) || 0,
+      })),
+    });
+  } catch (err) {
+    console.error('Admin users error:', err);
+    res.status(500).json({ error: 'Error al cargar usuarios.' });
+  }
+});
+
+adminRouter.patch('/users/:id', async (req: AuthenticatedRequest, res) => {
+  try {
+    const me = req.authUser!;
+    const targetId = Number(req.params.id);
+    const [target] = await db.select().from(users).where(eq(users.id, targetId)).limit(1);
+    if (!target) return res.status(404).json({ error: 'Usuario no encontrado.' });
+
+    if (target.role === 'owner' && me.id !== target.id) {
+      return res.status(403).json({ error: 'No puedes modificar la cuenta de la propietaria.' });
+    }
+
+    const {
+      accountStatus,
+      approvalStatus,
+      isVerified,
+      verificationBadge,
+      verificationCategory,
+      role,
+      isTestAccount,
+    } = req.body || {};
+
+    const updates: Partial<typeof users.$inferInsert> = {};
+    if (accountStatus && ['active', 'pending', 'suspended', 'rejected'].includes(String(accountStatus))) {
+      updates.accountStatus = String(accountStatus);
+    }
+    if (approvalStatus && ['approved', 'pending', 'rejected'].includes(String(approvalStatus))) {
+      updates.approvalStatus = String(approvalStatus);
+    }
+    if (typeof isVerified === 'boolean') updates.isVerified = isVerified;
+    if (verificationBadge && ['none', 'verified', 'official', 'bot', 'founder'].includes(String(verificationBadge))) {
+      updates.verificationBadge = String(verificationBadge);
+    }
+    if (verificationCategory !== undefined) {
+      updates.verificationCategory = String(verificationCategory).trim().slice(0, 60);
+    }
+    if (typeof isTestAccount === 'boolean') updates.isTestAccount = isTestAccount;
+    if (role && ['user', 'admin', 'official', 'bot'].includes(String(role))) {
+      if (me.role !== 'owner') {
+        return res.status(403).json({ error: 'Solo la propietaria puede modificar roles administrativos.' });
+      }
+      updates.role = String(role);
+    }
+
+    const [updated] = await db.update(users).set(updates).where(eq(users.id, targetId)).returning();
+    await logAdminAction(me.id, 'user_updated', 'user', String(targetId), JSON.stringify(updates));
+
+    res.json({
+      user: {
+        ...toPublicUser(updated),
+        email: updated.email,
+        approvalStatus: updated.approvalStatus,
+      },
+    });
+  } catch (err) {
+    console.error('Admin update user error:', err);
+    res.status(500).json({ error: 'No se pudo actualizar el usuario.' });
+  }
+});
+
+// --- Invite Codes & Invite Requests ---
+adminRouter.get('/invites', async (_req, res) => {
+  try {
+    // Auto-expire past-due available codes
+    await db
+      .update(inviteCodes)
+      .set({ status: 'expired' })
+      .where(and(eq(inviteCodes.status, 'available'), sql`${inviteCodes.expiresAt} IS NOT NULL AND ${inviteCodes.expiresAt} < NOW()`));
+
+    const [codes, requests, allUsers] = await Promise.all([
+      db.select().from(inviteCodes).orderBy(desc(inviteCodes.createdAt)),
+      db.select().from(inviteRequests).orderBy(desc(inviteRequests.createdAt)),
+      db.select({ id: users.id, username: users.username, alias: users.alias }).from(users),
+    ]);
+
+    const userMap = new Map(allUsers.map((u) => [u.id, u]));
+    const codeMap = new Map(codes.map((c) => [c.id, c]));
+
+    res.json({
+      codes: codes.map((c) => ({
+        ...c,
+        usedBy: c.usedByUserId ? userMap.get(c.usedByUserId) || null : null,
+      })),
+      requests: requests.map((r) => ({
+        ...r,
+        generatedCode: r.generatedCodeId ? codeMap.get(r.generatedCodeId)?.code || null : null,
+      })),
+    });
+  } catch (err) {
+    console.error('Admin invites error:', err);
+    res.status(500).json({ error: 'Error al cargar invitaciones.' });
+  }
+});
+
+adminRouter.post('/invites/generate', async (req: AuthenticatedRequest, res) => {
+  try {
+    const me = req.authUser!;
+    const count = Math.min(20, Math.max(1, Number(req.body?.count || 1)));
+    const expiresInDays = req.body?.expiresInDays ? Number(req.body.expiresInDays) : null;
+    const assignedEmail = req.body?.assignedEmail ? String(req.body.assignedEmail).trim().toLowerCase() : null;
+
+    const expiresAt = expiresInDays && expiresInDays > 0 ? new Date(Date.now() + expiresInDays * 86400 * 1000) : null;
+    const createdCodes: (typeof inviteCodes.$inferSelect)[] = [];
+
+    for (let i = 0; i < count; i++) {
+      const code = generateInviteCode();
+      const [inserted] = await db
+        .insert(inviteCodes)
+        .values({
+          code,
+          status: 'available',
+          createdByUserId: me.id,
+          assignedEmail: count === 1 ? assignedEmail : null,
+          expiresAt,
+        })
+        .returning();
+      createdCodes.push(inserted);
+    }
+
+    await logAdminAction(me.id, 'invites_generated', 'invite_code', undefined, `Generados ${count} códigos`);
+    res.status(201).json({ codes: createdCodes });
+  } catch (err) {
+    console.error('Generate invites error:', err);
+    res.status(500).json({ error: 'No se pudieron generar códigos.' });
+  }
+});
+
+adminRouter.post('/invites/:id/revoke', async (req: AuthenticatedRequest, res) => {
+  try {
+    const me = req.authUser!;
+    const id = Number(req.params.id);
+    const [existing] = await db.select().from(inviteCodes).where(eq(inviteCodes.id, id)).limit(1);
+    if (!existing) return res.status(404).json({ error: 'Código no encontrado.' });
+    if (existing.status === 'used') return res.status(400).json({ error: 'Un código ya utilizado no puede revocarse.' });
+
+    const [updated] = await db.update(inviteCodes).set({ status: 'revoked' }).where(eq(inviteCodes.id, id)).returning();
+    await logAdminAction(me.id, 'invite_revoked', 'invite_code', String(id), existing.code);
+    res.json({ code: updated });
+  } catch (err) {
+    console.error('Revoke invite error:', err);
+    res.status(500).json({ error: 'No se pudo revocar el código.' });
+  }
+});
+
+adminRouter.post('/invites/:id/send-email', async (req: AuthenticatedRequest, res) => {
+  try {
+    const me = req.authUser!;
+    const id = Number(req.params.id);
+    const toEmail = String(req.body?.email || '').trim().toLowerCase();
+    const [codeRow] = await db.select().from(inviteCodes).where(eq(inviteCodes.id, id)).limit(1);
+    if (!codeRow) return res.status(404).json({ error: 'Código no encontrado.' });
+    const recipient = toEmail || codeRow.assignedEmail || '';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)) {
+      return res.status(400).json({ error: 'Indica un correo electrónico válido.' });
+    }
+
+    const result = await sendInviteCodeEmail(recipient, codeRow.code);
+    if (!result.sent) {
+      return res.status(503).json({
+        error: result.error || 'No se pudo enviar el correo.',
+        configured: result.configured,
+      });
+    }
+
+    await db.update(inviteCodes).set({ assignedEmail: recipient }).where(eq(inviteCodes.id, id));
+    await logAdminAction(me.id, 'invite_emailed', 'invite_code', String(id), `Enviado a ${recipient}`);
+    res.json({ ok: true, provider: result.provider });
+  } catch (err) {
+    console.error('Send invite email error:', err);
+    res.status(500).json({ error: 'Error al enviar el correo de invitación.' });
+  }
+});
+
+adminRouter.post('/invite-requests/:id/review', async (req: AuthenticatedRequest, res) => {
+  try {
+    const me = req.authUser!;
+    const reqId = Number(req.params.id);
+    const { action, sendEmail: shouldEmail, expiresInDays } = req.body || {};
+    const [invReq] = await db.select().from(inviteRequests).where(eq(inviteRequests.id, reqId)).limit(1);
+    if (!invReq) return res.status(404).json({ error: 'Solicitud no encontrada.' });
+
+    if (action === 'reject') {
+      const [updated] = await db
+        .update(inviteRequests)
+        .set({ status: 'rejected', reviewedByUserId: me.id, reviewedAt: new Date() })
+        .where(eq(inviteRequests.id, reqId))
+        .returning();
+      await logAdminAction(me.id, 'invite_request_rejected', 'invite_request', String(reqId), invReq.email);
+      return res.json({ request: updated });
+    }
+
+    if (action !== 'approve') {
+      return res.status(400).json({ error: 'Acción inválida.' });
+    }
+
+    const codeStr = generateInviteCode();
+    const expiresAt = expiresInDays && Number(expiresInDays) > 0 ? new Date(Date.now() + Number(expiresInDays) * 86400 * 1000) : null;
+    const [codeRow] = await db
+      .insert(inviteCodes)
+      .values({
+        code: codeStr,
+        status: 'available',
+        createdByUserId: me.id,
+        assignedEmail: invReq.email,
+        expiresAt,
+      })
+      .returning();
+
+    const [updatedReq] = await db
+      .update(inviteRequests)
+      .set({
+        status: 'approved',
+        generatedCodeId: codeRow.id,
+        reviewedByUserId: me.id,
+        reviewedAt: new Date(),
+      })
+      .where(eq(inviteRequests.id, reqId))
+      .returning();
+
+    let emailResult = null;
+    if (shouldEmail) {
+      emailResult = await sendInviteCodeEmail(invReq.email, codeStr, invReq.desiredUsername);
+    }
+
+    await logAdminAction(me.id, 'invite_request_approved', 'invite_request', String(reqId), `Código ${codeStr}`);
+    res.json({ request: updatedReq, code: codeRow, emailResult });
+  } catch (err) {
+    console.error('Review invite request error:', err);
+    res.status(500).json({ error: 'Error al revisar la solicitud.' });
+  }
+});
+
+// --- Official Accounts ---
+adminRouter.post('/official', async (req: AuthenticatedRequest, res) => {
+  try {
+    const me = req.authUser!;
+    const { username, alias, bio, avatarUrl, category } = req.body || {};
+    const cleanUsername = String(username || '').trim().toLowerCase();
+    if (!/^[a-z0-9_]{3,24}$/.test(cleanUsername)) {
+      return res.status(400).json({ error: 'Usuario inválido (3–24 caracteres alfanuméricos).' });
+    }
+    if (avatarUrl && !validateSafeMediaUrl(String(avatarUrl))) {
+      return res.status(400).json({ error: 'URL de avatar inválida.' });
+    }
+
+    const [dup] = await db.select({ id: users.id }).from(users).where(eq(users.username, cleanUsername)).limit(1);
+    if (dup) return res.status(409).json({ error: 'Ese usuario ya existe.' });
+
+    const [created] = await db
+      .insert(users)
+      .values({
+        uid: `official_${crypto.randomUUID()}`,
+        username: cleanUsername,
+        alias: String(alias || cleanUsername).trim().slice(0, 40),
+        email: `${cleanUsername}@official.clouw.app`,
+        passwordHash: hashPassword(crypto.randomBytes(24).toString('hex')),
+        dob: '2024-01-01',
+        avatarUrl: avatarUrl ? String(avatarUrl).trim() : '',
+        bio: String(bio || '').trim().slice(0, 300),
+        role: 'official',
+        accountStatus: 'active',
+        approvalStatus: 'approved',
+        isVerified: true,
+        verificationBadge: 'official',
+        verificationCategory: String(category || 'Cuenta Oficial').trim().slice(0, 60),
+        isOfficial: true,
+      })
+      .returning();
+
+    await logAdminAction(me.id, 'official_created', 'user', String(created.id), `@${cleanUsername}`);
+    res.status(201).json({ official: toPublicUser(created) });
+  } catch (err) {
+    console.error('Create official account error:', err);
+    res.status(500).json({ error: 'No se pudo crear la cuenta oficial.' });
+  }
+});
+
+adminRouter.post('/official/:id/post', async (req: AuthenticatedRequest, res) => {
+  try {
+    const me = req.authUser!;
+    const officialId = Number(req.params.id);
+    const [target] = await db.select().from(users).where(and(eq(users.id, officialId), eq(users.isOfficial, true))).limit(1);
+    if (!target) return res.status(404).json({ error: 'Cuenta oficial no encontrada.' });
+
+    const { mediaUrl, mediaType, caption } = req.body || {};
+    if (!mediaUrl || !validateSafeMediaUrl(String(mediaUrl))) {
+      return res.status(400).json({ error: 'Imagen o video inválido.' });
+    }
+
+    const [created] = await db
+      .insert(posts)
+      .values({
+        authorId: target.id,
+        mediaUrl: String(mediaUrl).trim(),
+        mediaType: mediaType === 'video' ? 'video' : 'image',
+        caption: String(caption || '').trim().slice(0, 2200),
+        status: 'published',
+      })
+      .returning();
+
+    await logAdminAction(me.id, 'official_post_published', 'post', String(created.id), `@${target.username}`);
+    res.status(201).json({ post: created });
+  } catch (err) {
+    console.error('Official post error:', err);
+    res.status(500).json({ error: 'No se pudo publicar en la cuenta oficial.' });
+  }
+});
+
+// --- Bots & Drafts Management ---
+adminRouter.get('/bots', async (_req, res) => {
+  try {
+    const botUsers = await db.select().from(users).where(eq(users.isBot, true)).orderBy(desc(users.createdAt));
+    if (botUsers.length === 0) return res.json({ bots: [], drafts: [] });
+
+    const botIds = botUsers.map((b) => b.id);
+    const [configs, draftRows] = await Promise.all([
+      db.select().from(botsConfig).where(inArray(botsConfig.userId, botIds)),
+      db.select().from(posts).where(and(inArray(posts.authorId, botIds), eq(posts.status, 'draft'))).orderBy(desc(posts.createdAt)),
+    ]);
+
+    const cfgMap = new Map(configs.map((c) => [c.userId, c]));
+    const botMap = new Map(botUsers.map((b) => [b.id, toPublicUser(b)]));
+
+    res.json({
+      bots: botUsers.map((b) => ({
+        user: toPublicUser(b),
+        config: cfgMap.get(b.id) || null,
+      })),
+      drafts: draftRows.map((d) => ({
+        ...d,
+        author: botMap.get(d.authorId) || null,
+      })),
+    });
+  } catch (err) {
+    console.error('List bots error:', err);
+    res.status(500).json({ error: 'Error al cargar bots.' });
+  }
+});
+
+adminRouter.post('/bots', async (req: AuthenticatedRequest, res) => {
+  try {
+    const me = req.authUser!;
+    const {
+      username,
+      alias,
+      avatarUrl,
+      bio,
+      category,
+      purpose,
+      behavior,
+      autoReplyEnabled,
+      autoReplyTemplate,
+      isVerified,
+    } = req.body || {};
+
+    const cleanUsername = String(username || '').trim().toLowerCase();
+    if (!/^[a-z0-9_]{3,24}$/.test(cleanUsername)) {
+      return res.status(400).json({ error: 'El usuario del bot debe tener 3–24 caracteres alfanuméricos.' });
+    }
+    if (!category || !purpose || !behavior) {
+      return res.status(400).json({ error: 'Categoría, función y comportamiento son obligatorios.' });
+    }
+    if (avatarUrl && !validateSafeMediaUrl(String(avatarUrl))) {
+      return res.status(400).json({ error: 'URL de avatar inválida.' });
+    }
+
+    const [dup] = await db.select({ id: users.id }).from(users).where(eq(users.username, cleanUsername)).limit(1);
+    if (dup) return res.status(409).json({ error: 'Ese nombre de usuario ya existe.' });
+
+    const created = await db.transaction(async (tx) => {
+      const [botUser] = await tx
+        .insert(users)
+        .values({
+          uid: `bot_${crypto.randomUUID()}`,
+          username: cleanUsername,
+          alias: String(alias || cleanUsername).trim().slice(0, 40),
+          email: `${cleanUsername}@bot.clouw.internal`,
+          passwordHash: hashPassword(crypto.randomBytes(24).toString('hex')),
+          dob: '2024-01-01',
+          avatarUrl: avatarUrl ? String(avatarUrl).trim() : '',
+          bio: String(bio || '').trim().slice(0, 300),
+          role: 'bot',
+          accountStatus: 'active',
+          approvalStatus: 'approved',
+          isVerified: Boolean(isVerified),
+          verificationBadge: isVerified ? 'bot' : 'none',
+          verificationCategory: String(category).trim().slice(0, 60),
+          isBot: true,
+        })
+        .returning();
+
+      const [cfg] = await tx
+        .insert(botsConfig)
+        .values({
+          userId: botUser.id,
+          category: String(category).trim().slice(0, 60),
+          purpose: String(purpose).trim().slice(0, 300),
+          behavior: String(behavior).trim().slice(0, 500),
+          autoReplyEnabled: Boolean(autoReplyEnabled),
+          autoReplyTemplate: String(autoReplyTemplate || '').trim().slice(0, 500),
+          isActive: true,
+        })
+        .returning();
+
+      return { botUser, cfg };
+    });
+
+    await logAdminAction(me.id, 'bot_created', 'user', String(created.botUser.id), `@${cleanUsername}`);
+    res.status(201).json({ user: toPublicUser(created.botUser), config: created.cfg });
+  } catch (err) {
+    console.error('Create bot error:', err);
+    res.status(500).json({ error: 'No se pudo crear el bot.' });
+  }
+});
+
+adminRouter.patch('/bots/:id', async (req: AuthenticatedRequest, res) => {
+  try {
+    const me = req.authUser!;
+    const botUserId = Number(req.params.id);
+    const [botUser] = await db.select().from(users).where(and(eq(users.id, botUserId), eq(users.isBot, true))).limit(1);
+    if (!botUser) return res.status(404).json({ error: 'Bot no encontrado.' });
+
+    const {
+      alias,
+      avatarUrl,
+      bio,
+      category,
+      purpose,
+      behavior,
+      autoReplyEnabled,
+      autoReplyTemplate,
+      isActive,
+      isVerified,
+    } = req.body || {};
+
+    const userUpdates: Partial<typeof users.$inferInsert> = {};
+    if (alias !== undefined) userUpdates.alias = String(alias).trim().slice(0, 40);
+    if (bio !== undefined) userUpdates.bio = String(bio).trim().slice(0, 300);
+    if (avatarUrl !== undefined && validateSafeMediaUrl(String(avatarUrl))) {
+      userUpdates.avatarUrl = String(avatarUrl).trim();
+    }
+    if (typeof isVerified === 'boolean') {
+      userUpdates.isVerified = isVerified;
+      userUpdates.verificationBadge = isVerified ? 'bot' : 'none';
+    }
+    if (typeof isActive === 'boolean') {
+      userUpdates.accountStatus = isActive ? 'active' : 'suspended';
+    }
+
+    if (Object.keys(userUpdates).length > 0) {
+      await db.update(users).set(userUpdates).where(eq(users.id, botUserId));
+    }
+
+    const cfgUpdates: Partial<typeof botsConfig.$inferInsert> = {};
+    if (category !== undefined) cfgUpdates.category = String(category).trim().slice(0, 60);
+    if (purpose !== undefined) cfgUpdates.purpose = String(purpose).trim().slice(0, 300);
+    if (behavior !== undefined) cfgUpdates.behavior = String(behavior).trim().slice(0, 500);
+    if (typeof autoReplyEnabled === 'boolean') cfgUpdates.autoReplyEnabled = autoReplyEnabled;
+    if (autoReplyTemplate !== undefined) cfgUpdates.autoReplyTemplate = String(autoReplyTemplate).trim().slice(0, 500);
+    if (typeof isActive === 'boolean') cfgUpdates.isActive = isActive;
+
+    if (Object.keys(cfgUpdates).length > 0) {
+      await db.update(botsConfig).set(cfgUpdates).where(eq(botsConfig.userId, botUserId));
+    }
+
+    await logAdminAction(me.id, 'bot_updated', 'user', String(botUserId));
+    res.json({ ok: true });
+  } catch (err) {
+    console.error('Update bot error:', err);
+    res.status(500).json({ error: 'No se pudo actualizar el bot.' });
+  }
+});
+
+adminRouter.delete('/bots/:id', async (req: AuthenticatedRequest, res) => {
+  try {
+    const me = req.authUser!;
+    const botUserId = Number(req.params.id);
+    await db.delete(users).where(and(eq(users.id, botUserId), eq(users.isBot, true)));
+    await logAdminAction(me.id, 'bot_deleted', 'user', String(botUserId));
+    res.json({ ok: true });
+  } catch (err) {
+    console.error('Delete bot error:', err);
+    res.status(500).json({ error: 'Error al eliminar el bot.' });
+  }
+});
+
+adminRouter.post('/bots/:id/generate-draft', async (req: AuthenticatedRequest, res) => {
+  try {
+    const me = req.authUser!;
+    const botUserId = Number(req.params.id);
+    const [botUser] = await db.select().from(users).where(and(eq(users.id, botUserId), eq(users.isBot, true))).limit(1);
+    if (!botUser) return res.status(404).json({ error: 'Bot no encontrado.' });
+
+    const { mediaUrl, mediaType, caption, scheduledFor } = req.body || {};
+    if (!mediaUrl || !validateSafeMediaUrl(String(mediaUrl))) {
+      return res.status(400).json({ error: 'Imagen o video inválido.' });
+    }
+
+    // All bot-generated posts MUST remain as draft requiring explicit admin approval
+    const [draft] = await db
+      .insert(posts)
+      .values({
+        authorId: botUserId,
+        mediaUrl: String(mediaUrl).trim(),
+        mediaType: mediaType === 'video' ? 'video' : 'image',
+        caption: String(caption || '').trim().slice(0, 2200),
+        status: 'draft',
+        isBotGenerated: true,
+        scheduledFor: scheduledFor ? new Date(String(scheduledFor)) : null,
+      })
+      .returning();
+
+    await logAdminAction(me.id, 'bot_draft_created', 'post', String(draft.id), `@${botUser.username}`);
+    res.status(201).json({ draft });
+  } catch (err) {
+    console.error('Bot draft error:', err);
+    res.status(500).json({ error: 'No se pudo crear el borrador del bot.' });
+  }
+});
+
+adminRouter.post('/drafts/:id/publish', async (req: AuthenticatedRequest, res) => {
+  try {
+    const me = req.authUser!;
+    const draftId = Number(req.params.id);
+    const [updated] = await db
+      .update(posts)
+      .set({ status: 'published', createdAt: new Date(), updatedAt: new Date() })
+      .where(and(eq(posts.id, draftId), eq(posts.status, 'draft')))
+      .returning();
+    if (!updated) return res.status(404).json({ error: 'Borrador no encontrado.' });
+    await logAdminAction(me.id, 'draft_published', 'post', String(draftId));
+    res.json({ post: updated });
+  } catch (err) {
+    console.error('Publish draft error:', err);
+    res.status(500).json({ error: 'No se pudo aprobar y publicar el borrador.' });
+  }
+});
+
+adminRouter.delete('/drafts/:id', async (req: AuthenticatedRequest, res) => {
+  try {
+    const me = req.authUser!;
+    const draftId = Number(req.params.id);
+    await db.delete(posts).where(and(eq(posts.id, draftId), eq(posts.status, 'draft')));
+    await logAdminAction(me.id, 'draft_deleted', 'post', String(draftId));
+    res.json({ ok: true });
+  } catch (err) {
+    console.error('Delete draft error:', err);
+    res.status(500).json({ error: 'No se pudo descartar el borrador.' });
+  }
+});
+
+adminRouter.post('/bots/:id/follow-manage', async (req: AuthenticatedRequest, res) => {
+  try {
+    const me = req.authUser!;
+    const botId = Number(req.params.id);
+    const targetUserId = Number(req.body?.targetUserId);
+    const action = req.body?.action;
+
+    const [bot] = await db.select().from(users).where(and(eq(users.id, botId), eq(users.isBot, true))).limit(1);
+    if (!bot) return res.status(404).json({ error: 'Bot no encontrado.' });
+
+    if (action === 'follow') {
+      await db.insert(follows).values({ followerId: botId, followingId: targetUserId, status: 'accepted' }).onConflictDoNothing();
+    } else if (action === 'unfollow') {
+      await db.delete(follows).where(and(eq(follows.followerId, botId), eq(follows.followingId, targetUserId)));
+    }
+    await logAdminAction(me.id, 'bot_follow_managed', 'user', String(botId), `${action} -> ${targetUserId}`);
+    res.json({ ok: true });
+  } catch (err) {
+    console.error('Bot follow manage error:', err);
+    res.status(500).json({ error: 'Error al gestionar seguimiento del bot.' });
+  }
+});
+
+// --- Reports ---
+adminRouter.get('/reports', async (_req, res) => {
+  try {
+    const rows = await db.select().from(reports).orderBy(desc(reports.createdAt)).limit(100);
+    const reporterIds = [...new Set(rows.map((r) => r.reporterId).filter((id): id is number => id !== null))];
+    const reporterRows = reporterIds.length ? await db.select().from(users).where(inArray(users.id, reporterIds)) : [];
+    const map = new Map(reporterRows.map((u) => [u.id, toPublicUser(u)]));
+
+    res.json({
+      reports: rows.map((r) => ({
+        ...r,
+        reporter: r.reporterId ? map.get(r.reporterId) || null : null,
+      })),
+    });
+  } catch (err) {
+    console.error('Admin reports error:', err);
+    res.status(500).json({ error: 'Error al cargar reportes.' });
+  }
+});
+
+adminRouter.patch('/reports/:id', async (req: AuthenticatedRequest, res) => {
+  try {
+    const me = req.authUser!;
+    const id = Number(req.params.id);
+    const status = String(req.body?.status || '');
+    if (!['pending', 'reviewed', 'resolved', 'dismissed'].includes(status)) {
+      return res.status(400).json({ error: 'Estado de reporte inválido.' });
+    }
+    const [updated] = await db
+      .update(reports)
+      .set({ status, reviewedByUserId: me.id })
+      .where(eq(reports.id, id))
+      .returning();
+    await logAdminAction(me.id, 'report_updated', 'report', String(id), status);
+    res.json({ report: updated });
+  } catch (err) {
+    console.error('Update report error:', err);
+    res.status(500).json({ error: 'Error al actualizar reporte.' });
+  }
+});
+
+// --- Buzón CLOUW Admin Inbox ---
+adminRouter.get('/mailbox', async (_req, res) => {
+  try {
+    const rows = await db.select().from(mailboxMessages).orderBy(desc(mailboxMessages.createdAt)).limit(150);
+
+    // Collect ONLY senderIds where isAnonymous === false
+    const nonAnonSenderIds = [
+      ...new Set(
+        rows
+          .filter((r) => !r.isAnonymous && r.senderId !== null)
+          .map((r) => r.senderId as number)
+      ),
+    ];
+    const senderRows = nonAnonSenderIds.length
+      ? await db.select().from(users).where(inArray(users.id, nonAnonSenderIds))
+      : [];
+    const senderMap = new Map(senderRows.map((u) => [u.id, toPublicUser(u)]));
+
+    res.json({
+      messages: rows.map((r) => ({
+        id: r.id,
+        isAnonymous: r.isAnonymous,
+        category: r.category,
+        content: r.content,
+        status: r.status,
+        adminReply: r.adminReply,
+        createdAt: r.createdAt,
+        updatedAt: r.updatedAt,
+        // Strictly omit sender identity for anonymous submissions
+        sender: r.isAnonymous ? null : r.senderId ? senderMap.get(r.senderId) || null : null,
+      })),
+    });
+  } catch (err) {
+    console.error('Admin mailbox error:', err);
+    res.status(500).json({ error: 'Error al cargar Buzón CLOUW.' });
+  }
+});
+
+adminRouter.patch('/mailbox/:id', async (req: AuthenticatedRequest, res) => {
+  try {
+    const me = req.authUser!;
+    const id = Number(req.params.id);
+    const [existing] = await db.select().from(mailboxMessages).where(eq(mailboxMessages.id, id)).limit(1);
+    if (!existing) return res.status(404).json({ error: 'Mensaje no encontrado.' });
+
+    const { status, adminReply } = req.body || {};
+    const updates: Partial<typeof mailboxMessages.$inferInsert> = { updatedAt: new Date() };
+    if (status && ['pending', 'reviewed', 'attended', 'archived'].includes(String(status))) {
+      updates.status = String(status);
+    }
+    if (adminReply !== undefined) {
+      if (existing.isAnonymous) {
+        return res.status(400).json({ error: 'Los mensajes anónimos no admiten respuesta directa porque no conservan remitente en el buzón.' });
+      }
+      updates.adminReply = String(adminReply).trim().slice(0, 1500);
+      updates.repliedByUserId = me.id;
+      updates.status = 'attended';
+    }
+
+    const [updated] = await db
+      .update(mailboxMessages)
+      .set(updates)
+      .where(eq(mailboxMessages.id, id))
+      .returning();
+
+    if (adminReply && !existing.isAnonymous && existing.senderId) {
+      await createNotification({
+        recipientId: existing.senderId,
+        actorId: me.id,
+        type: 'mailbox_reply',
+        entityType: 'mailbox',
+        entityId: id,
+        message: 'La administración respondió a tu mensaje en Buzón CLOUW.',
+      });
+    }
+
+    await logAdminAction(me.id, 'mailbox_updated', 'mailbox', String(id), updated.status);
+    res.json({
+      message: {
+        ...updated,
+        senderId: undefined,
+      },
+    });
+  } catch (err) {
+    console.error('Admin mailbox update error:', err);
+    res.status(500).json({ error: 'No se pudo actualizar el buzón.' });
+  }
+});
+
+// --- Rules & Activity Logs ---
+adminRouter.put('/rules', async (req: AuthenticatedRequest, res) => {
+  try {
+    const me = req.authUser!;
+    const rules = String(req.body?.rules || '').trim();
+    if (rules.length < 20) return res.status(400).json({ error: 'Las reglas son demasiado cortas.' });
+    await db
+      .insert(appSettings)
+      .values({ key: 'clouw_rules', value: rules, updatedAt: new Date() })
+      .onConflictDoUpdate({
+        target: appSettings.key,
+        set: { value: rules, updatedAt: new Date() },
+      });
+    await logAdminAction(me.id, 'rules_updated', 'app_settings', 'clouw_rules');
+    res.json({ ok: true, rules });
+  } catch (err) {
+    console.error('Update rules error:', err);
+    res.status(500).json({ error: 'No se pudieron guardar las reglas.' });
+  }
+});
+
+adminRouter.put('/access-mode', async (req: AuthenticatedRequest, res) => {
+  try {
+    const me = req.authUser!;
+    const allowPublicInviteRequests = Boolean(req.body?.allowPublicInviteRequests);
+    await db
+      .insert(appSettings)
+      .values({
+        key: 'allow_public_invite_requests',
+        value: allowPublicInviteRequests ? 'true' : 'false',
+        updatedAt: new Date(),
+      })
+      .onConflictDoUpdate({
+        target: appSettings.key,
+        set: {
+          value: allowPublicInviteRequests ? 'true' : 'false',
+          updatedAt: new Date(),
+        },
+      });
+    await logAdminAction(
+      me.id,
+      'access_mode_updated',
+      'app_settings',
+      'allow_public_invite_requests',
+      allowPublicInviteRequests ? 'Solicitudes públicas activadas' : 'Modo solo enlace/código directo'
+    );
+    res.json({ allowPublicInviteRequests });
+  } catch (err) {
+    console.error('Update access mode error:', err);
+    res.status(500).json({ error: 'No se pudo actualizar el modo de acceso.' });
+  }
+});
+
+adminRouter.get('/logs', async (_req, res) => {
+  try {
+    const logs = await db.select().from(adminLogs).orderBy(desc(adminLogs.createdAt)).limit(100);
+    const adminIds = [...new Set(logs.map((l) => l.adminUserId).filter((id): id is number => id !== null))];
+    const adminUsers = adminIds.length ? await db.select().from(users).where(inArray(users.id, adminIds)) : [];
+    const map = new Map(adminUsers.map((u) => [u.id, toPublicUser(u)]));
+
+    res.json({
+      logs: logs.map((l) => ({
+        ...l,
+        admin: l.adminUserId ? map.get(l.adminUserId) || null : null,
+      })),
+    });
+  } catch (err) {
+    console.error('Admin logs error:', err);
+    res.status(500).json({ error: 'Error al cargar registros.' });
+  }
+});

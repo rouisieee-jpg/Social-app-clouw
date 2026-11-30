@@ -1,0 +1,6 @@
+{
+  "name": "CLOUW",
+  "description": "CLOUW — YOUR WORLD, YOUR SPACE. Red social moderna con historias, notas, mensajería en tiempo real y personalización total.",
+  "requestFramePermissions": ["camera", "microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

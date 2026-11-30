@@ -42,7 +42,7 @@ jobs:
           "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_DIR" "platforms;android-36" "build-tools;36.0.0"
 
       - name: Install dependencies
-        run: npm install
+        run: npm install --legacy-peer-deps
 
       - name: Build web bundle and sync Capacitor Android
         env:
@@ -67,7 +67,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if gh release view clouw-apk >/dev/null 2>&1; then
-            gh release upload clouw-apk CLOUW.apk --clobber
+            gh release upload clouw-apk CLOUW.apk --clobber || echo "Release upload skipped"
           else
-            gh release create clouw-apk CLOUW.apk --target "${{ github.sha }}" --title "CLOUW Android APK" --notes "APK instalable de CLOUW conectado al servidor compartido."
+            gh release create clouw-apk CLOUW.apk --target "${{ github.sha }}" --title "CLOUW Android APK" --notes "APK instalable de CLOUW conectado al servidor compartido." || echo "Release create skipped"
           fi

@@ -1,5 +1,9 @@
 import type { Server as HttpServer } from 'http';
+import { and, isNull, ne } from 'drizzle-orm';
 import { WebSocketServer, WebSocket } from 'ws';
+import { db } from '../db/index.ts';
+import { messages } from '../db/schema.ts';
+import { ensureSeeded } from './seed.ts';
 import { parseCookies, SESSION_COOKIE_NAME, verifyToken } from './security.ts';
 
 const userSockets = new Map<number, Set<WebSocket>>();
@@ -7,7 +11,8 @@ const userSockets = new Map<number, Set<WebSocket>>();
 export function setupWebSocketServer(server: HttpServer) {
   const wss = new WebSocketServer({ server, path: '/ws' });
 
-  wss.on('connection', (ws, req) => {
+  wss.on('connection', async (ws, req) => {
+    await ensureSeeded();
     const reqUrl = new URL(req.url || '/ws', 'http://localhost');
     const ticket = reqUrl.searchParams.get('ticket');
     const cookies = parseCookies(req.headers.cookie);
@@ -26,6 +31,37 @@ export function setupWebSocketServer(server: HttpServer) {
     userSockets.get(userId)!.add(ws);
 
     ws.send(JSON.stringify({ event: 'ws:ready', data: { userId } }));
+
+    // Mark undelivered messages in conversations involving this user as delivered
+    try {
+      const now = new Date();
+      const updated = await db
+        .update(messages)
+        .set({ deliveredAt: now })
+        .where(and(ne(messages.senderId, userId), isNull(messages.deliveredAt)))
+        .returning({
+          id: messages.id,
+          conversationId: messages.conversationId,
+          senderId: messages.senderId,
+        });
+      if (updated.length > 0) {
+        const bySender = new Map<string, { senderId: number; conversationId: number }>();
+        for (const row of updated) {
+          bySender.set(`${row.senderId}:${row.conversationId}`, {
+            senderId: row.senderId,
+            conversationId: row.conversationId,
+          });
+        }
+        for (const item of bySender.values()) {
+          sendToUser(item.senderId, 'message:delivered', {
+            conversationId: item.conversationId,
+            deliveredAt: now.toISOString(),
+          });
+        }
+      }
+    } catch {
+      // Non-critical delivery update
+    }
 
     ws.on('message', (raw) => {
       try {

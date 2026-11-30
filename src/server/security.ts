@@ -3,8 +3,27 @@ import type { Request, Response } from 'express';
 
 export const OWNER_EMAIL = 'renatarodriguez0211@gmail.com';
 export const SESSION_COOKIE_NAME = 'clouw_session';
+export const PERSISTENT_SESSION_TTL = 60 * 60 * 24 * 90; // 90 days
 
-const RUNTIME_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
+let runtimeSecret = process.env.SESSION_SECRET || '';
+
+export function setRuntimeSecret(secret: string): void {
+  if (secret && !process.env.SESSION_SECRET) {
+    runtimeSecret = secret;
+  }
+}
+
+export function getRuntimeSecret(): string {
+  if (process.env.SESSION_SECRET) return process.env.SESSION_SECRET;
+  if (!runtimeSecret) {
+    runtimeSecret = crypto.randomBytes(32).toString('hex');
+  }
+  return runtimeSecret;
+}
+
+export function hasConfiguredRuntimeSecret(): boolean {
+  return Boolean(process.env.SESSION_SECRET || runtimeSecret);
+}
 
 export function hashPassword(password: string): string {
   const salt = crypto.randomBytes(16).toString('hex');
@@ -33,13 +52,13 @@ export interface SessionPayload {
   exp: number;
 }
 
-export function signToken(payload: Omit<SessionPayload, 'exp'>, ttlSeconds = 60 * 60 * 24 * 30): string {
+export function signToken(payload: Omit<SessionPayload, 'exp'>, ttlSeconds = PERSISTENT_SESSION_TTL): string {
   const full: SessionPayload = {
     ...payload,
     exp: Math.floor(Date.now() / 1000) + ttlSeconds,
   };
   const encoded = Buffer.from(JSON.stringify(full)).toString('base64url');
-  const sig = crypto.createHmac('sha256', RUNTIME_SECRET).update(encoded).digest('base64url');
+  const sig = crypto.createHmac('sha256', getRuntimeSecret()).update(encoded).digest('base64url');
   return `${encoded}.${sig}`;
 }
 
@@ -47,7 +66,7 @@ export function verifyToken(token: string): SessionPayload | null {
   if (!token || !token.includes('.')) return null;
   const [encoded, sig] = token.split('.');
   if (!encoded || !sig) return null;
-  const expected = crypto.createHmac('sha256', RUNTIME_SECRET).update(encoded).digest('base64url');
+  const expected = crypto.createHmac('sha256', getRuntimeSecret()).update(encoded).digest('base64url');
   const a = Buffer.from(sig);
   const b = Buffer.from(expected);
   if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
@@ -66,7 +85,7 @@ export function hashSha256(value: string): string {
 }
 
 export function hmacAudit(value: string): string {
-  return crypto.createHmac('sha256', RUNTIME_SECRET).update(value).digest('hex');
+  return crypto.createHmac('sha256', getRuntimeSecret()).update(value).digest('hex');
 }
 
 export function parseCookies(cookieHeader?: string): Record<string, string> {
@@ -88,7 +107,7 @@ export function setSessionCookie(req: Request, res: Response, token: string, rem
     req.headers['x-forwarded-proto'] === 'https' ||
     (req.headers.origin && req.headers.origin.startsWith('https://'));
 
-  const maxAge = remember ? 60 * 60 * 24 * 30 : 60 * 60 * 12;
+  const maxAge = remember ? PERSISTENT_SESSION_TTL : 60 * 60 * 24;
   const parts = [
     `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}`,
     'Path=/',
@@ -185,6 +204,7 @@ export function toPublicUser(user: any) {
     username: user.username,
     alias: user.alias,
     avatarUrl: user.avatarUrl || '',
+    coverUrl: user.coverUrl || '',
     bio: user.bio || '',
     role: user.role,
     accountStatus: user.accountStatus,

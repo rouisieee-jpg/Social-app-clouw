@@ -3,7 +3,7 @@ import { Preferences } from '@capacitor/preferences';
 import { useEffect, useState } from 'react';
 
 const NATIVE_TOKEN_KEY = 'clouw_auth_token';
-const DEFAULT_CAPACITOR_API_BASE = 'https://ais-pre-l6wvupxs3er7qjlzny627q-124887129372.us-east1.run.app';
+const DEFAULT_CAPACITOR_API_BASE = 'https://1clouw11.ai.studio';
 
 let memoryBearerToken: string | null = null;
 
@@ -58,7 +58,6 @@ export function getMemoryToken(): string | null {
 }
 
 export async function initNativeSession(): Promise<void> {
-  if (!Capacitor.isNativePlatform()) return;
   try {
     const { value } = await Preferences.get({ key: NATIVE_TOKEN_KEY });
     if (value) {
@@ -71,7 +70,6 @@ export async function initNativeSession(): Promise<void> {
 
 export async function persistSessionToken(token: string | null, remember = true): Promise<void> {
   memoryBearerToken = token;
-  if (!Capacitor.isNativePlatform()) return;
   try {
     if (token && remember) {
       await Preferences.set({ key: NATIVE_TOKEN_KEY, value: token });

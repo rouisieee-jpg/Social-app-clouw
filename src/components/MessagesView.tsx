@@ -5,8 +5,10 @@ import {
   CheckCheck,
   Flag,
   ImagePlus,
+  MoreHorizontal,
   Music,
   Palette,
+  Pencil,
   Play,
   Plus,
   Reply,
@@ -29,6 +31,7 @@ import {
   SelfUser,
 } from '../types/clouw';
 import { UserAvatar, VerificationBadge } from './BrandMark';
+import { ConfirmModal } from './ConfirmModal';
 
 const NOTE_BG_PRESETS: Record<string, { label: string; bg: string; defaultText: string }> = {
   lavender: { label: 'Lavanda', bg: 'bg-[#EFEBF9] border-[#D8CFF2]', defaultText: '#2A224A' },
@@ -54,7 +57,8 @@ export const MessagesView: React.FC<{
   wsLastEvent: { event: string; data: any } | null;
   onSendTyping: (recipientId: number, conversationId: number, isTyping: boolean) => void;
   onOpenProfile: (username: string) => void;
-}> = ({ me, initialConversationId, wsLastEvent, onSendTyping, onOpenProfile }) => {
+  onChatOpenChange?: (isOpen: boolean) => void;
+}> = ({ me, initialConversationId, wsLastEvent, onSendTyping, onOpenProfile, onChatOpenChange }) => {
   const [conversations, setConversations] = useState<ConversationItem[]>([]);
   const [notes, setNotes] = useState<NoteItem[]>([]);
   const [searchConv, setSearchConv] = useState('');
@@ -70,6 +74,14 @@ export const MessagesView: React.FC<{
 
   const [msgText, setMsgText] = useState('');
   const [replyToMsg, setReplyToMsg] = useState<MessageItem | null>(null);
+  const [editingMsg, setEditingMsg] = useState<MessageItem | null>(null);
+  const [msgMenuId, setMsgMenuId] = useState<number | null>(null);
+  const [confirmDeleteMsg, setConfirmDeleteMsg] = useState<MessageItem | null>(null);
+  const [confirmBlockUser, setConfirmBlockUser] = useState(false);
+  const [confirmDeleteNote, setConfirmDeleteNote] = useState<NoteItem | null>(null);
+  const [chatFeedback, setChatFeedback] = useState('');
+  const [uploadingMedia, setUploadingMedia] = useState(false);
+
   const [typingFromOther, setTypingFromOther] = useState(false);
   const [showThemeDrawer, setShowThemeDrawer] = useState(false);
   const [showNewChat, setShowNewChat] = useState(false);
@@ -99,6 +111,12 @@ export const MessagesView: React.FC<{
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+
+  const showTempFeedback = (msg: string) => {
+    setChatFeedback(msg);
+    setTimeout(() => setChatFeedback(''), 2600);
+  };
 
   const loadInbox = async () => {
     try {
@@ -122,6 +140,25 @@ export const MessagesView: React.FC<{
       setActiveConvId(initialConversationId);
     }
   }, [initialConversationId]);
+
+  useEffect(() => {
+    onChatOpenChange?.(Boolean(activeConvId));
+    setMsgMenuId(null);
+    setEditingMsg(null);
+    setReplyToMsg(null);
+    setTypingFromOther(false);
+  }, [activeConvId]);
+
+  useEffect(() => {
+    if (!activeConvId) return;
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !showThemeDrawer && !confirmDeleteMsg && !confirmBlockUser) {
+        setActiveConvId(null);
+      }
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [activeConvId, showThemeDrawer, confirmDeleteMsg, confirmBlockUser]);
 
   const loadConversationMessages = async (convId: number) => {
     try {
@@ -156,12 +193,28 @@ export const MessagesView: React.FC<{
       if (data.conversationId === activeConvId) {
         setMessages((prev) => (prev.some((m) => m.id === data.message.id) ? prev : [...prev, data.message]));
         setTimeout(() => messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 60);
-        // Mark read immediately if open
         apiFetch(`/api/conversations/${data.conversationId}/messages`).catch(() => {});
       }
       loadInbox();
+    } else if (event === 'message:delivered' && data.conversationId === activeConvId) {
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.senderId === me.id && !m.deliveredAt ? { ...m, deliveredAt: data.deliveredAt } : m
+        )
+      );
     } else if (event === 'message:read' && data.conversationId === activeConvId) {
-      setMessages((prev) => prev.map((m) => (m.senderId === me.id ? { ...m, isRead: true, readAt: data.readAt } : m)));
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.senderId === me.id
+            ? { ...m, isRead: true, readAt: data.readAt, deliveredAt: m.deliveredAt || data.readAt }
+            : m
+        )
+      );
+    } else if ((event === 'message:updated' || event === 'message:deleted') && data.message) {
+      if (data.conversationId === activeConvId) {
+        setMessages((prev) => prev.map((m) => (m.id === data.message.id ? data.message : m)));
+      }
+      loadInbox();
     } else if (event === 'chat:typing' && data.conversationId === activeConvId) {
       setTypingFromOther(Boolean(data.isTyping));
     }
@@ -183,6 +236,29 @@ export const MessagesView: React.FC<{
   ) => {
     e?.preventDefault();
     if (!activeConvId) return;
+
+    // Handle editing an existing message
+    if (editingMsg && !overrideMedia) {
+      const clean = msgText.trim();
+      if (!clean && !editingMsg.mediaUrl) {
+        showTempFeedback('El mensaje no puede quedar vacío.');
+        return;
+      }
+      try {
+        const res = await apiFetch<{ message: MessageItem }>(`/api/messages/${editingMsg.id}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ content: clean }),
+        });
+        setMessages((prev) => prev.map((m) => (m.id === res.message.id ? res.message : m)));
+        setEditingMsg(null);
+        setMsgText('');
+        loadInbox();
+      } catch (err: any) {
+        showTempFeedback(err.message || 'No se pudo editar el mensaje.');
+      }
+      return;
+    }
+
     if (!overrideMedia && !msgText.trim()) return;
 
     try {
@@ -195,28 +271,51 @@ export const MessagesView: React.FC<{
           replyToMessageId: replyToMsg?.id || null,
         }),
       });
-      setMessages((prev) => [...prev, res.message]);
+      setMessages((prev) => (prev.some((m) => m.id === res.message.id) ? prev : [...prev, res.message]));
       setMsgText('');
       setReplyToMsg(null);
       if (activeOtherUser) onSendTyping(activeOtherUser.id, activeConvId, false);
       setTimeout(() => messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 60);
       loadInbox();
-    } catch {
-      // Ignore
+    } catch (err: any) {
+      showTempFeedback(err.message || 'No se pudo enviar el mensaje.');
+    }
+  };
+
+  const handleDeleteMessage = async () => {
+    if (!confirmDeleteMsg) return;
+    try {
+      const res = await apiFetch<{ message: MessageItem }>(`/api/messages/${confirmDeleteMsg.id}`, {
+        method: 'DELETE',
+      });
+      setMessages((prev) => prev.map((m) => (m.id === res.message.id ? res.message : m)));
+      if (editingMsg?.id === confirmDeleteMsg.id) {
+        setEditingMsg(null);
+        setMsgText('');
+      }
+      setConfirmDeleteMsg(null);
+      loadInbox();
+    } catch (err: any) {
+      showTempFeedback(err.message || 'No se pudo eliminar el mensaje.');
+      setConfirmDeleteMsg(null);
     }
   };
 
   const handleUploadChatMedia = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setUploadingMedia(true);
     try {
       const res = await uploadMediaFile(file);
       await handleSendMessage(undefined, {
         url: res.url,
         type: res.mediaType === 'gif' ? 'gif' : 'image',
       });
-    } catch {
-      // Ignore
+    } catch (err: any) {
+      showTempFeedback(err.message || 'No se pudo subir la imagen.');
+    } finally {
+      setUploadingMedia(false);
+      e.target.value = '';
     }
   };
 
@@ -256,8 +355,8 @@ export const MessagesView: React.FC<{
       setShowNewChat(false);
       await loadInbox();
       setActiveConvId(res.conversationId);
-    } catch {
-      // Ignore
+    } catch (err: any) {
+      showTempFeedback(err.message || 'No se pudo iniciar la conversación.');
     }
   };
 
@@ -345,17 +444,25 @@ export const MessagesView: React.FC<{
   const chatForceDark = chatTheme.chatTheme === 'dark';
   const chatForceLight = chatTheme.chatTheme === 'light';
   const chatSurfaceClass = chatForceDark
-    ? 'bg-[#0E0D15] text-[#F4F2FA] border-[#292638]'
+    ? 'bg-[#0E0D15] text-[#F4F2FA]'
     : chatForceLight
-      ? 'bg-white text-[#191625] border-[#E6E0F4]'
-      : 'bg-white dark:bg-[#14131C] border-[#E6E0F4] dark:border-[#242133]';
+      ? 'bg-white text-[#191625]'
+      : 'bg-white dark:bg-[#0B0B10] text-[#191625] dark:text-[#F4F2FA]';
+
+  const getLastMessagePreview = (m: MessageItem | null) => {
+    if (!m) return 'Conversación iniciada';
+    if (m.isDeleted) return 'Mensaje eliminado';
+    const prefix = m.senderId === me.id ? 'Tú: ' : '';
+    if (m.content) return `${prefix}${m.content}`;
+    return `${prefix}${m.mediaType === 'gif' ? 'GIF' : 'Foto'}`;
+  };
 
   return (
     <div className="space-y-4">
       <audio ref={audioRef} onEnded={() => setPlayingAudioUrl(null)} className="hidden" />
 
-      {/* Top Notes Strip (visible on inbox or desktop) */}
-      <div className={`${activeConvId ? 'hidden lg:block' : 'block'}`}>
+      {/* Top Notes Strip (Inbox view) */}
+      <div>
         <div className="flex items-center justify-between mb-2">
           <h3 className="text-xs font-semibold text-[#68617F] dark:text-[#A29BB8]">Notas</h3>
           <button
@@ -423,320 +530,446 @@ export const MessagesView: React.FC<{
         </div>
       </div>
 
-      {/* Inbox + Chat Split Container */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 min-h-[62vh]">
-        {/* Inbox List */}
-        <div
-          className={`lg:col-span-5 space-y-3 ${
-            activeConvId ? 'hidden lg:block' : 'block'
-          }`}
-        >
-          <div className="flex items-center gap-2">
-            <div className="relative flex-1">
-              <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#68617F]" />
-              <input
-                type="text"
-                value={searchConv}
-                onChange={(e) => setSearchConv(e.target.value)}
-                placeholder="Buscar conversaciones..."
-                className="w-full rounded-xl bg-[#F7F5FC] dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] pl-9 pr-3 py-2 text-xs outline-none focus:border-[#8B7EC8] min-h-[42px]"
-              />
-            </div>
-            <button
-              type="button"
-              onClick={() => setShowNewChat(true)}
-              className="p-2.5 rounded-xl bg-[#8B7EC8] text-white hover:bg-[#7A6CB8] min-h-[42px] min-w-[42px] flex items-center justify-center"
-              aria-label="Nueva conversación"
-            >
-              <Plus size={18} />
-            </button>
+      {/* Inbox Conversation List */}
+      <div className="space-y-3">
+        <div className="flex items-center gap-2">
+          <div className="relative flex-1">
+            <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#68617F]" />
+            <input
+              type="text"
+              value={searchConv}
+              onChange={(e) => setSearchConv(e.target.value)}
+              placeholder="Buscar conversaciones..."
+              className="w-full rounded-xl bg-[#F7F5FC] dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] pl-9 pr-3 py-2 text-xs outline-none focus:border-[#8B7EC8] min-h-[42px]"
+            />
           </div>
-
-          {filteredConvs.length === 0 ? (
-            <div className="py-14 text-center rounded-3xl bg-[#F7F5FC] dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#242133] p-5">
-              <p className="text-sm font-medium">Sin conversaciones aún</p>
-              <p className="text-xs text-[#68617F] dark:text-[#A29BB8] mt-1">
-                Toca el botón + para iniciar un chat privado.
-              </p>
-            </div>
-          ) : (
-            <div className="divide-y divide-[#E6E0F4] dark:divide-[#242133]">
-              {filteredConvs.map((c) => {
-                const isSelected = c.id === activeConvId;
-                return (
-                  <button
-                    key={c.id}
-                    type="button"
-                    onClick={() => setActiveConvId(c.id)}
-                    className={`w-full flex items-center justify-between gap-3 py-3 px-2.5 rounded-2xl text-left transition-colors ${
-                      isSelected
-                        ? 'bg-[#EFEBF9] dark:bg-[#1F1D2C]'
-                        : 'hover:bg-[#F7F5FC] dark:hover:bg-[#14131C]'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <UserAvatar user={c.otherUser} size="md" />
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1">
-                          <span className="text-sm font-semibold truncate">{c.otherUser?.alias}</span>
-                          <VerificationBadge
-                            badge={c.otherUser?.verificationBadge}
-                            isVerified={c.otherUser?.isVerified}
-                            isBot={c.otherUser?.isBot}
-                            isOfficial={c.otherUser?.isOfficial}
-                            size={13}
-                          />
-                        </div>
-                        <p className="text-xs text-[#68617F] dark:text-[#A29BB8] truncate">
-                          {c.lastMessage
-                            ? c.lastMessage.content || (c.lastMessage.mediaType === 'gif' ? 'GIF' : 'Foto')
-                            : 'Conversación iniciada'}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-col items-end gap-1 shrink-0">
-                      <span className="text-[11px] text-[#68617F] dark:text-[#A29BB8]">
-                        {formatRelativeTime(c.lastMessageAt)}
-                      </span>
-                      {c.unreadCount > 0 && (
-                        <span className="px-2 py-0.5 rounded-full bg-[#8B7EC8] text-white text-[10px] font-bold tabular-nums">
-                          {c.unreadCount}
-                        </span>
-                      )}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          )}
+          <button
+            type="button"
+            onClick={() => setShowNewChat(true)}
+            className="p-2.5 rounded-xl bg-[#8B7EC8] text-white hover:bg-[#7A6CB8] min-h-[42px] min-w-[42px] flex items-center justify-center"
+            aria-label="Nueva conversación"
+          >
+            <Plus size={18} />
+          </button>
         </div>
 
-        {/* Active Conversation Thread */}
-        <div
-          className={`lg:col-span-7 rounded-3xl border overflow-hidden flex flex-col min-h-[60vh] max-h-[75vh] ${chatSurfaceClass} ${
-            WALLPAPERS[chatTheme.wallpaper] || ''
-          } ${!activeConvId ? 'hidden lg:flex items-center justify-center' : 'flex'}`}
-        >
-          {!activeConvId ? (
-            <div className="p-8 text-center">
-              <p className="text-sm font-semibold">Tus mensajes privados</p>
-              <p className="text-xs text-[#68617F] dark:text-[#A29BB8] mt-1">
-                Selecciona una conversación o inicia una nueva para chatear en tiempo real.
-              </p>
-            </div>
-          ) : (
-            <>
-              {/* Chat Header */}
-              <div className="flex items-center justify-between px-4 py-3 border-b border-black/10 dark:border-white/10 backdrop-blur-sm">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <button
-                    type="button"
-                    onClick={() => setActiveConvId(null)}
-                    className="lg:hidden p-2 -ml-2"
-                    aria-label="Volver a bandeja"
-                  >
-                    <ArrowLeft size={18} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => activeOtherUser && onOpenProfile(activeOtherUser.username)}
-                    className="flex items-center gap-2.5 text-left min-w-0"
-                  >
-                    <UserAvatar user={activeOtherUser} size="sm" />
+        {filteredConvs.length === 0 ? (
+          <div className="py-14 text-center rounded-3xl bg-[#F7F5FC] dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#242133] p-5">
+            <p className="text-sm font-medium">Sin conversaciones aún</p>
+            <p className="text-xs text-[#68617F] dark:text-[#A29BB8] mt-1">
+              Toca el botón + para iniciar un chat privado.
+            </p>
+          </div>
+        ) : (
+          <div className="divide-y divide-[#E6E0F4] dark:divide-[#242133]">
+            {filteredConvs.map((c) => {
+              const isSelected = c.id === activeConvId;
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => setActiveConvId(c.id)}
+                  className={`w-full flex items-center justify-between gap-3 py-3 px-3 rounded-2xl text-left transition-colors ${
+                    isSelected
+                      ? 'bg-[#EFEBF9] dark:bg-[#1F1D2C]'
+                      : 'hover:bg-[#F7F5FC] dark:hover:bg-[#14131C]'
+                  }`}
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <UserAvatar user={c.otherUser} size="md" />
                     <div className="min-w-0">
                       <div className="flex items-center gap-1">
-                        <span className="text-sm font-semibold truncate">{activeOtherUser?.alias}</span>
+                        <span className="text-sm font-semibold truncate">{c.otherUser?.alias}</span>
                         <VerificationBadge
-                          badge={activeOtherUser?.verificationBadge}
-                          isVerified={activeOtherUser?.isVerified}
-                          isBot={activeOtherUser?.isBot}
-                          isOfficial={activeOtherUser?.isOfficial}
+                          badge={c.otherUser?.verificationBadge}
+                          isVerified={c.otherUser?.isVerified}
+                          isBot={c.otherUser?.isBot}
+                          isOfficial={c.otherUser?.isOfficial}
                           size={13}
                         />
                       </div>
-                      <p className="text-[11px] opacity-70 truncate">
-                        {typingFromOther ? 'Escribiendo...' : `@${activeOtherUser?.username || ''}`}
+                      <p className="text-xs text-[#68617F] dark:text-[#A29BB8] truncate">
+                        {getLastMessagePreview(c.lastMessage)}
                       </p>
                     </div>
-                  </button>
-                </div>
+                  </div>
 
-                <div className="flex items-center gap-1">
+                  <div className="flex flex-col items-end gap-1 shrink-0">
+                    <span className="text-[11px] text-[#68617F] dark:text-[#A29BB8]">
+                      {formatRelativeTime(c.lastMessageAt)}
+                    </span>
+                    {c.unreadCount > 0 && (
+                      <span className="px-2 py-0.5 rounded-full bg-[#8B7EC8] text-white text-[10px] font-bold tabular-nums">
+                        {c.unreadCount}
+                      </span>
+                    )}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* FULLSCREEN Instagram-Style Conversation View */}
+      {activeConvId && (
+        <div
+          className={`fixed inset-0 z-50 flex flex-col ${chatSurfaceClass} ${
+            WALLPAPERS[chatTheme.wallpaper] || ''
+          }`}
+          onClick={() => setMsgMenuId(null)}
+        >
+          {/* Sticky Fullscreen Chat Header */}
+          <div className="shrink-0 flex items-center justify-between px-4 py-3 border-b border-black/10 dark:border-white/10 backdrop-blur-md bg-inherit/90">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <button
+                type="button"
+                onClick={() => setActiveConvId(null)}
+                className="p-2 -ml-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/10 min-h-[40px] min-w-[40px] flex items-center justify-center"
+                aria-label="Volver a conversaciones"
+              >
+                <ArrowLeft size={20} />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (activeOtherUser) {
+                    const uname = activeOtherUser.username;
+                    setActiveConvId(null);
+                    onOpenProfile(uname);
+                  }
+                }}
+                className="flex items-center gap-2.5 text-left min-w-0 hover:opacity-85"
+              >
+                <UserAvatar user={activeOtherUser} size="sm" />
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1">
+                    <span className="text-sm font-semibold truncate">{activeOtherUser?.alias}</span>
+                    <VerificationBadge
+                      badge={activeOtherUser?.verificationBadge}
+                      isVerified={activeOtherUser?.isVerified}
+                      isBot={activeOtherUser?.isBot}
+                      isOfficial={activeOtherUser?.isOfficial}
+                      size={13}
+                    />
+                  </div>
+                  <p className="text-[11px] opacity-70 truncate">
+                    {typingFromOther ? 'Escribiendo...' : `@${activeOtherUser?.username || ''} · Toca para ver perfil`}
+                  </p>
+                </div>
+              </button>
+            </div>
+
+            <div className="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                onClick={() => setShowThemeDrawer(true)}
+                className="p-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/10 min-h-[40px] min-w-[40px] flex items-center justify-center"
+                title="Personalizar chat"
+                aria-label="Personalizar chat"
+              >
+                <Palette size={18} style={{ color: chatTheme.accentColor }} />
+              </button>
+              {activeOtherUser && (
+                <>
                   <button
                     type="button"
-                    onClick={() => setShowThemeDrawer(true)}
-                    className="p-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/10"
-                    title="Personalizar chat"
+                    onClick={async () => {
+                      await apiFetch('/api/reports', {
+                        method: 'POST',
+                        body: JSON.stringify({
+                          targetType: 'user',
+                          targetId: activeOtherUser.id,
+                          reason: 'Reporte desde chat',
+                        }),
+                      });
+                      showTempFeedback('Conversación reportada al equipo administrativo.');
+                    }}
+                    className="p-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/10 min-h-[40px] min-w-[40px] flex items-center justify-center"
+                    title="Reportar chat"
+                    aria-label="Reportar chat"
                   >
-                    <Palette size={17} style={{ color: chatTheme.accentColor }} />
+                    <Flag size={16} />
                   </button>
-                  {activeOtherUser && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          await apiFetch('/api/reports', {
-                            method: 'POST',
-                            body: JSON.stringify({
-                              targetType: 'user',
-                              targetId: activeOtherUser.id,
-                              reason: 'Reporte desde chat',
-                            }),
-                          });
-                        }}
-                        className="p-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/10"
-                        title="Reportar chat"
-                      >
-                        <Flag size={16} />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          await apiFetch(`/api/users/${activeOtherUser.id}/block`, { method: 'POST' });
-                          setActiveConvId(null);
-                          loadInbox();
-                        }}
-                        className="p-2 rounded-xl hover:bg-red-500/10 text-[#D95B7B]"
-                        title="Bloquear usuario"
-                      >
-                        <ShieldAlert size={16} />
-                      </button>
-                    </>
-                  )}
-                </div>
-              </div>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmBlockUser(true)}
+                    className="p-2 rounded-xl hover:bg-red-500/10 text-[#D95B7B] min-h-[40px] min-w-[40px] flex items-center justify-center"
+                    title="Bloquear usuario"
+                    aria-label="Bloquear usuario"
+                  >
+                    <ShieldAlert size={17} />
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
 
-              {/* Messages Feed */}
-              <div className="flex-1 overflow-y-auto p-4 space-y-3">
-                {messages.map((m) => {
-                  const mine = m.senderId === me.id;
-                  const replied = m.replyToMessageId
-                    ? messages.find((x) => x.id === m.replyToMessageId)
-                    : null;
-                  return (
-                    <div key={m.id} className={`flex flex-col ${mine ? 'items-end' : 'items-start'}`}>
-                      {replied && (
-                        <div className="text-[10px] opacity-75 mb-1 px-2.5 py-1 rounded-xl bg-black/5 dark:bg-white/10 max-w-[72%] truncate">
-                          Respondiendo: {replied.content || '[Archivo]'}
-                        </div>
-                      )}
-                      <div className="group flex items-end gap-1.5 max-w-[78%]">
-                        {mine && (
-                          <button
-                            type="button"
-                            onClick={() => setReplyToMsg(m)}
-                            className="opacity-0 group-hover:opacity-100 p-1 text-current/60"
-                            aria-label="Responder"
-                          >
-                            <Reply size={13} />
-                          </button>
-                        )}
-                        <div
-                          className={`rounded-2xl px-3.5 py-2 text-sm break-words ${
-                            mine
-                              ? 'text-white'
-                              : chatForceDark
-                                ? 'bg-[#1E1C2B] text-[#F4F2FA]'
-                                : chatForceLight
-                                  ? 'bg-[#F3F0FA] text-[#191625]'
-                                  : 'bg-[#F7F5FC] dark:bg-[#1E1C2B]'
-                          }`}
-                          style={mine ? { backgroundColor: chatTheme.bubbleColor } : undefined}
+          {chatFeedback && (
+            <div className="px-4 py-2 text-xs text-center bg-[#8B7EC8]/15 text-[#8B7EC8] font-medium">
+              {chatFeedback}
+            </div>
+          )}
+
+          {/* Scrollable Messages Area */}
+          <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3">
+            {messages.length === 0 && (
+              <div className="py-12 text-center space-y-2 opacity-75">
+                <UserAvatar user={activeOtherUser} size="lg" className="mx-auto" />
+                <p className="text-sm font-semibold">{activeOtherUser?.alias}</p>
+                <p className="text-xs">@{activeOtherUser?.username} · Envía el primer mensaje</p>
+              </div>
+            )}
+
+            {messages.map((m) => {
+              const mine = m.senderId === me.id;
+              const replied = m.replyToMessageId
+                ? messages.find((x) => x.id === m.replyToMessageId)
+                : null;
+              const menuOpen = msgMenuId === m.id;
+
+              return (
+                <div key={m.id} className={`flex flex-col ${mine ? 'items-end' : 'items-start'}`}>
+                  {replied && !m.isDeleted && (
+                    <div className="text-[10px] opacity-75 mb-1 px-2.5 py-1 rounded-xl bg-black/5 dark:bg-white/10 max-w-[75%] truncate">
+                      Respondiendo: {replied.isDeleted ? 'Mensaje eliminado' : replied.content || '[Archivo]'}
+                    </div>
+                  )}
+                  <div className={`relative group flex items-end gap-1.5 max-w-[82%] sm:max-w-[68%]`}>
+                    {mine && !m.isDeleted && (
+                      <div className="relative">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setMsgMenuId(menuOpen ? null : m.id);
+                          }}
+                          className="p-1.5 rounded-full opacity-70 hover:opacity-100 hover:bg-black/5 dark:hover:bg-white/10"
+                          aria-label="Opciones del mensaje"
                         >
+                          <MoreHorizontal size={15} />
+                        </button>
+                        {menuOpen && (
+                          <div
+                            onClick={(e) => e.stopPropagation()}
+                            className="absolute right-0 bottom-8 z-30 w-36 rounded-2xl bg-white dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] text-[#191625] dark:text-[#F4F2FA] shadow-xl py-1 text-xs"
+                          >
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setMsgMenuId(null);
+                                setEditingMsg(null);
+                                setReplyToMsg(m);
+                                inputRef.current?.focus();
+                              }}
+                              className="w-full px-3 py-2 text-left flex items-center gap-2 hover:bg-[#F7F5FC] dark:hover:bg-[#242133]"
+                            >
+                              <Reply size={13} />
+                              <span>Responder</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setMsgMenuId(null);
+                                setReplyToMsg(null);
+                                setEditingMsg(m);
+                                setMsgText(m.content || '');
+                                inputRef.current?.focus();
+                              }}
+                              className="w-full px-3 py-2 text-left flex items-center gap-2 hover:bg-[#F7F5FC] dark:hover:bg-[#242133]"
+                            >
+                              <Pencil size={13} />
+                              <span>Editar</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setMsgMenuId(null);
+                                setConfirmDeleteMsg(m);
+                              }}
+                              className="w-full px-3 py-2 text-left flex items-center gap-2 text-[#C84361] hover:bg-[#FFF1F4] dark:hover:bg-[#2C161E]"
+                            >
+                              <Trash2 size={13} />
+                              <span>Eliminar</span>
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    <div
+                      className={`rounded-2xl px-3.5 py-2 text-sm break-words ${
+                        m.isDeleted
+                          ? 'border border-black/10 dark:border-white/15 opacity-70 italic text-xs'
+                          : mine
+                            ? 'text-white'
+                            : chatForceDark
+                              ? 'bg-[#1E1C2B] text-[#F4F2FA]'
+                              : chatForceLight
+                                ? 'bg-[#F3F0FA] text-[#191625]'
+                                : 'bg-[#F7F5FC] dark:bg-[#1E1C2B]'
+                      }`}
+                      style={mine && !m.isDeleted ? { backgroundColor: chatTheme.bubbleColor } : undefined}
+                    >
+                      {m.isDeleted ? (
+                        <p>Mensaje eliminado</p>
+                      ) : (
+                        <>
                           {m.mediaUrl && (
                             <img
                               src={resolveMediaUrl(m.mediaUrl)}
                               alt="Adjunto"
                               referrerPolicy="no-referrer"
-                              className="rounded-xl max-h-56 object-cover mb-1.5"
+                              className="rounded-xl max-h-64 object-cover mb-1.5"
                             />
                           )}
                           {m.content && <p className="whitespace-pre-line">{m.content}</p>}
-                          <div className="flex items-center justify-end gap-1 mt-1 text-[10px] opacity-75">
+                          <div className="flex items-center justify-end gap-1 mt-1 text-[10px] opacity-80">
+                            {m.editedAt && <span>Editado ·</span>}
                             <span>
                               {new Date(m.createdAt).toLocaleTimeString('es-ES', {
                                 hour: '2-digit',
                                 minute: '2-digit',
                               })}
                             </span>
-                            {mine && (m.isRead ? <CheckCheck size={12} /> : <Check size={12} />)}
+                            {mine &&
+                              (m.isRead ? (
+                                <CheckCheck size={13} className="text-[#7DD3FC]" aria-label="Leído" />
+                              ) : m.deliveredAt ? (
+                                <CheckCheck size={13} className="opacity-75" aria-label="Recibido" />
+                              ) : (
+                                <Check size={13} className="opacity-70" aria-label="Enviado" />
+                              ))}
                           </div>
-                        </div>
-                        {!mine && (
-                          <button
-                            type="button"
-                            onClick={() => setReplyToMsg(m)}
-                            className="opacity-0 group-hover:opacity-100 p-1 text-current/60"
-                            aria-label="Responder"
+                        </>
+                      )}
+                    </div>
+
+                    {!mine && !m.isDeleted && (
+                      <div className="relative">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setMsgMenuId(menuOpen ? null : m.id);
+                          }}
+                          className="p-1.5 rounded-full opacity-70 hover:opacity-100 hover:bg-black/5 dark:hover:bg-white/10"
+                          aria-label="Opciones del mensaje"
+                        >
+                          <MoreHorizontal size={15} />
+                        </button>
+                        {menuOpen && (
+                          <div
+                            onClick={(e) => e.stopPropagation()}
+                            className="absolute left-0 bottom-8 z-30 w-36 rounded-2xl bg-white dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] text-[#191625] dark:text-[#F4F2FA] shadow-xl py-1 text-xs"
                           >
-                            <Reply size={13} />
-                          </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setMsgMenuId(null);
+                                setEditingMsg(null);
+                                setReplyToMsg(m);
+                                inputRef.current?.focus();
+                              }}
+                              className="w-full px-3 py-2 text-left flex items-center gap-2 hover:bg-[#F7F5FC] dark:hover:bg-[#242133]"
+                            >
+                              <Reply size={13} />
+                              <span>Responder</span>
+                            </button>
+                          </div>
                         )}
                       </div>
-                    </div>
-                  );
-                })}
-                <div ref={messagesEndRef} />
-              </div>
-
-              {/* Reply preview & GIF Drawer */}
-              {replyToMsg && (
-                <div className="px-4 py-1.5 bg-black/5 dark:bg-white/5 flex items-center justify-between text-xs">
-                  <span className="truncate">Respondiendo: {replyToMsg.content || '[Multimedia]'}</span>
-                  <button type="button" onClick={() => setReplyToMsg(null)}>
-                    <X size={14} />
-                  </button>
-                </div>
-              )}
-
-              {showChatGif && (
-                <div className="p-3 border-t border-black/10 dark:border-white/10 space-y-2 max-h-52 overflow-y-auto">
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      value={gifQuery}
-                      onChange={(e) => setGifQuery(e.target.value)}
-                      placeholder="Buscar GIFs..."
-                      className="flex-1 rounded-xl bg-black/5 dark:bg-white/10 px-3 py-1.5 text-xs outline-none"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => handleSearchGifs(gifQuery)}
-                      className="px-3 py-1.5 rounded-xl bg-[#8B7EC8] text-white text-xs font-medium"
-                    >
-                      Buscar
-                    </button>
-                    <button type="button" onClick={() => setShowChatGif(false)} className="p-1.5">
-                      <X size={15} />
-                    </button>
-                  </div>
-                  {gifMessage && <p className="text-[11px] opacity-75">{gifMessage}</p>}
-                  <div className="grid grid-cols-4 gap-2">
-                    {gifResults.map((g) => (
-                      <button
-                        key={g.id}
-                        type="button"
-                        onClick={() => {
-                          setShowChatGif(false);
-                          handleSendMessage(undefined, { url: g.url, type: 'gif' });
-                        }}
-                        className="aspect-square rounded-lg overflow-hidden"
-                      >
-                        <img src={g.previewUrl} alt="GIF" className="w-full h-full object-cover" />
-                      </button>
-                    ))}
+                    )}
                   </div>
                 </div>
-              )}
+              );
+            })}
+            <div ref={messagesEndRef} />
+          </div>
 
-              {/* Message Composer */}
-              <form
-                onSubmit={(e) => handleSendMessage(e)}
-                className="p-3 border-t border-black/10 dark:border-white/10 flex items-center gap-2"
+          {/* Reply / Edit Banner */}
+          {replyToMsg && (
+            <div className="shrink-0 px-4 py-2 bg-black/5 dark:bg-white/5 flex items-center justify-between text-xs border-t border-black/5 dark:border-white/5">
+              <span className="truncate">
+                Respondiendo: {replyToMsg.content || '[Multimedia]'}
+              </span>
+              <button type="button" onClick={() => setReplyToMsg(null)} className="p-1">
+                <X size={14} />
+              </button>
+            </div>
+          )}
+
+          {editingMsg && (
+            <div className="shrink-0 px-4 py-2 bg-[#8B7EC8]/15 flex items-center justify-between text-xs border-t border-[#8B7EC8]/25">
+              <span className="truncate font-medium text-[#8B7EC8]">
+                Editando mensaje: {editingMsg.content || '[Multimedia]'}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingMsg(null);
+                  setMsgText('');
+                }}
+                className="p-1"
               >
-                <label className="p-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer" title="Enviar foto">
-                  <ImagePlus size={18} />
+                <X size={14} />
+              </button>
+            </div>
+          )}
+
+          {/* GIF Picker Drawer */}
+          {showChatGif && (
+            <div className="shrink-0 p-3 border-t border-black/10 dark:border-white/10 space-y-2 max-h-56 overflow-y-auto bg-inherit">
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={gifQuery}
+                  onChange={(e) => setGifQuery(e.target.value)}
+                  placeholder="Buscar GIFs..."
+                  className="flex-1 rounded-xl bg-black/5 dark:bg-white/10 px-3 py-1.5 text-xs outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => handleSearchGifs(gifQuery)}
+                  className="px-3 py-1.5 rounded-xl bg-[#8B7EC8] text-white text-xs font-medium"
+                >
+                  Buscar
+                </button>
+                <button type="button" onClick={() => setShowChatGif(false)} className="p-1.5">
+                  <X size={15} />
+                </button>
+              </div>
+              {gifMessage && <p className="text-[11px] opacity-75">{gifMessage}</p>}
+              <div className="grid grid-cols-4 gap-2">
+                {gifResults.map((g) => (
+                  <button
+                    key={g.id}
+                    type="button"
+                    onClick={() => {
+                      setShowChatGif(false);
+                      handleSendMessage(undefined, { url: g.url, type: 'gif' });
+                    }}
+                    className="aspect-square rounded-lg overflow-hidden"
+                  >
+                    <img src={g.previewUrl} alt="GIF" className="w-full h-full object-cover" />
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Sticky Bottom Composer */}
+          <form
+            onSubmit={(e) => handleSendMessage(e)}
+            className="shrink-0 p-3 border-t border-black/10 dark:border-white/10 flex items-center gap-2 backdrop-blur-md bg-inherit/95"
+          >
+            {!editingMsg && (
+              <>
+                <label
+                  className="p-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer min-h-[40px] min-w-[40px] flex items-center justify-center"
+                  title="Enviar imagen"
+                >
+                  <ImagePlus size={19} className={uploadingMedia ? 'animate-pulse text-[#8B7EC8]' : ''} />
                   <input type="file" accept="image/*" onChange={handleUploadChatMedia} className="hidden" />
                 </label>
                 <button
@@ -745,39 +978,40 @@ export const MessagesView: React.FC<{
                     setShowChatGif(!showChatGif);
                     if (!showChatGif) handleSearchGifs('clouds');
                   }}
-                  className="px-2 py-1 rounded-lg text-[11px] font-bold border border-current/25"
+                  className="px-2.5 py-1.5 rounded-xl text-[11px] font-bold border border-current/25"
                 >
                   GIF
                 </button>
-                <input
-                  type="text"
-                  value={msgText}
-                  onChange={(e) => {
-                    setMsgText(e.target.value);
-                    if (activeOtherUser && activeConvId) {
-                      onSendTyping(activeOtherUser.id, activeConvId, e.target.value.length > 0);
-                    }
-                  }}
-                  placeholder="Escribe un mensaje..."
-                  className="flex-1 rounded-xl bg-black/5 dark:bg-white/10 px-3.5 py-2 text-sm outline-none min-h-[42px]"
-                />
-                <button
-                  type="submit"
-                  className="p-2.5 rounded-xl text-white min-h-[42px] min-w-[42px] flex items-center justify-center"
-                  style={{ backgroundColor: chatTheme.accentColor }}
-                  aria-label="Enviar mensaje"
-                >
-                  <Send size={16} />
-                </button>
-              </form>
-            </>
-          )}
+              </>
+            )}
+            <input
+              ref={inputRef}
+              type="text"
+              value={msgText}
+              onChange={(e) => {
+                setMsgText(e.target.value);
+                if (!editingMsg && activeOtherUser && activeConvId) {
+                  onSendTyping(activeOtherUser.id, activeConvId, e.target.value.length > 0);
+                }
+              }}
+              placeholder={editingMsg ? 'Edita tu mensaje...' : 'Escribe un mensaje...'}
+              className="flex-1 rounded-2xl bg-black/5 dark:bg-white/10 px-4 py-2.5 text-sm outline-none min-h-[44px]"
+            />
+            <button
+              type="submit"
+              className="p-2.5 rounded-2xl text-white min-h-[44px] min-w-[44px] flex items-center justify-center"
+              style={{ backgroundColor: chatTheme.accentColor }}
+              aria-label={editingMsg ? 'Guardar edición' : 'Enviar mensaje'}
+            >
+              {editingMsg ? <Check size={17} /> : <Send size={17} />}
+            </button>
+          </form>
         </div>
-      </div>
+      )}
 
       {/* Chat Theme Customization Modal */}
       {showThemeDrawer && activeConvId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
           <div className="w-full max-w-md rounded-3xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] p-5 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-semibold">Personalizar este chat</h3>
@@ -921,7 +1155,6 @@ export const MessagesView: React.FC<{
               </button>
             </div>
 
-            {/* Live Preview Card */}
             <div
               className={`rounded-2xl border p-4 text-center space-y-2 ${NOTE_BG_PRESETS[noteBg]?.bg}`}
               style={{ color: noteTextColor }}
@@ -959,7 +1192,6 @@ export const MessagesView: React.FC<{
               className="w-full rounded-xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] px-3.5 py-2.5 text-sm"
             />
 
-            {/* Colors & Font */}
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <p className="text-xs font-semibold mb-1.5">Fondo</p>
@@ -1008,7 +1240,6 @@ export const MessagesView: React.FC<{
               </div>
             </div>
 
-            {/* Real Music Search */}
             <div className="space-y-2 pt-2 border-t border-[#E6E0F4] dark:border-[#2A2738]">
               <p className="text-xs font-semibold flex items-center gap-1.5">
                 <Music size={14} className="text-[#8B7EC8]" />
@@ -1067,7 +1298,6 @@ export const MessagesView: React.FC<{
               )}
             </div>
 
-            {/* Optional GIF upload for Note */}
             <div className="flex items-center justify-between text-xs">
               <label className="cursor-pointer text-[#5B8FD9] hover:underline">
                 <span>{noteGif ? 'Cambiar GIF adjunto' : 'Adjuntar GIF desde galería'}</span>
@@ -1177,11 +1407,7 @@ export const MessagesView: React.FC<{
                 </button>
                 <button
                   type="button"
-                  onClick={async () => {
-                    await apiFetch(`/api/notes/${viewingNote.id}`, { method: 'DELETE' });
-                    setViewingNote(null);
-                    loadInbox();
-                  }}
+                  onClick={() => setConfirmDeleteNote(viewingNote)}
                   className="px-4 py-2.5 rounded-xl bg-[#FFF1F4] text-[#C84361] text-xs font-semibold flex items-center gap-1"
                 >
                   <Trash2 size={14} />
@@ -1205,6 +1431,46 @@ export const MessagesView: React.FC<{
           </div>
         </div>
       )}
+
+      {/* Confirmation Modals */}
+      <ConfirmModal
+        open={Boolean(confirmDeleteMsg)}
+        title="Eliminar mensaje"
+        message="¿Seguro que quieres eliminar este mensaje? Desaparecerá para ambos participantes."
+        confirmLabel="Eliminar mensaje"
+        onCancel={() => setConfirmDeleteMsg(null)}
+        onConfirm={handleDeleteMessage}
+      />
+
+      <ConfirmModal
+        open={confirmBlockUser}
+        title={`Bloquear a @${activeOtherUser?.username || 'usuario'}`}
+        message="Al bloquear a esta persona no podrá enviarte mensajes ni ver tu contenido."
+        confirmLabel="Bloquear"
+        onCancel={() => setConfirmBlockUser(false)}
+        onConfirm={async () => {
+          if (!activeOtherUser) return;
+          await apiFetch(`/api/users/${activeOtherUser.id}/block`, { method: 'POST' });
+          setConfirmBlockUser(false);
+          setActiveConvId(null);
+          loadInbox();
+        }}
+      />
+
+      <ConfirmModal
+        open={Boolean(confirmDeleteNote)}
+        title="Eliminar tu nota"
+        message="¿Deseas eliminar tu nota actual?"
+        confirmLabel="Eliminar"
+        onCancel={() => setConfirmDeleteNote(null)}
+        onConfirm={async () => {
+          if (!confirmDeleteNote) return;
+          await apiFetch(`/api/notes/${confirmDeleteNote.id}`, { method: 'DELETE' });
+          setConfirmDeleteNote(null);
+          setViewingNote(null);
+          loadInbox();
+        }}
+      />
     </div>
   );
 };

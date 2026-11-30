@@ -28,6 +28,7 @@ import {
   apiFetch,
   buildWsUrl,
   formatRelativeTime,
+  getMemoryToken,
   initNativeSession,
   persistSessionToken,
 } from './lib/api';
@@ -110,16 +111,40 @@ export default function App() {
           user: SelfUser | null;
           ownerClaimAvailable: boolean;
           allowPublicInviteRequests?: boolean;
+          refreshedToken?: string;
         }>('/api/auth/me');
         if (!mounted) return;
-        setMe(res.user);
+        if (res.user) {
+          if (res.refreshedToken) {
+            await persistSessionToken(res.refreshedToken, true);
+          }
+          try {
+            localStorage.setItem('clouw_cached_user', JSON.stringify(res.user));
+          } catch {}
+          setMe(res.user);
+          setViewedUsername(res.user.username);
+        } else {
+          try {
+            localStorage.removeItem('clouw_cached_user');
+          } catch {}
+          await persistSessionToken(null);
+          setMe(null);
+        }
         setOwnerClaimAvailable(res.ownerClaimAvailable);
         setAllowPublicInviteRequests(Boolean(res.allowPublicInviteRequests));
-        if (res.user) {
-          setViewedUsername(res.user.username);
+      } catch (err: any) {
+        if (!mounted) return;
+        // Preserve session across transient network/offline launches if token + cached user exist
+        if (getMemoryToken() && (!err?.status || err.status >= 500)) {
+          try {
+            const cached = localStorage.getItem('clouw_cached_user');
+            if (cached) {
+              const parsedUser = JSON.parse(cached) as SelfUser;
+              setMe(parsedUser);
+              setViewedUsername(parsedUser.username);
+            }
+          } catch {}
         }
-      } catch {
-        // Ignore
       } finally {
         if (mounted) {
           setBooting(false);
@@ -273,6 +298,9 @@ export default function App() {
       // Ignore
     }
     await persistSessionToken(null);
+    try {
+      localStorage.removeItem('clouw_cached_user');
+    } catch {}
     wsRef.current?.close();
     setMe(null);
     setSettingsModal({ open: false, tab: 'settings' });
@@ -506,17 +534,31 @@ export default function App() {
                 <div className="pt-2">
                   {feedPosts.map((post) => (
                     <PostCard
-                      key={post.id}
+                      key={post.feedEntryId || `post-${post.id}`}
                       post={post}
                       currentUserId={me.id}
                       currentUserRole={me.role}
                       onOpenProfile={handleOpenProfile}
                       onUpdated={(updated) =>
-                        setFeedPosts((prev) => prev.map((x) => (x.id === updated.id ? updated : x)))
+                        setFeedPosts((prev) =>
+                          prev.map((x) =>
+                            x.id === updated.id
+                              ? {
+                                  ...updated,
+                                  repostedBy: x.repostedBy,
+                                  repostedAt: x.repostedAt,
+                                  feedEntryId: x.feedEntryId,
+                                }
+                              : x
+                          )
+                        )
                       }
                       onDeleted={(id) =>
                         setFeedPosts((prev) => prev.filter((x) => x.id !== id))
                       }
+                      onRepostToggled={() => {
+                        loadHomeData();
+                      }}
                     />
                   ))}
                 </div>

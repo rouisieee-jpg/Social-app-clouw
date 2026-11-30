@@ -10,7 +10,7 @@ on:
       api_base_url:
         description: 'URL del servidor compartido CLOUW'
         required: false
-        default: 'https://ais-pre-l6wvupxs3er7qjlzny627q-124887129372.us-east1.run.app'
+        default: 'https://1clouw11.ai.studio'
 
 permissions:
   contents: write
@@ -46,7 +46,7 @@ jobs:
 
       - name: Build web bundle and sync Capacitor Android
         env:
-          VITE_API_BASE_URL: ${{ github.event.inputs.api_base_url || 'https://ais-pre-l6wvupxs3er7qjlzny627q-124887129372.us-east1.run.app' }}
+          VITE_API_BASE_URL: ${{ github.event.inputs.api_base_url || 'https://1clouw11.ai.studio' }}
         run: npm run cap:sync
 
       - name: Build installable CLOUW APK

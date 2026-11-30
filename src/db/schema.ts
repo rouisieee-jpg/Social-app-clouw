@@ -39,6 +39,7 @@ export const users = pgTable('users', {
   passwordHash: text('password_hash'),
   dob: text('dob').notNull(),
   avatarUrl: text('avatar_url').default(''),
+  coverUrl: text('cover_url').default('').notNull(),
   bio: text('bio').default('').notNull(),
   role: text('role').default('user').notNull(), // 'owner' | 'admin' | 'official' | 'bot' | 'user'
   accountStatus: text('account_status').default('active').notNull(), // 'active' | 'pending' | 'suspended' | 'rejected'
@@ -103,9 +104,21 @@ export const posts = pgTable('posts', {
   isBotGenerated: boolean('is_bot_generated').default(false).notNull(),
   likesCount: integer('likes_count').default(0).notNull(),
   commentsCount: integer('comments_count').default(0).notNull(),
+  repostsCount: integer('reposts_count').default(0).notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });
+
+export const reposts = pgTable(
+  'reposts',
+  {
+    id: serial('id').primaryKey(),
+    postId: integer('post_id').references(() => posts.id, { onDelete: 'cascade' }).notNull(),
+    userId: integer('user_id').references(() => users.id, { onDelete: 'cascade' }).notNull(),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [uniqueIndex('reposts_unique_idx').on(table.postId, table.userId)]
+);
 
 export const postLikes = pgTable(
   'post_likes',
@@ -167,9 +180,29 @@ export const stories = pgTable('stories', {
   mediaUrl: text('media_url').notNull(),
   mediaType: text('media_type').default('image').notNull(), // 'image' | 'video'
   caption: text('caption').default('').notNull(),
+  likesCount: integer('likes_count').default(0).notNull(),
+  location: text('location').default('').notNull(),
+  hashtags: text('hashtags').default('').notNull(),
+  mentions: jsonb('mentions').$type<string[]>().default([]).notNull(),
+  musicTitle: text('music_title'),
+  musicArtist: text('music_artist'),
+  musicPreviewUrl: text('music_preview_url'),
+  musicCoverUrl: text('music_cover_url'),
+  bgStyle: text('bg_style').default('').notNull(),
   expiresAt: timestamp('expires_at').notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
+
+export const storyLikes = pgTable(
+  'story_likes',
+  {
+    id: serial('id').primaryKey(),
+    storyId: integer('story_id').references(() => stories.id, { onDelete: 'cascade' }).notNull(),
+    userId: integer('user_id').references(() => users.id, { onDelete: 'cascade' }).notNull(),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [uniqueIndex('story_likes_unique_idx').on(table.storyId, table.userId)]
+);
 
 export const storyViews = pgTable(
   'story_views',
@@ -238,7 +271,10 @@ export const messages = pgTable('messages', {
   replyToMessageId: integer('reply_to_message_id'),
   storyReplyId: integer('story_reply_id'),
   isRead: boolean('is_read').default(false).notNull(),
+  deliveredAt: timestamp('delivered_at'),
   readAt: timestamp('read_at'),
+  editedAt: timestamp('edited_at'),
+  isDeleted: boolean('is_deleted').default(false).notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
 

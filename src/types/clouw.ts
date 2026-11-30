@@ -17,6 +17,7 @@ export interface PublicUser {
   username: string;
   alias: string;
   avatarUrl: string;
+  coverUrl: string;
   bio: string;
   role: 'owner' | 'admin' | 'official' | 'bot' | 'user';
   accountStatus: 'active' | 'pending' | 'suspended' | 'rejected';
@@ -52,11 +53,16 @@ export interface PostItem {
   isBotGenerated: boolean;
   likesCount: number;
   commentsCount: number;
+  repostsCount: number;
   createdAt: string;
   updatedAt: string;
   author: PublicUser | null;
   isLiked: boolean;
   isSaved: boolean;
+  isReposted?: boolean;
+  repostedBy?: PublicUser | null;
+  repostedAt?: string | null;
+  feedEntryId?: string;
 }
 
 export interface CommentItem {
@@ -75,6 +81,16 @@ export interface StoryItem {
   mediaUrl: string;
   mediaType: 'image' | 'video';
   caption: string;
+  likesCount?: number;
+  isLiked?: boolean;
+  location?: string;
+  hashtags?: string;
+  mentions?: string[];
+  musicTitle?: string | null;
+  musicArtist?: string | null;
+  musicPreviewUrl?: string | null;
+  musicCoverUrl?: string | null;
+  bgStyle?: string;
   expiresAt: string;
   createdAt: string;
   viewed?: boolean;
@@ -113,7 +129,10 @@ export interface MessageItem {
   replyToMessageId: number | null;
   storyReplyId: number | null;
   isRead: boolean;
+  deliveredAt?: string | null;
   readAt: string | null;
+  editedAt?: string | null;
+  isDeleted?: boolean;
   createdAt: string;
 }
 

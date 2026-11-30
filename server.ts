@@ -11,6 +11,7 @@ import { authRouter } from './src/server/routes/auth.ts';
 import { messagingRouter } from './src/server/routes/messaging.ts';
 import { socialRouter } from './src/server/routes/social.ts';
 import { checkRateLimit } from './src/server/security.ts';
+import { ensureSeeded } from './src/server/seed.ts';
 import { setupWebSocketServer } from './src/server/ws.ts';
 
 const PORT = Number(process.env.PORT || 3000);
@@ -50,6 +51,7 @@ const upload = multer({
 });
 
 async function startServer() {
+  await ensureSeeded();
   const app = express();
   app.set('trust proxy', 1);
   app.use(express.json({ limit: '4mb' }));

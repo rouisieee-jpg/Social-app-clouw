@@ -18,7 +18,7 @@ import {
   createNotification,
   getAdminUserIds,
   requireAuth,
-  resolveAuthUser,
+  resolveAuthSession,
 } from '../helpers.ts';
 import {
   calculateAge,
@@ -27,6 +27,7 @@ import {
   hashPassword,
   hashSha256,
   OWNER_EMAIL,
+  PERSISTENT_SESSION_TTL,
   setSessionCookie,
   signToken,
   toSelfUser,
@@ -51,7 +52,19 @@ authRouter.get('/rules', async (_req, res) => {
 authRouter.get('/auth/me', async (req, res) => {
   try {
     await ensureSeeded();
-    const user = await resolveAuthUser(req);
+    const session = await resolveAuthSession(req);
+    const user = session?.user || null;
+    let refreshedToken: string | null = null;
+    if (session && user && user.accountStatus !== 'suspended' && user.accountStatus !== 'rejected') {
+      const nowSec = Math.floor(Date.now() / 1000);
+      if (session.exp - nowSec < 60 * 60 * 24 * 60) {
+        refreshedToken = signToken(
+          { userId: user.id, uid: user.uid, role: user.role },
+          PERSISTENT_SESSION_TTL
+        );
+        setSessionCookie(req, res, refreshedToken, true);
+      }
+    }
     const [owner] = await db.select({ id: users.id, passwordHash: users.passwordHash }).from(users).where(eq(users.role, 'owner')).limit(1);
     const [accessSetting] = await db
       .select({ value: appSettings.value })
@@ -62,6 +75,7 @@ authRouter.get('/auth/me', async (req, res) => {
     const allowPublicInviteRequests = accessSetting ? accessSetting.value === 'true' : false;
     res.json({
       user: user ? toSelfUser(user) : null,
+      refreshedToken,
       ownerClaimAvailable,
       allowPublicInviteRequests,
     });
@@ -326,10 +340,10 @@ authRouter.post('/auth/login', async (req, res) => {
       return res.status(403).json({ error: 'Esta cuenta fue rechazada.' });
     }
 
-    const rememberBool = Boolean(remember);
+    const rememberBool = remember === undefined ? true : Boolean(remember);
     const token = signToken(
       { userId: user.id, uid: user.uid, role: user.role },
-      rememberBool ? 60 * 60 * 24 * 30 : 60 * 60 * 12
+      rememberBool ? PERSISTENT_SESSION_TTL : 60 * 60 * 24 * 7
     );
     setSessionCookie(req, res, token, rememberBool);
     res.json({ token, user: toSelfUser(user) });

@@ -29,7 +29,7 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data
                     android:scheme="https"
-                    android:host="ais-pre-l6wvupxs3er7qjlzny627q-124887129372.us-east1.run.app" />
+                    android:host="1clouw11.ai.studio" />
             </intent-filter>
 
             <intent-filter>

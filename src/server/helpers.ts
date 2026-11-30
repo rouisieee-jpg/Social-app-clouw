@@ -7,6 +7,7 @@ import {
   notifications,
   postLikes,
   posts,
+  reposts,
   savedPosts,
   users,
 } from '../db/schema.ts';
@@ -23,7 +24,10 @@ export interface AuthenticatedRequest extends Request {
   authUser?: typeof users.$inferSelect;
 }
 
-export async function resolveAuthUser(req: Request): Promise<typeof users.$inferSelect | null> {
+export async function resolveAuthSession(req: Request): Promise<{
+  user: typeof users.$inferSelect;
+  exp: number;
+} | null> {
   await ensureSeeded();
   let token: string | undefined;
   const authHeader = req.headers.authorization;
@@ -39,7 +43,12 @@ export async function resolveAuthUser(req: Request): Promise<typeof users.$infer
 
   const [user] = await db.select().from(users).where(eq(users.id, payload.userId)).limit(1);
   if (!user) return null;
-  return user;
+  return { user, exp: payload.exp };
+}
+
+export async function resolveAuthUser(req: Request): Promise<typeof users.$inferSelect | null> {
+  const session = await resolveAuthSession(req);
+  return session ? session.user : null;
 }
 
 export async function requireAuth(req: AuthenticatedRequest, res: Response, next: NextFunction) {
@@ -185,7 +194,7 @@ export async function enrichPosts(rawPosts: (typeof posts.$inferSelect)[], viewe
   const authorIds = [...new Set(rawPosts.map((p) => p.authorId))];
   const postIds = rawPosts.map((p) => p.id);
 
-  const [authorRows, likeRows, saveRows] = await Promise.all([
+  const [authorRows, likeRows, saveRows, repostRows] = await Promise.all([
     db.select().from(users).where(inArray(users.id, authorIds)),
     db
       .select({ postId: postLikes.postId })
@@ -195,17 +204,23 @@ export async function enrichPosts(rawPosts: (typeof posts.$inferSelect)[], viewe
       .select({ postId: savedPosts.postId })
       .from(savedPosts)
       .where(and(eq(savedPosts.userId, viewerId), inArray(savedPosts.postId, postIds))),
+    db
+      .select({ postId: reposts.postId })
+      .from(reposts)
+      .where(and(eq(reposts.userId, viewerId), inArray(reposts.postId, postIds))),
   ]);
 
   const authorMap = new Map(authorRows.map((a) => [a.id, toPublicUser(a)]));
   const likedSet = new Set(likeRows.map((l) => l.postId));
   const savedSet = new Set(saveRows.map((s) => s.postId));
+  const repostedSet = new Set(repostRows.map((r) => r.postId));
 
   return rawPosts.map((p) => ({
     ...p,
     author: authorMap.get(p.authorId) || null,
     isLiked: likedSet.has(p.id),
     isSaved: savedSet.has(p.id),
+    isReposted: repostedSet.has(p.id),
   }));
 }
 
@@ -222,7 +237,8 @@ export async function recalculatePostCounts(postId: number) {
     UPDATE posts
     SET
       likes_count = (SELECT COUNT(*)::int FROM post_likes WHERE post_id = ${postId}),
-      comments_count = (SELECT COUNT(*)::int FROM comments WHERE post_id = ${postId})
+      comments_count = (SELECT COUNT(*)::int FROM comments WHERE post_id = ${postId}),
+      reposts_count = (SELECT COUNT(*)::int FROM reposts WHERE post_id = ${postId})
     WHERE id = ${postId}
   `);
 }

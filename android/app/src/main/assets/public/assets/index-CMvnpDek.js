@@ -11580,6 +11580,21 @@ var ArrowUp = createLucideIcon("arrow-up", [["path", {
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var AtSign = createLucideIcon("at-sign", [["circle", {
+	cx: "12",
+	cy: "12",
+	r: "4",
+	key: "4exip2"
+}], ["path", {
+	d: "M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8",
+	key: "7n84p3"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var BadgeCheck = createLucideIcon("badge-check", [["path", {
 	d: "M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z",
 	key: "3c2336"
@@ -11659,6 +11674,26 @@ var Bot = createLucideIcon("bot", [
 	["path", {
 		d: "M9 13v2",
 		key: "rq6x2g"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Brush = createLucideIcon("brush", [
+	["path", {
+		d: "m11 10 3 3",
+		key: "fzmg1i"
+	}],
+	["path", {
+		d: "M6.5 21A3.5 3.5 0 1 0 3 17.5a2.62 2.62 0 0 1-.708 1.792A1 1 0 0 0 3 21z",
+		key: "p4q2r7"
+	}],
+	["path", {
+		d: "M9.969 17.031 21.378 5.624a1 1 0 0 0-3.002-3.002L6.967 14.031",
+		key: "wy6l02"
 	}]
 ]);
 /**
@@ -11884,6 +11919,34 @@ var Eye = createLucideIcon("eye", [["path", {
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var FileText = createLucideIcon("file-text", [
+	["path", {
+		d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z",
+		key: "1rqfz7"
+	}],
+	["path", {
+		d: "M14 2v4a2 2 0 0 0 2 2h4",
+		key: "tnqrlb"
+	}],
+	["path", {
+		d: "M10 9H8",
+		key: "b1mrlr"
+	}],
+	["path", {
+		d: "M16 13H8",
+		key: "t4e002"
+	}],
+	["path", {
+		d: "M16 17H8",
+		key: "z1uh3a"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var Film = createLucideIcon("film", [
 	["rect", {
 		width: "18",
@@ -11962,6 +12025,42 @@ var Grid3x3 = createLucideIcon("grid-3x3", [
 	["path", {
 		d: "M15 3v18",
 		key: "14nvp0"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Hash = createLucideIcon("hash", [
+	["line", {
+		x1: "4",
+		x2: "20",
+		y1: "9",
+		y2: "9",
+		key: "4lhtct"
+	}],
+	["line", {
+		x1: "4",
+		x2: "20",
+		y1: "15",
+		y2: "15",
+		key: "vyu0kd"
+	}],
+	["line", {
+		x1: "10",
+		x2: "8",
+		y1: "3",
+		y2: "21",
+		key: "1ggp8o"
+	}],
+	["line", {
+		x1: "16",
+		x2: "14",
+		y1: "3",
+		y2: "21",
+		key: "weycgp"
 	}]
 ]);
 /**
@@ -12130,6 +12229,21 @@ var Mail = createLucideIcon("mail", [["path", {
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var MapPin = createLucideIcon("map-pin", [["path", {
+	d: "M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0",
+	key: "1r0f0z"
+}], ["circle", {
+	cx: "12",
+	cy: "10",
+	r: "3",
+	key: "ilqhr7"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var MessageCircle = createLucideIcon("message-circle", [["path", {
 	d: "M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719",
 	key: "1sd12s"
@@ -12244,6 +12358,27 @@ var Palette = createLucideIcon("palette", [
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var Pause = createLucideIcon("pause", [["rect", {
+	x: "14",
+	y: "3",
+	width: "5",
+	height: "18",
+	rx: "1",
+	key: "kaeet6"
+}], ["rect", {
+	x: "5",
+	y: "3",
+	width: "5",
+	height: "18",
+	rx: "1",
+	key: "1wsw3u"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var PenLine = createLucideIcon("pen-line", [["path", {
 	d: "M13 21h8",
 	key: "1jsn5i"
@@ -12317,6 +12452,30 @@ var RefreshCw = createLucideIcon("refresh-cw", [
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var Repeat2 = createLucideIcon("repeat-2", [
+	["path", {
+		d: "m2 9 3-3 3 3",
+		key: "1ltn5i"
+	}],
+	["path", {
+		d: "M13 18H7a2 2 0 0 1-2-2V6",
+		key: "1r6tfw"
+	}],
+	["path", {
+		d: "m22 15-3 3-3-3",
+		key: "4rnwn2"
+	}],
+	["path", {
+		d: "M11 6h6a2 2 0 0 1 2 2v10",
+		key: "2f72bc"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var Reply = createLucideIcon("reply", [["path", {
 	d: "M20 18v-2a4 4 0 0 0-4-4H4",
 	key: "5vmcpk"
@@ -12336,6 +12495,19 @@ var RotateCcw = createLucideIcon("rotate-ccw", [["path", {
 }], ["path", {
 	d: "M3 3v5h5",
 	key: "1xhq8a"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var RotateCw = createLucideIcon("rotate-cw", [["path", {
+	d: "M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8",
+	key: "1p45f6"
+}], ["path", {
+	d: "M21 3v5h-5",
+	key: "1q7to0"
 }]]);
 /**
 * @license lucide-react v0.546.0 - ISC
@@ -12493,6 +12665,82 @@ var Shield = createLucideIcon("shield", [["path", {
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var SlidersVertical = createLucideIcon("sliders-vertical", [
+	["path", {
+		d: "M10 8h4",
+		key: "1sr2af"
+	}],
+	["path", {
+		d: "M12 21v-9",
+		key: "17s77i"
+	}],
+	["path", {
+		d: "M12 8V3",
+		key: "13r4qs"
+	}],
+	["path", {
+		d: "M17 16h4",
+		key: "h1uq16"
+	}],
+	["path", {
+		d: "M19 12V3",
+		key: "o1uvq1"
+	}],
+	["path", {
+		d: "M19 21v-5",
+		key: "qua636"
+	}],
+	["path", {
+		d: "M3 14h4",
+		key: "bcjad9"
+	}],
+	["path", {
+		d: "M5 10V3",
+		key: "cb8scm"
+	}],
+	["path", {
+		d: "M5 21v-7",
+		key: "1w1uti"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Smile = createLucideIcon("smile", [
+	["circle", {
+		cx: "12",
+		cy: "12",
+		r: "10",
+		key: "1mglay"
+	}],
+	["path", {
+		d: "M8 14s1.5 2 4 2 4-2 4-2",
+		key: "1y1vjs"
+	}],
+	["line", {
+		x1: "9",
+		x2: "9.01",
+		y1: "9",
+		y2: "9",
+		key: "yxxnd0"
+	}],
+	["line", {
+		x1: "15",
+		x2: "15.01",
+		y1: "9",
+		y2: "9",
+		key: "1p4y9e"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var Sparkles = createLucideIcon("sparkles", [
 	["path", {
 		d: "M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z",
@@ -12603,6 +12851,66 @@ var Sun = createLucideIcon("sun", [
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var TextAlignCenter = createLucideIcon("text-align-center", [
+	["path", {
+		d: "M21 5H3",
+		key: "1fi0y6"
+	}],
+	["path", {
+		d: "M17 12H7",
+		key: "16if0g"
+	}],
+	["path", {
+		d: "M19 19H5",
+		key: "vjpgq2"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var TextAlignEnd = createLucideIcon("text-align-end", [
+	["path", {
+		d: "M21 5H3",
+		key: "1fi0y6"
+	}],
+	["path", {
+		d: "M21 12H9",
+		key: "dn1m92"
+	}],
+	["path", {
+		d: "M21 19H7",
+		key: "4cu937"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var TextAlignStart = createLucideIcon("text-align-start", [
+	["path", {
+		d: "M21 5H3",
+		key: "1fi0y6"
+	}],
+	["path", {
+		d: "M15 12H3",
+		key: "6jk70r"
+	}],
+	["path", {
+		d: "M17 19H3",
+		key: "z6ezky"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var Trash2 = createLucideIcon("trash-2", [
 	["path", {
 		d: "M10 11v6",
@@ -12625,6 +12933,59 @@ var Trash2 = createLucideIcon("trash-2", [
 		key: "e791ji"
 	}]
 ]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var TriangleAlert = createLucideIcon("triangle-alert", [
+	["path", {
+		d: "m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3",
+		key: "wmoenq"
+	}],
+	["path", {
+		d: "M12 9v4",
+		key: "juzpu7"
+	}],
+	["path", {
+		d: "M12 17h.01",
+		key: "p32p05"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Type = createLucideIcon("type", [
+	["path", {
+		d: "M12 4v16",
+		key: "1654pz"
+	}],
+	["path", {
+		d: "M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2",
+		key: "e0r10z"
+	}],
+	["path", {
+		d: "M9 20h6",
+		key: "s66wpe"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Undo2 = createLucideIcon("undo-2", [["path", {
+	d: "M9 14 4 9l5-5",
+	key: "102s5s"
+}], ["path", {
+	d: "M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11",
+	key: "f3b9sd"
+}]]);
 /**
 * @license lucide-react v0.546.0 - ISC
 *
@@ -13419,10 +13780,10 @@ var __vitePreload = function preload(baseModule, deps, importerUrl) {
 	});
 };
 // node_modules/@capacitor/preferences/dist/esm/index.js
-var Preferences = registerPlugin("Preferences", { web: () => __vitePreload(() => import("./web-CpNeBV5Q.js").then((m) => new m.PreferencesWeb()), []) });
+var Preferences = registerPlugin("Preferences", { web: () => __vitePreload(() => import("./web-CZVgaQ7U.js").then((m) => new m.PreferencesWeb()), []) });
 // src/lib/api.ts
 var NATIVE_TOKEN_KEY = "clouw_auth_token";
-var DEFAULT_CAPACITOR_API_BASE = "https://ais-pre-l6wvupxs3er7qjlzny627q-124887129372.us-east1.run.app";
+var DEFAULT_CAPACITOR_API_BASE = "https://1clouw11.ai.studio";
 var memoryBearerToken = null;
 function isNativeAndroid() {
 	return Capacitor.isNativePlatform();
@@ -13453,8 +13814,10 @@ function buildWsUrl(ticket) {
 	} catch {}
 	return `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.host}/ws?ticket=${encodeURIComponent(ticket)}`;
 }
+function getMemoryToken() {
+	return memoryBearerToken;
+}
 async function initNativeSession() {
-	if (!Capacitor.isNativePlatform()) return;
 	try {
 		const { value } = await Preferences.get({ key: NATIVE_TOKEN_KEY });
 		if (value) memoryBearerToken = value;
@@ -13462,7 +13825,6 @@ async function initNativeSession() {
 }
 async function persistSessionToken(token, remember = true) {
 	memoryBearerToken = token;
-	if (!Capacitor.isNativePlatform()) return;
 	try {
 		if (token && remember) await Preferences.set({
 			key: NATIVE_TOKEN_KEY,
@@ -13752,6 +14114,63 @@ var OfflineIndicator = () => {
 		}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Sin conexión — Mostrando contenido en caché" })]
 	});
 };
+// src/components/ConfirmModal.tsx
+var ConfirmModal = ({ open, title, message, confirmLabel = "Eliminar", cancelLabel = "Cancelar", danger = true, loading = false, onConfirm, onCancel }) => {
+	if (!open) return null;
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+		className: "fixed inset-0 z-[70] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4",
+		onClick: onCancel,
+		children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			role: "alertdialog",
+			"aria-modal": "true",
+			"aria-labelledby": "confirm-modal-title",
+			onClick: (e) => e.stopPropagation(),
+			className: "w-full max-w-sm rounded-3xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] p-5 space-y-4 shadow-2xl",
+			children: [
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "flex items-start justify-between gap-3",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "flex items-center gap-2.5",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							className: `w-9 h-9 rounded-2xl flex items-center justify-center shrink-0 ${danger ? "bg-[#FFF1F4] dark:bg-[#2C161E] text-[#C84361]" : "bg-[#EFEBF9] dark:bg-[#1F1D2C] text-[#8B7EC8]"}`,
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TriangleAlert, { size: 18 })
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h4", {
+							id: "confirm-modal-title",
+							className: "text-sm font-bold",
+							children: title
+						})]
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+						type: "button",
+						onClick: onCancel,
+						className: "p-1.5 rounded-xl text-[#68617F] hover:bg-[#F7F5FC] dark:hover:bg-[#1E1C2B]",
+						"aria-label": "Cerrar confirmación",
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { size: 16 })
+					})]
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+					className: "text-xs leading-relaxed text-[#68617F] dark:text-[#A29BB8]",
+					children: message
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "flex items-center justify-end gap-2 pt-1",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+						type: "button",
+						disabled: loading,
+						onClick: onCancel,
+						className: "px-4 py-2.5 rounded-xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] text-xs font-semibold min-h-[40px]",
+						children: cancelLabel
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+						type: "button",
+						disabled: loading,
+						onClick: onConfirm,
+						className: `px-4 py-2.5 rounded-xl text-white text-xs font-semibold min-h-[40px] disabled:opacity-60 ${danger ? "bg-[#C84361] hover:bg-[#B33552]" : "bg-[#8B7EC8] hover:bg-[#7A6CB8]"}`,
+						children: loading ? "Procesando..." : confirmLabel
+					})]
+				})
+			]
+		})
+	});
+};
 // src/components/AdminPanelView.tsx
 var AdminPanelView = ({ me, onClose }) => {
 	const [tab, setTab] = (0, import_react.useState)("invites");
@@ -13793,7 +14212,8 @@ var AdminPanelView = ({ me, onClose }) => {
 		autoReplyEnabled: true,
 		autoReplyTemplate: "",
 		isVerified: true,
-		avatarUrl: ""
+		avatarUrl: "",
+		coverUrl: ""
 	});
 	const [draftBotId, setDraftBotId] = (0, import_react.useState)(null);
 	const [draftMedia, setDraftMedia] = (0, import_react.useState)("");
@@ -13803,6 +14223,23 @@ var AdminPanelView = ({ me, onClose }) => {
 		botId: 0,
 		targetUsername: ""
 	});
+	const [botContentTarget, setBotContentTarget] = (0, import_react.useState)(null);
+	const [botContentTab, setBotContentTab] = (0, import_react.useState)("posts");
+	const [botContentPosts, setBotContentPosts] = (0, import_react.useState)([]);
+	const [botContentStories, setBotContentStories] = (0, import_react.useState)([]);
+	const [loadingBotContent, setLoadingBotContent] = (0, import_react.useState)(false);
+	const [botNewPostMedia, setBotNewPostMedia] = (0, import_react.useState)("");
+	const [botNewPostMediaType, setBotNewPostMediaType] = (0, import_react.useState)("image");
+	const [botNewPostCaption, setBotNewPostCaption] = (0, import_react.useState)("");
+	const [botNewPostStatus, setBotNewPostStatus] = (0, import_react.useState)("published");
+	const [editingBotPost, setEditingBotPost] = (0, import_react.useState)(null);
+	const [botNewStoryMedia, setBotNewStoryMedia] = (0, import_react.useState)("");
+	const [botNewStoryMediaType, setBotNewStoryMediaType] = (0, import_react.useState)("image");
+	const [botNewStoryCaption, setBotNewStoryCaption] = (0, import_react.useState)("");
+	const [botNewStoryLocation, setBotNewStoryLocation] = (0, import_react.useState)("");
+	const [botNewStoryHashtags, setBotNewStoryHashtags] = (0, import_react.useState)("");
+	const [botNewStoryHours, setBotNewStoryHours] = (0, import_react.useState)(24);
+	const [confirmAction, setConfirmAction] = (0, import_react.useState)(null);
 	const [mailbox, setMailbox] = (0, import_react.useState)([]);
 	const [reports, setReports] = (0, import_react.useState)([]);
 	const [replyTargetId, setReplyTargetId] = (0, import_react.useState)(null);
@@ -13952,12 +14389,29 @@ var AdminPanelView = ({ me, onClose }) => {
 				autoReplyEnabled: true,
 				autoReplyTemplate: "",
 				isVerified: true,
-				avatarUrl: ""
+				avatarUrl: "",
+				coverUrl: ""
 			});
 			showNotice("Bot creado correctamente.");
 			loadAll();
 		} catch (err) {
 			showError(err.message);
+		}
+	};
+	const openBotContentManager = async (botUser) => {
+		setBotContentTarget(botUser);
+		setBotContentTab("posts");
+		setEditingBotPost(null);
+		setLoadingBotContent(true);
+		try {
+			const res = await apiFetch(`/api/admin/bots/${botUser.id}/content`);
+			setBotContentTarget(res.bot);
+			setBotContentPosts(res.posts || []);
+			setBotContentStories(res.stories || []);
+		} catch (err) {
+			showError(err.message || "No se pudo cargar el contenido del bot.");
+		} finally {
+			setLoadingBotContent(false);
 		}
 	};
 	const handleGenerateBotDraft = async (e) => {
@@ -14730,6 +15184,16 @@ var AdminPanelView = ({ me, onClose }) => {
 											className: "rounded-xl bg-white dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2 text-xs"
 										})]
 									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+										type: "text",
+										value: newBot.bio,
+										onChange: (e) => setNewBot({
+											...newBot,
+											bio: e.target.value
+										}),
+										placeholder: "Biografía / descripción pública del bot",
+										className: "w-full rounded-xl bg-white dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2 text-xs"
+									}),
 									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 										className: "flex flex-wrap items-center gap-2",
 										children: [
@@ -14756,6 +15220,23 @@ var AdminPanelView = ({ me, onClose }) => {
 														setNewBot((prev) => ({
 															...prev,
 															avatarUrl: res.url
+														}));
+													}
+												})]
+											}),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
+												className: "px-3 py-2 rounded-xl bg-white dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] text-xs cursor-pointer",
+												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: newBot.coverUrl ? "Portada lista" : "Subir portada" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+													type: "file",
+													accept: "image/*",
+													className: "hidden",
+													onChange: async (e) => {
+														const f = e.target.files?.[0];
+														if (!f) return;
+														const res = await uploadMediaFile(f);
+														setNewBot((prev) => ({
+															...prev,
+															coverUrl: res.url
 														}));
 													}
 												})]
@@ -14808,18 +15289,27 @@ var AdminPanelView = ({ me, onClose }) => {
 									}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 										className: "flex flex-wrap gap-1.5",
 										children: [
+											/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+												type: "button",
+												onClick: () => openBotContentManager(user),
+												className: "px-2.5 py-1.5 rounded-lg bg-[#8B7EC8] text-white font-medium inline-flex items-center gap-1",
+												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FileText, { size: 12 }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Posts e historias" })]
+											}),
 											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 												type: "button",
 												onClick: () => setDraftBotId(user.id),
-												className: "px-2.5 py-1.5 rounded-lg bg-[#8B7EC8] text-white font-medium",
-												children: "Crear borrador"
+												className: "px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] font-medium",
+												children: "Borrador rápido"
 											}),
 											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 												type: "button",
 												onClick: () => setEditingBot({
 													id: user.id,
+													username: user.username,
 													alias: user.alias,
 													bio: user.bio || "",
+													avatarUrl: user.avatarUrl || "",
+													coverUrl: user.coverUrl || "",
 													category: config?.category || "",
 													purpose: config?.purpose || "",
 													behavior: config?.behavior || "",
@@ -14827,7 +15317,7 @@ var AdminPanelView = ({ me, onClose }) => {
 													autoReplyTemplate: config?.autoReplyTemplate || ""
 												}),
 												className: "px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738]",
-												children: "Editar bot"
+												children: "Editar perfil bot"
 											}),
 											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 												type: "button",
@@ -14852,10 +15342,17 @@ var AdminPanelView = ({ me, onClose }) => {
 											}),
 											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 												type: "button",
-												onClick: async () => {
-													await apiFetch(`/api/admin/bots/${user.id}`, { method: "DELETE" });
-													loadAll();
-												},
+												onClick: () => setConfirmAction({
+													title: `Eliminar bot @${user.username}`,
+													message: "Se eliminará permanentemente esta cuenta bot y todas sus publicaciones.",
+													confirmLabel: "Eliminar bot",
+													onConfirm: async () => {
+														await apiFetch(`/api/admin/bots/${user.id}`, { method: "DELETE" });
+														setConfirmAction(null);
+														showNotice(`Bot @${user.username} eliminado.`);
+														loadAll();
+													}
+												}),
 												className: "p-1.5 rounded-lg bg-[#FFF1F4] text-[#C84361]",
 												title: "Eliminar bot",
 												children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Trash2, { size: 13 })
@@ -14982,7 +15479,7 @@ var AdminPanelView = ({ me, onClose }) => {
 						})
 					}),
 					editingBot && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-						className: "fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4",
+						className: "fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-sm p-4 overflow-y-auto",
 						children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
 							onSubmit: async (e) => {
 								e.preventDefault();
@@ -14990,8 +15487,11 @@ var AdminPanelView = ({ me, onClose }) => {
 									await apiFetch(`/api/admin/bots/${editingBot.id}`, {
 										method: "PATCH",
 										body: JSON.stringify({
+											username: editingBot.username,
 											alias: editingBot.alias,
 											bio: editingBot.bio,
+											avatarUrl: editingBot.avatarUrl,
+											coverUrl: editingBot.coverUrl,
 											category: editingBot.category,
 											purpose: editingBot.purpose,
 											behavior: editingBot.behavior,
@@ -15000,55 +15500,160 @@ var AdminPanelView = ({ me, onClose }) => {
 										})
 									});
 									setEditingBot(null);
-									showNotice("Bot actualizado.");
+									showNotice("Datos y perfil del bot actualizados.");
 									loadAll();
 								} catch (err) {
 									showError(err.message);
 								}
 							},
-							className: "w-full max-w-md rounded-3xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] p-5 space-y-3 text-xs",
+							className: "w-full max-w-lg rounded-3xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] p-5 space-y-3 text-xs max-h-[90vh] overflow-y-auto",
 							children: [
 								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 									className: "flex items-center justify-between",
 									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h4", {
 										className: "text-sm font-semibold",
-										children: "Editar bot"
+										children: "Control completo de cuenta bot"
 									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 										type: "button",
 										onClick: () => setEditingBot(null),
 										children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { size: 16 })
 									})]
 								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-									type: "text",
-									required: true,
-									value: editingBot.alias,
-									onChange: (e) => setEditingBot({
-										...editingBot,
-										alias: e.target.value
-									}),
-									placeholder: "Alias del bot",
-									className: "w-full rounded-xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2"
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "relative rounded-2xl overflow-hidden bg-gradient-to-r from-[#8B7EC8]/30 via-[#68A0E8]/25 to-[#F2B8C6]/30 h-28",
+									children: [editingBot.coverUrl && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
+										src: resolveMediaUrl(editingBot.coverUrl),
+										alt: "Portada",
+										className: "w-full h-full object-cover"
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
+										className: "absolute right-2 bottom-2 px-2.5 py-1 rounded-xl bg-black/60 text-white text-[11px] font-medium cursor-pointer inline-flex items-center gap-1",
+										children: [
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Camera, { size: 12 }),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Cambiar portada" }),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+												type: "file",
+												accept: "image/*",
+												className: "hidden",
+												onChange: async (e) => {
+													const f = e.target.files?.[0];
+													if (!f) return;
+													const res = await uploadMediaFile(f);
+													setEditingBot((prev) => prev ? {
+														...prev,
+														coverUrl: res.url
+													} : null);
+												}
+											})
+										]
+									})]
 								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-									type: "text",
-									value: editingBot.category,
-									onChange: (e) => setEditingBot({
-										...editingBot,
-										category: e.target.value
-									}),
-									placeholder: "Categoría",
-									className: "w-full rounded-xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2"
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "flex items-center gap-3",
+									children: [
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)(UserAvatar, {
+											user: {
+												username: editingBot.username,
+												alias: editingBot.alias,
+												avatarUrl: editingBot.avatarUrl
+											},
+											size: "md"
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
+											className: "px-3 py-2 rounded-xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] cursor-pointer font-medium inline-flex items-center gap-1.5",
+											children: [
+												/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ImagePlus, { size: 13 }),
+												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Cambiar foto de perfil" }),
+												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+													type: "file",
+													accept: "image/*",
+													className: "hidden",
+													onChange: async (e) => {
+														const f = e.target.files?.[0];
+														if (!f) return;
+														const res = await uploadMediaFile(f);
+														setEditingBot((prev) => prev ? {
+															...prev,
+															avatarUrl: res.url
+														} : null);
+													}
+												})
+											]
+										}),
+										editingBot.coverUrl && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+											type: "button",
+											onClick: () => setEditingBot({
+												...editingBot,
+												coverUrl: ""
+											}),
+											className: "text-[#C84361] hover:underline",
+											children: "Quitar portada"
+										})
+									]
 								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-									type: "text",
-									value: editingBot.purpose,
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "grid grid-cols-1 sm:grid-cols-2 gap-2",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
+										className: "block text-[11px] font-semibold mb-1",
+										children: "Alias / @usuario"
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+										type: "text",
+										required: true,
+										value: editingBot.username,
+										onChange: (e) => setEditingBot({
+											...editingBot,
+											username: e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, "")
+										}),
+										placeholder: "usuario_bot",
+										className: "w-full rounded-xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2"
+									})] }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
+										className: "block text-[11px] font-semibold mb-1",
+										children: "Nombre visible"
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+										type: "text",
+										required: true,
+										value: editingBot.alias,
+										onChange: (e) => setEditingBot({
+											...editingBot,
+											alias: e.target.value
+										}),
+										placeholder: "Nombre visible",
+										className: "w-full rounded-xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2"
+									})] })]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
+									className: "block text-[11px] font-semibold mb-1",
+									children: "Descripción y biografía"
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("textarea", {
+									rows: 2,
+									value: editingBot.bio,
 									onChange: (e) => setEditingBot({
 										...editingBot,
-										purpose: e.target.value
+										bio: e.target.value
 									}),
-									placeholder: "Función",
-									className: "w-full rounded-xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2"
+									placeholder: "Descripción y biografía del bot...",
+									className: "w-full rounded-xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] p-2.5"
+								})] }),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "grid grid-cols-1 sm:grid-cols-2 gap-2",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+										type: "text",
+										value: editingBot.category,
+										onChange: (e) => setEditingBot({
+											...editingBot,
+											category: e.target.value
+										}),
+										placeholder: "Categoría",
+										className: "w-full rounded-xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2"
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+										type: "text",
+										value: editingBot.purpose,
+										onChange: (e) => setEditingBot({
+											...editingBot,
+											purpose: e.target.value
+										}),
+										placeholder: "Función",
+										className: "w-full rounded-xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2"
+									})]
 								}),
 								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
 									type: "text",
@@ -15079,12 +15684,466 @@ var AdminPanelView = ({ me, onClose }) => {
 										autoReplyTemplate: e.target.value
 									}),
 									placeholder: "Mensaje de respuesta automática...",
-									className: "w-full rounded-xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] p-3"
+									className: "w-full rounded-xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] p-2.5"
 								}),
 								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 									type: "submit",
 									className: "w-full py-2.5 rounded-xl bg-[#8B7EC8] text-white font-semibold",
-									children: "Guardar cambios del bot"
+									children: "Guardar todos los cambios del bot"
+								})
+							]
+						})
+					}),
+					botContentTarget && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						className: "fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4",
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "w-full max-w-2xl rounded-3xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] p-5 space-y-4 max-h-[90vh] flex flex-col",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "flex items-center justify-between pb-2 border-b border-[#E6E0F4] dark:border-[#242133]",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										className: "flex items-center gap-2.5",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(UserAvatar, {
+											user: botContentTarget,
+											size: "sm"
+										}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h4", {
+											className: "text-sm font-bold",
+											children: ["Contenido de @", botContentTarget.username]
+										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+											className: "text-[11px] text-[#68617F]",
+											children: "Administra publicaciones e historias sin salir del panel"
+										})] })]
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+										type: "button",
+										onClick: () => setBotContentTarget(null),
+										children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { size: 18 })
+									})]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "flex gap-2 text-xs",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+										type: "button",
+										onClick: () => setBotContentTab("posts"),
+										className: `px-4 py-2 rounded-xl font-semibold ${botContentTab === "posts" ? "bg-[#8B7EC8] text-white" : "bg-[#F7F5FC] dark:bg-[#191724]"}`,
+										children: [
+											"Publicaciones (",
+											botContentPosts.length,
+											")"
+										]
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+										type: "button",
+										onClick: () => setBotContentTab("stories"),
+										className: `px-4 py-2 rounded-xl font-semibold ${botContentTab === "stories" ? "bg-[#8B7EC8] text-white" : "bg-[#F7F5FC] dark:bg-[#191724]"}`,
+										children: [
+											"Historias (",
+											botContentStories.length,
+											")"
+										]
+									})]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+									className: "flex-1 overflow-y-auto space-y-4 pr-1 text-xs",
+									children: loadingBotContent ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+										className: "py-8 text-center text-[#68617F]",
+										children: "Cargando contenido del bot..."
+									}) : botContentTab === "posts" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
+										onSubmit: async (e) => {
+											e.preventDefault();
+											if (!botNewPostMedia) return;
+											try {
+												await apiFetch(`/api/admin/bots/${botContentTarget.id}/posts`, {
+													method: "POST",
+													body: JSON.stringify({
+														mediaUrl: botNewPostMedia,
+														mediaType: botNewPostMediaType,
+														caption: botNewPostCaption,
+														status: botNewPostStatus
+													})
+												});
+												setBotNewPostMedia("");
+												setBotNewPostCaption("");
+												showNotice("Publicación del bot guardada.");
+												openBotContentManager(botContentTarget);
+												loadAll();
+											} catch (err) {
+												showError(err.message);
+											}
+										},
+										className: "rounded-2xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] p-3.5 space-y-2.5",
+										children: [
+											/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+												className: "font-semibold",
+												children: ["Nueva publicación para @", botContentTarget.username]
+											}),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+												className: "flex flex-wrap items-center gap-2",
+												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
+													className: "px-3 py-2 rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] cursor-pointer inline-flex items-center gap-1.5",
+													children: [
+														/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ImagePlus, {
+															size: 14,
+															className: "text-[#8B7EC8]"
+														}),
+														/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: botNewPostMedia ? "Archivo listo" : "Subir foto o video" }),
+														/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+															type: "file",
+															accept: "image/*,video/*",
+															className: "hidden",
+															onChange: async (e) => {
+																const f = e.target.files?.[0];
+																if (!f) return;
+																const res = await uploadMediaFile(f);
+																setBotNewPostMedia(res.url);
+																setBotNewPostMediaType(res.mediaType === "video" ? "video" : "image");
+															}
+														})
+													]
+												}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("select", {
+													value: botNewPostStatus,
+													onChange: (e) => setBotNewPostStatus(e.target.value),
+													className: "rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2",
+													children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+														value: "published",
+														children: "Publicar ahora en feed"
+													}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+														value: "draft",
+														children: "Guardar como borrador"
+													})]
+												})]
+											}),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("textarea", {
+												rows: 2,
+												value: botNewPostCaption,
+												onChange: (e) => setBotNewPostCaption(e.target.value),
+												placeholder: "Texto o descripción de la publicación del bot...",
+												className: "w-full rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] p-2.5"
+											}),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+												type: "submit",
+												disabled: !botNewPostMedia,
+												className: "px-4 py-2 rounded-xl bg-[#8B7EC8] text-white font-semibold disabled:opacity-50",
+												children: botNewPostStatus === "published" ? "Publicar como bot" : "Guardar borrador"
+											})
+										]
+									}), botContentPosts.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+										className: "text-center py-6 text-[#68617F]",
+										children: "Este bot aún no tiene publicaciones."
+									}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+										className: "space-y-3",
+										children: botContentPosts.map((p) => {
+											const isEditing = editingBotPost?.id === p.id;
+											return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+												className: "rounded-2xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] p-3 space-y-2.5",
+												children: isEditing && editingBotPost ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+													className: "space-y-2.5",
+													children: [
+														/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+															className: "flex items-center gap-3",
+															children: [editingBotPost.mediaType === "video" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("video", {
+																src: resolveMediaUrl(editingBotPost.mediaUrl),
+																className: "w-16 h-16 rounded-xl object-cover bg-black"
+															}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
+																src: resolveMediaUrl(editingBotPost.mediaUrl),
+																alt: "",
+																className: "w-16 h-16 rounded-xl object-cover"
+															}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
+																className: "px-3 py-1.5 rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] cursor-pointer",
+																children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Cambiar imagen/video" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+																	type: "file",
+																	accept: "image/*,video/*",
+																	className: "hidden",
+																	onChange: async (e) => {
+																		const f = e.target.files?.[0];
+																		if (!f) return;
+																		const res = await uploadMediaFile(f);
+																		setEditingBotPost((prev) => prev ? {
+																			...prev,
+																			mediaUrl: res.url,
+																			mediaType: res.mediaType === "video" ? "video" : "image"
+																		} : null);
+																	}
+																})]
+															})]
+														}),
+														/* @__PURE__ */ (0, import_jsx_runtime.jsx)("textarea", {
+															rows: 3,
+															value: editingBotPost.caption,
+															onChange: (e) => setEditingBotPost({
+																...editingBotPost,
+																caption: e.target.value
+															}),
+															className: "w-full rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] p-2.5"
+														}),
+														/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+															className: "flex justify-end gap-2",
+															children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+																type: "button",
+																onClick: () => setEditingBotPost(null),
+																className: "px-3 py-1.5 rounded-xl bg-white dark:bg-[#14131C]",
+																children: "Cancelar"
+															}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+																type: "button",
+																onClick: async () => {
+																	await apiFetch(`/api/admin/posts/${p.id}`, {
+																		method: "PATCH",
+																		body: JSON.stringify({
+																			caption: editingBotPost.caption,
+																			mediaUrl: editingBotPost.mediaUrl,
+																			mediaType: editingBotPost.mediaType
+																		})
+																	});
+																	setEditingBotPost(null);
+																	showNotice("Publicación del bot actualizada.");
+																	openBotContentManager(botContentTarget);
+																	loadAll();
+																},
+																className: "px-4 py-1.5 rounded-xl bg-[#8B7EC8] text-white font-semibold",
+																children: "Guardar cambios"
+															})]
+														})
+													]
+												}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+													className: "flex items-start justify-between gap-3",
+													children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+														className: "flex items-start gap-3 min-w-0",
+														children: [p.mediaType === "video" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("video", {
+															src: resolveMediaUrl(p.mediaUrl),
+															className: "w-16 h-16 rounded-xl object-cover bg-black shrink-0"
+														}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
+															src: resolveMediaUrl(p.mediaUrl),
+															alt: "",
+															className: "w-16 h-16 rounded-xl object-cover shrink-0"
+														}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+															className: "min-w-0 space-y-1",
+															children: [
+																/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+																	className: "inline-block px-2 py-0.5 rounded-md bg-[#8B7EC8]/15 text-[#8B7EC8] text-[10px] font-semibold",
+																	children: p.status === "draft" ? "Borrador" : "Publicado"
+																}),
+																/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+																	className: "text-xs break-words",
+																	children: p.caption || "(Sin texto)"
+																}),
+																/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+																	className: "text-[11px] text-[#68617F]",
+																	children: [
+																		p.likesCount,
+																		" me gusta · ",
+																		p.commentsCount,
+																		" comentarios · ",
+																		p.repostsCount,
+																		" reposts"
+																	]
+																})
+															]
+														})]
+													}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+														className: "flex flex-col gap-1.5 shrink-0",
+														children: [
+															/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+																type: "button",
+																onClick: () => setEditingBotPost({
+																	id: p.id,
+																	caption: p.caption,
+																	mediaUrl: p.mediaUrl,
+																	mediaType: p.mediaType,
+																	status: p.status
+																}),
+																className: "px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] inline-flex items-center gap-1",
+																children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Pencil, { size: 12 }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Editar" })]
+															}),
+															p.status === "draft" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+																type: "button",
+																onClick: async () => {
+																	await apiFetch(`/api/admin/drafts/${p.id}/publish`, { method: "POST" });
+																	showNotice("Borrador publicado.");
+																	openBotContentManager(botContentTarget);
+																	loadAll();
+																},
+																className: "px-2.5 py-1.5 rounded-xl bg-[#8B7EC8] text-white font-semibold",
+																children: "Publicar"
+															}),
+															/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+																type: "button",
+																onClick: () => setConfirmAction({
+																	title: "Eliminar publicación del bot",
+																	message: "Esta publicación se eliminará del feed y del perfil del bot.",
+																	confirmLabel: "Eliminar",
+																	onConfirm: async () => {
+																		await apiFetch(`/api/admin/posts/${p.id}`, { method: "DELETE" });
+																		setConfirmAction(null);
+																		showNotice("Publicación eliminada.");
+																		openBotContentManager(botContentTarget);
+																		loadAll();
+																	}
+																}),
+																className: "px-2.5 py-1.5 rounded-xl bg-[#FFF1F4] text-[#C84361] inline-flex items-center gap-1",
+																children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Trash2, { size: 12 }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Eliminar" })]
+															})
+														]
+													})]
+												})
+											}, p.id);
+										})
+									})] }) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
+										onSubmit: async (e) => {
+											e.preventDefault();
+											if (!botNewStoryMedia) return;
+											try {
+												await apiFetch(`/api/admin/bots/${botContentTarget.id}/stories`, {
+													method: "POST",
+													body: JSON.stringify({
+														mediaUrl: botNewStoryMedia,
+														mediaType: botNewStoryMediaType,
+														caption: botNewStoryCaption,
+														location: botNewStoryLocation,
+														hashtags: botNewStoryHashtags,
+														hours: botNewStoryHours
+													})
+												});
+												setBotNewStoryMedia("");
+												setBotNewStoryCaption("");
+												setBotNewStoryLocation("");
+												setBotNewStoryHashtags("");
+												showNotice("Historia del bot publicada.");
+												openBotContentManager(botContentTarget);
+											} catch (err) {
+												showError(err.message);
+											}
+										},
+										className: "rounded-2xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] p-3.5 space-y-2.5",
+										children: [
+											/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+												className: "font-semibold",
+												children: ["Publicar historia como @", botContentTarget.username]
+											}),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+												className: "flex flex-wrap items-center gap-2",
+												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
+													className: "px-3 py-2 rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] cursor-pointer inline-flex items-center gap-1.5",
+													children: [
+														/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ImagePlus, {
+															size: 14,
+															className: "text-[#8B7EC8]"
+														}),
+														/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: botNewStoryMedia ? "Archivo listo" : "Subir foto o video" }),
+														/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+															type: "file",
+															accept: "image/*,video/*",
+															className: "hidden",
+															onChange: async (e) => {
+																const f = e.target.files?.[0];
+																if (!f) return;
+																const res = await uploadMediaFile(f);
+																setBotNewStoryMedia(res.url);
+																setBotNewStoryMediaType(res.mediaType === "video" ? "video" : "image");
+															}
+														})
+													]
+												}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("select", {
+													value: botNewStoryHours,
+													onChange: (e) => setBotNewStoryHours(Number(e.target.value)),
+													className: "rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2",
+													children: [
+														/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+															value: 6,
+															children: "6 horas"
+														}),
+														/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+															value: 12,
+															children: "12 horas"
+														}),
+														/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+															value: 24,
+															children: "24 horas"
+														}),
+														/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+															value: 48,
+															children: "48 horas"
+														})
+													]
+												})]
+											}),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+												type: "text",
+												value: botNewStoryCaption,
+												onChange: (e) => setBotNewStoryCaption(e.target.value),
+												placeholder: "Texto en la historia (opcional)",
+												className: "w-full rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2"
+											}),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+												className: "grid grid-cols-2 gap-2",
+												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+													type: "text",
+													value: botNewStoryLocation,
+													onChange: (e) => setBotNewStoryLocation(e.target.value),
+													placeholder: "Ubicación (opcional)",
+													className: "rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2"
+												}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+													type: "text",
+													value: botNewStoryHashtags,
+													onChange: (e) => setBotNewStoryHashtags(e.target.value),
+													placeholder: "#etiquetas (opcional)",
+													className: "rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2"
+												})]
+											}),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+												type: "submit",
+												disabled: !botNewStoryMedia,
+												className: "px-4 py-2 rounded-xl bg-[#8B7EC8] text-white font-semibold disabled:opacity-50",
+												children: "Subir historia del bot"
+											})
+										]
+									}), botContentStories.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+										className: "text-center py-6 text-[#68617F]",
+										children: "Este bot no tiene historias recientes."
+									}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+										className: "space-y-2.5",
+										children: botContentStories.map((st) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+											className: "rounded-2xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] p-3 flex items-center justify-between gap-3",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+												className: "flex items-center gap-3 min-w-0",
+												children: [st.mediaType === "video" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("video", {
+													src: resolveMediaUrl(st.mediaUrl),
+													className: "w-12 h-16 rounded-xl object-cover bg-black shrink-0"
+												}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
+													src: resolveMediaUrl(st.mediaUrl),
+													alt: "",
+													className: "w-12 h-16 rounded-xl object-cover shrink-0"
+												}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+													className: "min-w-0",
+													children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+														className: "font-medium truncate",
+														children: st.caption || "Historia visual"
+													}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+														className: "text-[11px] text-[#68617F]",
+														children: [
+															"Expira: ",
+															new Date(st.expiresAt).toLocaleString("es-ES"),
+															" · ",
+															st.likesCount || 0,
+															" me gusta"
+														]
+													})]
+												})]
+											}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+												type: "button",
+												onClick: () => setConfirmAction({
+													title: "Eliminar historia del bot",
+													message: "Esta historia dejará de mostrarse inmediatamente.",
+													confirmLabel: "Eliminar",
+													onConfirm: async () => {
+														await apiFetch(`/api/admin/stories/${st.id}`, { method: "DELETE" });
+														setConfirmAction(null);
+														showNotice("Historia eliminada.");
+														openBotContentManager(botContentTarget);
+													}
+												}),
+												className: "px-3 py-1.5 rounded-xl bg-[#FFF1F4] text-[#C84361] shrink-0",
+												children: "Eliminar"
+											})]
+										}, st.id))
+									})] })
 								})
 							]
 						})
@@ -15468,6 +16527,16 @@ var AdminPanelView = ({ me, onClose }) => {
 						}, l.id))
 					})]
 				})]
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ConfirmModal, {
+				open: Boolean(confirmAction),
+				title: confirmAction?.title || "Confirmar acción",
+				message: confirmAction?.message || "",
+				confirmLabel: confirmAction?.confirmLabel || "Confirmar",
+				onCancel: () => setConfirmAction(null),
+				onConfirm: () => {
+					confirmAction?.onConfirm();
+				}
 			})
 		]
 	});
@@ -15616,20 +16685,32 @@ var CreatePostModal = ({ open, onClose, onCreated }) => {
 	});
 };
 // src/components/PostCard.tsx
-var PostCard = ({ post, currentUserId, currentUserRole, onOpenProfile, onUpdated, onDeleted }) => {
+var PostCard = ({ post, currentUserId, currentUserRole, onOpenProfile, onUpdated, onDeleted, onRepostToggled }) => {
 	const [showMenu, setShowMenu] = (0, import_react.useState)(false);
 	const [editing, setEditing] = (0, import_react.useState)(false);
 	const [editCaption, setEditCaption] = (0, import_react.useState)(post.caption);
+	const [editMediaUrl, setEditMediaUrl] = (0, import_react.useState)(post.mediaUrl);
+	const [editMediaType, setEditMediaType] = (0, import_react.useState)(post.mediaType);
+	const [uploadingEditMedia, setUploadingEditMedia] = (0, import_react.useState)(false);
+	const [savingEdit, setSavingEdit] = (0, import_react.useState)(false);
 	const [showComments, setShowComments] = (0, import_react.useState)(false);
 	const [comments, setComments] = (0, import_react.useState)([]);
 	const [loadingComments, setLoadingComments] = (0, import_react.useState)(false);
 	const [commentText, setCommentText] = (0, import_react.useState)("");
 	const [replyTo, setReplyTo] = (0, import_react.useState)(null);
+	const [commentMenuId, setCommentMenuId] = (0, import_react.useState)(null);
+	const [confirmDeletePost, setConfirmDeletePost] = (0, import_react.useState)(false);
+	const [confirmDeleteComment, setConfirmDeleteComment] = (0, import_react.useState)(null);
+	const [confirmUnrepost, setConfirmUnrepost] = (0, import_react.useState)(false);
+	const [deletingBusy, setDeletingBusy] = (0, import_react.useState)(false);
 	const [showReportModal, setShowReportModal] = (0, import_react.useState)(false);
 	const [reportReason, setReportReason] = (0, import_react.useState)("Contenido inapropiado");
 	const [reportDetails, setReportDetails] = (0, import_react.useState)("");
 	const [toast, setToast] = (0, import_react.useState)("");
-	const canModify = post.authorId === currentUserId || currentUserRole === "owner" || currentUserRole === "admin";
+	const isAdmin = currentUserRole === "owner" || currentUserRole === "admin";
+	const canModify = post.authorId === currentUserId || isAdmin;
+	const isRepostCard = Boolean(post.repostedBy);
+	const isEdited = post.updatedAt && post.createdAt && new Date(post.updatedAt).getTime() - new Date(post.createdAt).getTime() > 5e3;
 	const triggerToast = (msg) => {
 		setToast(msg);
 		setTimeout(() => setToast(""), 2400);
@@ -15655,6 +16736,52 @@ var PostCard = ({ post, currentUserId, currentUserRole, onOpenProfile, onUpdated
 				isLiked: prevLiked,
 				likesCount: prevCount
 			});
+		}
+	};
+	const handleToggleRepost = async () => {
+		const prevReposted = Boolean(post.isReposted);
+		const prevCount = post.repostsCount ?? 0;
+		const optimisticReposted = !prevReposted;
+		const optimisticCount = prevReposted ? Math.max(0, prevCount - 1) : prevCount + 1;
+		onUpdated({
+			...post,
+			isReposted: optimisticReposted,
+			repostsCount: optimisticCount
+		});
+		try {
+			const res = await apiFetch(`/api/posts/${post.id}/repost`, { method: "POST" });
+			onUpdated({
+				...post,
+				isReposted: res.reposted,
+				repostsCount: res.repostsCount
+			});
+			onRepostToggled?.(post.id, res.reposted, res.repostsCount);
+			triggerToast(res.reposted ? "Reposteado en tu perfil" : "Repost eliminado");
+		} catch (err) {
+			onUpdated({
+				...post,
+				isReposted: prevReposted,
+				repostsCount: prevCount
+			});
+			triggerToast(err.message || "No se pudo repostear");
+		}
+	};
+	const handleRemoveOwnRepost = async () => {
+		setDeletingBusy(true);
+		try {
+			const res = await apiFetch(`/api/posts/${post.id}/repost`, { method: "DELETE" });
+			setConfirmUnrepost(false);
+			onUpdated({
+				...post,
+				isReposted: false,
+				repostsCount: res.repostsCount
+			});
+			onRepostToggled?.(post.id, false, res.repostsCount);
+			triggerToast("Repost eliminado");
+		} catch (err) {
+			triggerToast(err.message || "No se pudo eliminar el repost");
+		} finally {
+			setDeletingBusy(false);
 		}
 	};
 	const handleToggleSave = async () => {
@@ -15725,24 +16852,72 @@ var PostCard = ({ post, currentUserId, currentUserRole, onOpenProfile, onUpdated
 			triggerToast(err.message || "No se pudo comentar");
 		}
 	};
-	const handleSaveEdit = async () => {
+	const handleDeleteComment = async () => {
+		if (!confirmDeleteComment) return;
+		setDeletingBusy(true);
 		try {
-			onUpdated((await apiFetch(`/api/posts/${post.id}`, {
-				method: "PATCH",
-				body: JSON.stringify({ caption: editCaption })
-			})).post);
+			await apiFetch(`/api/comments/${confirmDeleteComment.id}`, { method: "DELETE" });
+			setComments((prev) => prev.filter((c) => c.id !== confirmDeleteComment.id));
+			onUpdated({
+				...post,
+				commentsCount: Math.max(0, post.commentsCount - 1)
+			});
+			setConfirmDeleteComment(null);
+			triggerToast("Comentario eliminado");
+		} catch (err) {
+			triggerToast(err.message || "No se pudo eliminar el comentario");
+		} finally {
+			setDeletingBusy(false);
+		}
+	};
+	const handleEditMediaUpload = async (e) => {
+		const file = e.target.files?.[0];
+		if (!file) return;
+		setUploadingEditMedia(true);
+		try {
+			const res = await uploadMediaFile(file);
+			setEditMediaUrl(res.url);
+			setEditMediaType(res.mediaType === "video" ? "video" : "image");
+		} catch (err) {
+			triggerToast(err.message || "Error al subir archivo");
+		} finally {
+			setUploadingEditMedia(false);
+		}
+	};
+	const handleSaveEdit = async () => {
+		setSavingEdit(true);
+		try {
+			onUpdated({
+				...(await apiFetch(`/api/posts/${post.id}`, {
+					method: "PATCH",
+					body: JSON.stringify({
+						caption: editCaption,
+						mediaUrl: editMediaUrl,
+						mediaType: editMediaType
+					})
+				})).post,
+				repostedBy: post.repostedBy,
+				repostedAt: post.repostedAt,
+				feedEntryId: post.feedEntryId
+			});
 			setEditing(false);
 			triggerToast("Publicación actualizada");
 		} catch (err) {
 			triggerToast(err.message || "Error al editar");
+		} finally {
+			setSavingEdit(false);
 		}
 	};
 	const handleDelete = async () => {
+		setDeletingBusy(true);
 		try {
 			await apiFetch(`/api/posts/${post.id}`, { method: "DELETE" });
+			setConfirmDeletePost(false);
 			onDeleted(post.id);
 		} catch (err) {
 			triggerToast(err.message || "No se pudo eliminar");
+		} finally {
+			setDeletingBusy(false);
 		}
 	};
 	const handleReportSubmit = async (e) => {
@@ -15766,8 +16941,35 @@ var PostCard = ({ post, currentUserId, currentUserRole, onOpenProfile, onUpdated
 	};
 	const author = post.author;
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("article", {
-		className: "border-b border-[#E6E0F4] dark:border-[#242133] pb-6 mb-6",
+		className: `mb-6 transition-colors ${isRepostCard ? "rounded-3xl bg-[#F9F7FE] dark:bg-[#13111B] border border-[#DFD6FA] dark:border-[#2C2740] p-3.5 sm:p-4" : "border-b border-[#E6E0F4] dark:border-[#242133] pb-6"}`,
 		children: [
+			post.repostedBy && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "flex items-center justify-between gap-2 mb-3 pb-2 border-b border-[#E6E0F4]/70 dark:border-[#2A253D] text-xs",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+					type: "button",
+					onClick: () => post.repostedBy && onOpenProfile(post.repostedBy.username),
+					className: "inline-flex items-center gap-1.5 font-semibold text-[#6F5EB5] dark:text-[#BDB0F2] hover:underline min-w-0",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Repeat2, {
+							size: 14,
+							className: "shrink-0"
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+							className: "truncate",
+							children: ["Reposteado por ", post.repostedBy.id === currentUserId ? "ti" : `@${post.repostedBy.username}`]
+						}),
+						post.repostedAt && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+							className: "font-normal text-[#68617F] dark:text-[#A29BB8] shrink-0",
+							children: ["· ", formatRelativeTime(post.repostedAt)]
+						})
+					]
+				}), post.repostedBy.id === currentUserId && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+					type: "button",
+					onClick: () => setConfirmUnrepost(true),
+					className: "text-[11px] font-medium text-[#C84361] hover:underline shrink-0",
+					children: "Quitar repost"
+				})]
+			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 				className: "flex items-center justify-between px-1 mb-3",
 				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
@@ -15802,7 +17004,11 @@ var PostCard = ({ post, currentUserId, currentUserRole, onOpenProfile, onUpdated
 									"aria-hidden": "true",
 									children: "·"
 								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: formatRelativeTime(post.createdAt) })
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: formatRelativeTime(post.createdAt) }),
+								isEdited && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									"aria-hidden": "true",
+									children: "·"
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Editado" })] })
 							]
 						})]
 					})]
@@ -15811,54 +17017,80 @@ var PostCard = ({ post, currentUserId, currentUserRole, onOpenProfile, onUpdated
 					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 						type: "button",
 						onClick: () => setShowMenu(!showMenu),
-						className: "p-2.5 rounded-full hover:bg-[#F7F5FC] dark:hover:bg-[#1D1B28] text-[#68617F] dark:text-[#A29BB8]",
+						className: "p-2.5 rounded-full hover:bg-[#F7F5FC] dark:hover:bg-[#1D1B28] text-[#68617F] dark:text-[#A29BB8] min-h-[40px] min-w-[40px] flex items-center justify-center",
 						"aria-label": "Opciones de publicación",
 						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Ellipsis, { size: 18 })
 					}), showMenu && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "absolute right-0 mt-1 w-48 rounded-2xl bg-white dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] py-1.5 z-20 shadow-lg",
-						children: [canModify && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-							type: "button",
-							onClick: () => {
-								setShowMenu(false);
-								setEditCaption(post.caption);
-								setEditing(true);
-							},
-							className: "w-full px-4 py-2.5 text-left text-xs font-medium flex items-center gap-2 hover:bg-[#F7F5FC] dark:hover:bg-[#242133]",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Pencil, { size: 14 }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Editar descripción" })]
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-							type: "button",
-							onClick: () => {
-								setShowMenu(false);
-								handleDelete();
-							},
-							className: "w-full px-4 py-2.5 text-left text-xs font-medium text-[#C84361] flex items-center gap-2 hover:bg-[#FFF1F4] dark:hover:bg-[#2C161E]",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Trash2, { size: 14 }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Eliminar publicación" })]
-						})] }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-							type: "button",
-							onClick: () => {
-								setShowMenu(false);
-								setShowReportModal(true);
-							},
-							className: "w-full px-4 py-2.5 text-left text-xs font-medium flex items-center gap-2 hover:bg-[#F7F5FC] dark:hover:bg-[#242133]",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Flag, { size: 14 }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Reportar publicación" })]
-						})]
+						className: "absolute right-0 mt-1 w-52 rounded-2xl bg-white dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] py-1.5 z-20 shadow-lg",
+						children: [
+							post.isReposted && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+								type: "button",
+								onClick: () => {
+									setShowMenu(false);
+									setConfirmUnrepost(true);
+								},
+								className: "w-full px-4 py-2.5 text-left text-xs font-medium flex items-center gap-2 hover:bg-[#F7F5FC] dark:hover:bg-[#242133]",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Repeat2, { size: 14 }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Eliminar mi repost" })]
+							}),
+							canModify && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+								type: "button",
+								onClick: () => {
+									setShowMenu(false);
+									setEditCaption(post.caption);
+									setEditMediaUrl(post.mediaUrl);
+									setEditMediaType(post.mediaType);
+									setEditing(true);
+								},
+								className: "w-full px-4 py-2.5 text-left text-xs font-medium flex items-center gap-2 hover:bg-[#F7F5FC] dark:hover:bg-[#242133]",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Pencil, { size: 14 }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Editar publicación" })]
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+								type: "button",
+								onClick: () => {
+									setShowMenu(false);
+									setConfirmDeletePost(true);
+								},
+								className: "w-full px-4 py-2.5 text-left text-xs font-medium text-[#C84361] flex items-center gap-2 hover:bg-[#FFF1F4] dark:hover:bg-[#2C161E]",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Trash2, { size: 14 }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Eliminar publicación" })]
+							})] }),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+								type: "button",
+								onClick: () => {
+									setShowMenu(false);
+									setShowReportModal(true);
+								},
+								className: "w-full px-4 py-2.5 text-left text-xs font-medium flex items-center gap-2 hover:bg-[#F7F5FC] dark:hover:bg-[#242133]",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Flag, { size: 14 }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Reportar publicación" })]
+							})
+						]
 					})]
 				})]
 			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-				onDoubleClick: handleToggleLike,
-				className: "rounded-3xl overflow-hidden bg-[#F7F5FC] dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#242133]",
-				children: post.mediaType === "video" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("video", {
-					src: resolveMediaUrl(post.mediaUrl),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				onDoubleClick: !editing ? handleToggleLike : void 0,
+				className: "relative rounded-3xl overflow-hidden bg-[#F7F5FC] dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#242133]",
+				children: [(editing ? editMediaType : post.mediaType) === "video" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("video", {
+					src: resolveMediaUrl(editing ? editMediaUrl : post.mediaUrl),
 					controls: true,
 					playsInline: true,
 					className: "w-full max-h-[560px] object-contain bg-black"
 				}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
-					src: resolveMediaUrl(post.mediaUrl),
+					src: resolveMediaUrl(editing ? editMediaUrl : post.mediaUrl),
 					alt: post.caption || `Publicación de ${author?.alias || "usuario"}`,
 					referrerPolicy: "no-referrer",
 					className: "w-full max-h-[580px] object-cover"
-				})
+				}), editing && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
+					className: "absolute bottom-3 right-3 cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-black/70 hover:bg-black/85 text-white text-xs font-semibold backdrop-blur-sm",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ImagePlus, { size: 14 }),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: uploadingEditMedia ? "Subiendo..." : "Cambiar foto o video" }),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+							type: "file",
+							accept: "image/*,video/*",
+							onChange: handleEditMediaUpload,
+							className: "hidden"
+						})
+					]
+				})]
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 				className: "flex items-center justify-between mt-3 px-1",
@@ -15886,6 +17118,16 @@ var PostCard = ({ post, currentUserId, currentUserRole, onOpenProfile, onUpdated
 								children: post.commentsCount
 							})]
 						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+							type: "button",
+							onClick: handleToggleRepost,
+							className: `inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl transition-colors min-h-[40px] ${post.isReposted ? "text-[#6F5EB5] dark:text-[#BDB0F2] bg-[#EFEBF9] dark:bg-[#231F33]" : "text-[#191625] dark:text-[#F4F2FA] hover:bg-[#F7F5FC] dark:hover:bg-[#1D1B28]"}`,
+							title: post.isReposted ? "Quitar repost" : "Repostear",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Repeat2, { size: 20 }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								className: "text-xs font-semibold tabular-nums",
+								children: post.repostsCount ?? 0
+							})]
+						}),
 						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 							type: "button",
 							onClick: handleShare,
@@ -15910,22 +17152,24 @@ var PostCard = ({ post, currentUserId, currentUserRole, onOpenProfile, onUpdated
 				children: editing ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 					className: "space-y-2 mt-2",
 					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("textarea", {
-						rows: 2,
+						rows: 3,
 						value: editCaption,
 						onChange: (e) => setEditCaption(e.target.value),
-						className: "w-full rounded-xl bg-[#F7F5FC] dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2 text-sm"
+						placeholder: "Escribe una descripción...",
+						className: "w-full rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2 text-sm"
 					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 						className: "flex gap-2 justify-end",
 						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 							type: "button",
 							onClick: () => setEditing(false),
-							className: "px-3 py-1.5 text-xs rounded-lg text-[#68617F]",
+							className: "px-3.5 py-2 text-xs rounded-xl text-[#68617F] hover:bg-[#F7F5FC] dark:hover:bg-[#1D1B28]",
 							children: "Cancelar"
 						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 							type: "button",
+							disabled: savingEdit || uploadingEditMedia,
 							onClick: handleSaveEdit,
-							className: "px-3.5 py-1.5 text-xs rounded-lg bg-[#8B7EC8] text-white font-medium",
-							children: "Guardar"
+							className: "px-4 py-2 text-xs rounded-xl bg-[#8B7EC8] text-white font-semibold disabled:opacity-50",
+							children: savingEdit ? "Guardando..." : "Guardar cambios"
 						})]
 					})]
 				}) : post.caption && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
@@ -15952,49 +17196,75 @@ var PostCard = ({ post, currentUserId, currentUserRole, onOpenProfile, onUpdated
 						children: "Sé la primera persona en comentar."
 					}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 						className: "space-y-2.5 max-h-64 overflow-y-auto pr-1",
-						children: comments.map((c) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: `flex items-start gap-2.5 ${c.parentCommentId ? "ml-7 pl-3 border-l border-[#E6E0F4] dark:border-[#2A2738]" : ""}`,
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(UserAvatar, {
-								user: c.author,
-								size: "xs"
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "flex-1 min-w-0",
-								children: [
-									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-										className: "flex items-center gap-1.5 flex-wrap",
-										children: [
-											/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-												type: "button",
-												onClick: () => c.author && onOpenProfile(c.author.username),
-												className: "text-xs font-semibold hover:underline",
-												children: ["@", c.author?.username]
-											}),
-											/* @__PURE__ */ (0, import_jsx_runtime.jsx)(VerificationBadge, {
-												badge: c.author?.verificationBadge,
-												isVerified: c.author?.isVerified,
-												isBot: c.author?.isBot,
-												isOfficial: c.author?.isOfficial,
-												size: 12
-											}),
-											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-												className: "text-[11px] text-[#68617F] dark:text-[#A29BB8]",
-												children: formatRelativeTime(c.createdAt)
-											})
-										]
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-										className: "text-xs text-[#191625] dark:text-[#E5E0F5] mt-0.5",
-										children: c.content
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-										type: "button",
-										onClick: () => setReplyTo(c),
-										className: "text-[11px] font-medium text-[#8B7EC8] mt-1",
-										children: "Responder"
-									})
-								]
-							})]
-						}, c.id))
+						children: comments.map((c) => {
+							const canDeleteComment = c.authorId === currentUserId || isAdmin;
+							return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: `flex items-start gap-2.5 ${c.parentCommentId ? "ml-7 pl-3 border-l border-[#E6E0F4] dark:border-[#2A2738]" : ""}`,
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(UserAvatar, {
+									user: c.author,
+									size: "xs"
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "flex-1 min-w-0",
+									children: [
+										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+											className: "flex items-center justify-between gap-2",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+												className: "flex items-center gap-1.5 flex-wrap",
+												children: [
+													/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+														type: "button",
+														onClick: () => c.author && onOpenProfile(c.author.username),
+														className: "text-xs font-semibold hover:underline",
+														children: ["@", c.author?.username]
+													}),
+													/* @__PURE__ */ (0, import_jsx_runtime.jsx)(VerificationBadge, {
+														badge: c.author?.verificationBadge,
+														isVerified: c.author?.isVerified,
+														isBot: c.author?.isBot,
+														isOfficial: c.author?.isOfficial,
+														size: 12
+													}),
+													/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+														className: "text-[11px] text-[#68617F] dark:text-[#A29BB8]",
+														children: formatRelativeTime(c.createdAt)
+													})
+												]
+											}), canDeleteComment && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+												className: "relative",
+												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+													type: "button",
+													onClick: () => setCommentMenuId(commentMenuId === c.id ? null : c.id),
+													className: "p-1 rounded-lg text-[#68617F] hover:bg-[#F7F5FC] dark:hover:bg-[#1E1C2B]",
+													"aria-label": "Opciones del comentario",
+													children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Ellipsis, { size: 14 })
+												}), commentMenuId === c.id && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+													className: "absolute right-0 mt-1 w-40 rounded-xl bg-white dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] py-1 z-20 shadow-lg",
+													children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+														type: "button",
+														onClick: () => {
+															setCommentMenuId(null);
+															setConfirmDeleteComment(c);
+														},
+														className: "w-full px-3 py-2 text-left text-xs font-medium text-[#C84361] flex items-center gap-1.5 hover:bg-[#FFF1F4] dark:hover:bg-[#2C161E]",
+														children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Trash2, { size: 13 }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Eliminar comentario" })]
+													})
+												})]
+											})]
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+											className: "text-xs text-[#191625] dark:text-[#E5E0F5] mt-0.5",
+											children: c.content
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+											type: "button",
+											onClick: () => setReplyTo(c),
+											className: "text-[11px] font-medium text-[#8B7EC8] mt-1",
+											children: "Responder"
+										})
+									]
+								})]
+							}, c.id);
+						})
 					}),
 					replyTo && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 						className: "flex items-center justify-between rounded-xl bg-[#F7F5FC] dark:bg-[#191724] px-3 py-1.5 text-xs",
@@ -16026,6 +17296,33 @@ var PostCard = ({ post, currentUserId, currentUserRole, onOpenProfile, onUpdated
 			toast && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 				className: "mt-2 px-3 py-1.5 rounded-xl bg-[#F7F5FC] dark:bg-[#1D1B28] text-xs font-medium text-[#4A3F7A] dark:text-[#D5CDF5] inline-block",
 				children: toast
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ConfirmModal, {
+				open: confirmDeletePost,
+				title: "Eliminar publicación",
+				message: "¿Seguro que deseas eliminar esta publicación permanentemente? Se borrarán también sus comentarios y me gusta.",
+				confirmLabel: "Sí, eliminar",
+				loading: deletingBusy,
+				onCancel: () => setConfirmDeletePost(false),
+				onConfirm: handleDelete
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ConfirmModal, {
+				open: Boolean(confirmDeleteComment),
+				title: "Eliminar comentario",
+				message: "¿Deseas eliminar este comentario permanentemente?",
+				confirmLabel: "Sí, eliminar",
+				loading: deletingBusy,
+				onCancel: () => setConfirmDeleteComment(null),
+				onConfirm: handleDeleteComment
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ConfirmModal, {
+				open: confirmUnrepost,
+				title: "Quitar repost",
+				message: "¿Quieres quitar esta publicación de tus reposts?",
+				confirmLabel: "Quitar repost",
+				loading: deletingBusy,
+				onCancel: () => setConfirmUnrepost(false),
+				onConfirm: handleRemoveOwnRepost
 			}),
 			showReportModal && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 				className: "fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-sm p-4",
@@ -16335,7 +17632,7 @@ var WALLPAPERS = {
 	aurora: "bg-[linear-gradient(145deg,rgba(139,126,200,0.14),rgba(168,200,240,0.14),rgba(242,184,198,0.14))]",
 	dots: "bg-[radial-gradient(rgba(139,126,200,0.22)_1px,transparent_1px)] [background-size:18px_18px]"
 };
-var MessagesView = ({ me, initialConversationId, wsLastEvent, onSendTyping, onOpenProfile }) => {
+var MessagesView = ({ me, initialConversationId, wsLastEvent, onSendTyping, onOpenProfile, onChatOpenChange }) => {
 	const [conversations, setConversations] = (0, import_react.useState)([]);
 	const [notes, setNotes] = (0, import_react.useState)([]);
 	const [searchConv, setSearchConv] = (0, import_react.useState)("");
@@ -16350,6 +17647,13 @@ var MessagesView = ({ me, initialConversationId, wsLastEvent, onSendTyping, onOp
 	});
 	const [msgText, setMsgText] = (0, import_react.useState)("");
 	const [replyToMsg, setReplyToMsg] = (0, import_react.useState)(null);
+	const [editingMsg, setEditingMsg] = (0, import_react.useState)(null);
+	const [msgMenuId, setMsgMenuId] = (0, import_react.useState)(null);
+	const [confirmDeleteMsg, setConfirmDeleteMsg] = (0, import_react.useState)(null);
+	const [confirmBlockUser, setConfirmBlockUser] = (0, import_react.useState)(false);
+	const [confirmDeleteNote, setConfirmDeleteNote] = (0, import_react.useState)(null);
+	const [chatFeedback, setChatFeedback] = (0, import_react.useState)("");
+	const [uploadingMedia, setUploadingMedia] = (0, import_react.useState)(false);
 	const [typingFromOther, setTypingFromOther] = (0, import_react.useState)(false);
 	const [showThemeDrawer, setShowThemeDrawer] = (0, import_react.useState)(false);
 	const [showNewChat, setShowNewChat] = (0, import_react.useState)(false);
@@ -16374,6 +17678,11 @@ var MessagesView = ({ me, initialConversationId, wsLastEvent, onSendTyping, onOp
 	const [playingAudioUrl, setPlayingAudioUrl] = (0, import_react.useState)(null);
 	const audioRef = (0, import_react.useRef)(null);
 	const messagesEndRef = (0, import_react.useRef)(null);
+	const inputRef = (0, import_react.useRef)(null);
+	const showTempFeedback = (msg) => {
+		setChatFeedback(msg);
+		setTimeout(() => setChatFeedback(""), 2600);
+	};
 	const loadInbox = async () => {
 		try {
 			const [convRes, notesRes] = await Promise.all([apiFetch("/api/conversations"), apiFetch("/api/notes")]);
@@ -16387,6 +17696,26 @@ var MessagesView = ({ me, initialConversationId, wsLastEvent, onSendTyping, onOp
 	(0, import_react.useEffect)(() => {
 		if (initialConversationId) setActiveConvId(initialConversationId);
 	}, [initialConversationId]);
+	(0, import_react.useEffect)(() => {
+		onChatOpenChange?.(Boolean(activeConvId));
+		setMsgMenuId(null);
+		setEditingMsg(null);
+		setReplyToMsg(null);
+		setTypingFromOther(false);
+	}, [activeConvId]);
+	(0, import_react.useEffect)(() => {
+		if (!activeConvId) return;
+		const handleEsc = (e) => {
+			if (e.key === "Escape" && !showThemeDrawer && !confirmDeleteMsg && !confirmBlockUser) setActiveConvId(null);
+		};
+		window.addEventListener("keydown", handleEsc);
+		return () => window.removeEventListener("keydown", handleEsc);
+	}, [
+		activeConvId,
+		showThemeDrawer,
+		confirmDeleteMsg,
+		confirmBlockUser
+	]);
 	const loadConversationMessages = async (convId) => {
 		try {
 			const res = await apiFetch(`/api/conversations/${convId}/messages`);
@@ -16413,12 +17742,20 @@ var MessagesView = ({ me, initialConversationId, wsLastEvent, onSendTyping, onOp
 				apiFetch(`/api/conversations/${data.conversationId}/messages`).catch(() => {});
 			}
 			loadInbox();
-		} else if (event === "message:read" && data.conversationId === activeConvId) setMessages((prev) => prev.map((m) => m.senderId === me.id ? {
+		} else if (event === "message:delivered" && data.conversationId === activeConvId) setMessages((prev) => prev.map((m) => m.senderId === me.id && !m.deliveredAt ? {
+			...m,
+			deliveredAt: data.deliveredAt
+		} : m));
+		else if (event === "message:read" && data.conversationId === activeConvId) setMessages((prev) => prev.map((m) => m.senderId === me.id ? {
 			...m,
 			isRead: true,
-			readAt: data.readAt
+			readAt: data.readAt,
+			deliveredAt: m.deliveredAt || data.readAt
 		} : m));
-		else if (event === "chat:typing" && data.conversationId === activeConvId) setTypingFromOther(Boolean(data.isTyping));
+		else if ((event === "message:updated" || event === "message:deleted") && data.message) {
+			if (data.conversationId === activeConvId) setMessages((prev) => prev.map((m) => m.id === data.message.id ? data.message : m));
+			loadInbox();
+		} else if (event === "chat:typing" && data.conversationId === activeConvId) setTypingFromOther(Boolean(data.isTyping));
 	}, [wsLastEvent]);
 	(0, import_react.useEffect)(() => {
 		if (!showNewChat) return;
@@ -16430,6 +17767,26 @@ var MessagesView = ({ me, initialConversationId, wsLastEvent, onSendTyping, onOp
 	const handleSendMessage = async (e, overrideMedia) => {
 		e?.preventDefault();
 		if (!activeConvId) return;
+		if (editingMsg && !overrideMedia) {
+			const clean = msgText.trim();
+			if (!clean && !editingMsg.mediaUrl) {
+				showTempFeedback("El mensaje no puede quedar vacío.");
+				return;
+			}
+			try {
+				const res = await apiFetch(`/api/messages/${editingMsg.id}`, {
+					method: "PATCH",
+					body: JSON.stringify({ content: clean })
+				});
+				setMessages((prev) => prev.map((m) => m.id === res.message.id ? res.message : m));
+				setEditingMsg(null);
+				setMsgText("");
+				loadInbox();
+			} catch (err) {
+				showTempFeedback(err.message || "No se pudo editar el mensaje.");
+			}
+			return;
+		}
 		if (!overrideMedia && !msgText.trim()) return;
 		try {
 			const res = await apiFetch(`/api/conversations/${activeConvId}/messages`, {
@@ -16441,24 +17798,48 @@ var MessagesView = ({ me, initialConversationId, wsLastEvent, onSendTyping, onOp
 					replyToMessageId: replyToMsg?.id || null
 				})
 			});
-			setMessages((prev) => [...prev, res.message]);
+			setMessages((prev) => prev.some((m) => m.id === res.message.id) ? prev : [...prev, res.message]);
 			setMsgText("");
 			setReplyToMsg(null);
 			if (activeOtherUser) onSendTyping(activeOtherUser.id, activeConvId, false);
 			setTimeout(() => messagesEndRef.current?.scrollIntoView({ behavior: "smooth" }), 60);
 			loadInbox();
-		} catch {}
+		} catch (err) {
+			showTempFeedback(err.message || "No se pudo enviar el mensaje.");
+		}
+	};
+	const handleDeleteMessage = async () => {
+		if (!confirmDeleteMsg) return;
+		try {
+			const res = await apiFetch(`/api/messages/${confirmDeleteMsg.id}`, { method: "DELETE" });
+			setMessages((prev) => prev.map((m) => m.id === res.message.id ? res.message : m));
+			if (editingMsg?.id === confirmDeleteMsg.id) {
+				setEditingMsg(null);
+				setMsgText("");
+			}
+			setConfirmDeleteMsg(null);
+			loadInbox();
+		} catch (err) {
+			showTempFeedback(err.message || "No se pudo eliminar el mensaje.");
+			setConfirmDeleteMsg(null);
+		}
 	};
 	const handleUploadChatMedia = async (e) => {
 		const file = e.target.files?.[0];
 		if (!file) return;
+		setUploadingMedia(true);
 		try {
 			const res = await uploadMediaFile(file);
 			await handleSendMessage(void 0, {
 				url: res.url,
 				type: res.mediaType === "gif" ? "gif" : "image"
 			});
-		} catch {}
+		} catch (err) {
+			showTempFeedback(err.message || "No se pudo subir la imagen.");
+		} finally {
+			setUploadingMedia(false);
+			e.target.value = "";
+		}
 	};
 	const handleSearchGifs = async (q) => {
 		setGifQuery(q);
@@ -16491,7 +17872,9 @@ var MessagesView = ({ me, initialConversationId, wsLastEvent, onSendTyping, onOp
 			setShowNewChat(false);
 			await loadInbox();
 			setActiveConvId(res.conversationId);
-		} catch {}
+		} catch (err) {
+			showTempFeedback(err.message || "No se pudo iniciar la conversación.");
+		}
 	};
 	const handleSearchMusic = async () => {
 		if (!musicSearchQ.trim()) return;
@@ -16558,7 +17941,14 @@ var MessagesView = ({ me, initialConversationId, wsLastEvent, onSendTyping, onOp
 	});
 	const chatForceDark = chatTheme.chatTheme === "dark";
 	const chatForceLight = chatTheme.chatTheme === "light";
-	const chatSurfaceClass = chatForceDark ? "bg-[#0E0D15] text-[#F4F2FA] border-[#292638]" : chatForceLight ? "bg-white text-[#191625] border-[#E6E0F4]" : "bg-white dark:bg-[#14131C] border-[#E6E0F4] dark:border-[#242133]";
+	const chatSurfaceClass = chatForceDark ? "bg-[#0E0D15] text-[#F4F2FA]" : chatForceLight ? "bg-white text-[#191625]" : "bg-white dark:bg-[#0B0B10] text-[#191625] dark:text-[#F4F2FA]";
+	const getLastMessagePreview = (m) => {
+		if (!m) return "Conversación iniciada";
+		if (m.isDeleted) return "Mensaje eliminado";
+		const prefix = m.senderId === me.id ? "Tú: " : "";
+		if (m.content) return `${prefix}${m.content}`;
+		return `${prefix}${m.mediaType === "gif" ? "GIF" : "Foto"}`;
+	};
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 		className: "space-y-4",
 		children: [
@@ -16567,403 +17957,524 @@ var MessagesView = ({ me, initialConversationId, wsLastEvent, onSendTyping, onOp
 				onEnded: () => setPlayingAudioUrl(null),
 				className: "hidden"
 			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: `${activeConvId ? "hidden lg:block" : "block"}`,
-				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "flex items-center justify-between mb-2",
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
-						className: "text-xs font-semibold text-[#68617F] dark:text-[#A29BB8]",
-						children: "Notas"
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "flex items-center justify-between mb-2",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
+					className: "text-xs font-semibold text-[#68617F] dark:text-[#A29BB8]",
+					children: "Notas"
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+					type: "button",
+					onClick: () => setShowNoteComposer(true),
+					className: "text-xs font-semibold text-[#8B7EC8] hover:underline",
+					children: myNote ? "Reemplazar mi nota" : "Nueva nota"
+				})]
+			}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "flex items-start gap-4 overflow-x-auto no-scrollbar py-2",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+					type: "button",
+					onClick: () => myNote ? setViewingNote(myNote) : setShowNoteComposer(true),
+					className: "flex flex-col items-center gap-1.5 shrink-0 w-20",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							className: `px-2.5 py-1.5 rounded-2xl border text-[10px] leading-tight text-center max-w-[84px] truncate ${myNote ? NOTE_BG_PRESETS[myNote.bgColor]?.bg || NOTE_BG_PRESETS.lavender.bg : "bg-[#F7F5FC] dark:bg-[#191724] border-[#E6E0F4] dark:border-[#2A2738] text-[#68617F]"}`,
+							style: myNote ? { color: myNote.textColor } : void 0,
+							children: myNote ? myNote.content || (myNote.musicTitle ? `🎵 ${myNote.musicTitle}` : "GIF") : "Tu nota..."
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "relative",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(UserAvatar, {
+								user: me,
+								size: "md"
+							}), !myNote && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								className: "absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-[#8B7EC8] text-white flex items-center justify-center border-2 border-white dark:border-[#0B0B10]",
+								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Plus, { size: 11 })
+							})]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "text-[11px] font-medium truncate max-w-[76px]",
+							children: "Tu nota"
+						})
+					]
+				}), notes.filter((n) => n.authorId !== me.id).map((note) => {
+					const preset = NOTE_BG_PRESETS[note.bgColor] || NOTE_BG_PRESETS.lavender;
+					return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 						type: "button",
-						onClick: () => setShowNoteComposer(true),
-						className: "text-xs font-semibold text-[#8B7EC8] hover:underline",
-						children: myNote ? "Reemplazar mi nota" : "Nueva nota"
-					})]
-				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "flex items-start gap-4 overflow-x-auto no-scrollbar py-2",
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-						type: "button",
-						onClick: () => myNote ? setViewingNote(myNote) : setShowNoteComposer(true),
+						onClick: () => setViewingNote(note),
 						className: "flex flex-col items-center gap-1.5 shrink-0 w-20",
 						children: [
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-								className: `px-2.5 py-1.5 rounded-2xl border text-[10px] leading-tight text-center max-w-[84px] truncate ${myNote ? NOTE_BG_PRESETS[myNote.bgColor]?.bg || NOTE_BG_PRESETS.lavender.bg : "bg-[#F7F5FC] dark:bg-[#191724] border-[#E6E0F4] dark:border-[#2A2738] text-[#68617F]"}`,
-								style: myNote ? { color: myNote.textColor } : void 0,
-								children: myNote ? myNote.content || (myNote.musicTitle ? `🎵 ${myNote.musicTitle}` : "GIF") : "Tu nota..."
+								className: `px-2.5 py-1.5 rounded-2xl border text-[10px] leading-tight text-center max-w-[84px] truncate ${preset.bg}`,
+								style: { color: note.textColor },
+								children: note.content || (note.musicTitle ? `🎵 ${note.musicTitle}` : "GIF")
 							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "relative",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(UserAvatar, {
-									user: me,
-									size: "md"
-								}), !myNote && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-									className: "absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-[#8B7EC8] text-white flex items-center justify-center border-2 border-white dark:border-[#0B0B10]",
-									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Plus, { size: 11 })
-								})]
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)(UserAvatar, {
+								user: note.author,
+								size: "md"
 							}),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 								className: "text-[11px] font-medium truncate max-w-[76px]",
-								children: "Tu nota"
+								children: note.author?.alias
 							})
 						]
-					}), notes.filter((n) => n.authorId !== me.id).map((note) => {
-						const preset = NOTE_BG_PRESETS[note.bgColor] || NOTE_BG_PRESETS.lavender;
+					}, note.id);
+				})]
+			})] }),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "space-y-3",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "flex items-center gap-2",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "relative flex-1",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Search, {
+							size: 16,
+							className: "absolute left-3.5 top-1/2 -translate-y-1/2 text-[#68617F]"
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+							type: "text",
+							value: searchConv,
+							onChange: (e) => setSearchConv(e.target.value),
+							placeholder: "Buscar conversaciones...",
+							className: "w-full rounded-xl bg-[#F7F5FC] dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] pl-9 pr-3 py-2 text-xs outline-none focus:border-[#8B7EC8] min-h-[42px]"
+						})]
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+						type: "button",
+						onClick: () => setShowNewChat(true),
+						className: "p-2.5 rounded-xl bg-[#8B7EC8] text-white hover:bg-[#7A6CB8] min-h-[42px] min-w-[42px] flex items-center justify-center",
+						"aria-label": "Nueva conversación",
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Plus, { size: 18 })
+					})]
+				}), filteredConvs.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "py-14 text-center rounded-3xl bg-[#F7F5FC] dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#242133] p-5",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+						className: "text-sm font-medium",
+						children: "Sin conversaciones aún"
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+						className: "text-xs text-[#68617F] dark:text-[#A29BB8] mt-1",
+						children: "Toca el botón + para iniciar un chat privado."
+					})]
+				}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+					className: "divide-y divide-[#E6E0F4] dark:divide-[#242133]",
+					children: filteredConvs.map((c) => {
+						const isSelected = c.id === activeConvId;
 						return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 							type: "button",
-							onClick: () => setViewingNote(note),
-							className: "flex flex-col items-center gap-1.5 shrink-0 w-20",
-							children: [
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-									className: `px-2.5 py-1.5 rounded-2xl border text-[10px] leading-tight text-center max-w-[84px] truncate ${preset.bg}`,
-									style: { color: note.textColor },
-									children: note.content || (note.musicTitle ? `🎵 ${note.musicTitle}` : "GIF")
-								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)(UserAvatar, {
-									user: note.author,
-									size: "md"
-								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-									className: "text-[11px] font-medium truncate max-w-[76px]",
-									children: note.author?.alias
-								})
-							]
-						}, note.id);
-					})]
-				})]
-			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "grid grid-cols-1 lg:grid-cols-12 gap-4 min-h-[62vh]",
-				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: `lg:col-span-5 space-y-3 ${activeConvId ? "hidden lg:block" : "block"}`,
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "flex items-center gap-2",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "relative flex-1",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Search, {
-								size: 16,
-								className: "absolute left-3.5 top-1/2 -translate-y-1/2 text-[#68617F]"
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-								type: "text",
-								value: searchConv,
-								onChange: (e) => setSearchConv(e.target.value),
-								placeholder: "Buscar conversaciones...",
-								className: "w-full rounded-xl bg-[#F7F5FC] dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] pl-9 pr-3 py-2 text-xs outline-none focus:border-[#8B7EC8] min-h-[42px]"
-							})]
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-							type: "button",
-							onClick: () => setShowNewChat(true),
-							className: "p-2.5 rounded-xl bg-[#8B7EC8] text-white hover:bg-[#7A6CB8] min-h-[42px] min-w-[42px] flex items-center justify-center",
-							"aria-label": "Nueva conversación",
-							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Plus, { size: 18 })
-						})]
-					}), filteredConvs.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "py-14 text-center rounded-3xl bg-[#F7F5FC] dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#242133] p-5",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-							className: "text-sm font-medium",
-							children: "Sin conversaciones aún"
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-							className: "text-xs text-[#68617F] dark:text-[#A29BB8] mt-1",
-							children: "Toca el botón + para iniciar un chat privado."
-						})]
-					}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-						className: "divide-y divide-[#E6E0F4] dark:divide-[#242133]",
-						children: filteredConvs.map((c) => {
-							const isSelected = c.id === activeConvId;
-							return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-								type: "button",
-								onClick: () => setActiveConvId(c.id),
-								className: `w-full flex items-center justify-between gap-3 py-3 px-2.5 rounded-2xl text-left transition-colors ${isSelected ? "bg-[#EFEBF9] dark:bg-[#1F1D2C]" : "hover:bg-[#F7F5FC] dark:hover:bg-[#14131C]"}`,
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-									className: "flex items-center gap-3 min-w-0",
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(UserAvatar, {
-										user: c.otherUser,
-										size: "md"
-									}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-										className: "min-w-0",
-										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-											className: "flex items-center gap-1",
-											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-												className: "text-sm font-semibold truncate",
-												children: c.otherUser?.alias
-											}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(VerificationBadge, {
-												badge: c.otherUser?.verificationBadge,
-												isVerified: c.otherUser?.isVerified,
-												isBot: c.otherUser?.isBot,
-												isOfficial: c.otherUser?.isOfficial,
-												size: 13
-											})]
-										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-											className: "text-xs text-[#68617F] dark:text-[#A29BB8] truncate",
-											children: c.lastMessage ? c.lastMessage.content || (c.lastMessage.mediaType === "gif" ? "GIF" : "Foto") : "Conversación iniciada"
-										})]
-									})]
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-									className: "flex flex-col items-end gap-1 shrink-0",
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-										className: "text-[11px] text-[#68617F] dark:text-[#A29BB8]",
-										children: formatRelativeTime(c.lastMessageAt)
-									}), c.unreadCount > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-										className: "px-2 py-0.5 rounded-full bg-[#8B7EC8] text-white text-[10px] font-bold tabular-nums",
-										children: c.unreadCount
-									})]
-								})]
-							}, c.id);
-						})
-					})]
-				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-					className: `lg:col-span-7 rounded-3xl border overflow-hidden flex flex-col min-h-[60vh] max-h-[75vh] ${chatSurfaceClass} ${WALLPAPERS[chatTheme.wallpaper] || ""} ${!activeConvId ? "hidden lg:flex items-center justify-center" : "flex"}`,
-					children: !activeConvId ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "p-8 text-center",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-							className: "text-sm font-semibold",
-							children: "Tus mensajes privados"
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-							className: "text-xs text-[#68617F] dark:text-[#A29BB8] mt-1",
-							children: "Selecciona una conversación o inicia una nueva para chatear en tiempo real."
-						})]
-					}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "flex items-center justify-between px-4 py-3 border-b border-black/10 dark:border-white/10 backdrop-blur-sm",
+							onClick: () => setActiveConvId(c.id),
+							className: `w-full flex items-center justify-between gap-3 py-3 px-3 rounded-2xl text-left transition-colors ${isSelected ? "bg-[#EFEBF9] dark:bg-[#1F1D2C]" : "hover:bg-[#F7F5FC] dark:hover:bg-[#14131C]"}`,
 							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "flex items-center gap-2.5 min-w-0",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-									type: "button",
-									onClick: () => setActiveConvId(null),
-									className: "lg:hidden p-2 -ml-2",
-									"aria-label": "Volver a bandeja",
-									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ArrowLeft, { size: 18 })
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-									type: "button",
-									onClick: () => activeOtherUser && onOpenProfile(activeOtherUser.username),
-									className: "flex items-center gap-2.5 text-left min-w-0",
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(UserAvatar, {
-										user: activeOtherUser,
-										size: "sm"
-									}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-										className: "min-w-0",
-										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-											className: "flex items-center gap-1",
-											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-												className: "text-sm font-semibold truncate",
-												children: activeOtherUser?.alias
-											}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(VerificationBadge, {
-												badge: activeOtherUser?.verificationBadge,
-												isVerified: activeOtherUser?.isVerified,
-												isBot: activeOtherUser?.isBot,
-												isOfficial: activeOtherUser?.isOfficial,
-												size: 13
-											})]
-										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-											className: "text-[11px] opacity-70 truncate",
-											children: typingFromOther ? "Escribiendo..." : `@${activeOtherUser?.username || ""}`
+								className: "flex items-center gap-3 min-w-0",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(UserAvatar, {
+									user: c.otherUser,
+									size: "md"
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "min-w-0",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										className: "flex items-center gap-1",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "text-sm font-semibold truncate",
+											children: c.otherUser?.alias
+										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(VerificationBadge, {
+											badge: c.otherUser?.verificationBadge,
+											isVerified: c.otherUser?.isVerified,
+											isBot: c.otherUser?.isBot,
+											isOfficial: c.otherUser?.isOfficial,
+											size: 13
 										})]
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+										className: "text-xs text-[#68617F] dark:text-[#A29BB8] truncate",
+										children: getLastMessagePreview(c.lastMessage)
 									})]
 								})]
 							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "flex items-center gap-1",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-									type: "button",
-									onClick: () => setShowThemeDrawer(true),
-									className: "p-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/10",
-									title: "Personalizar chat",
-									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Palette, {
-										size: 17,
-										style: { color: chatTheme.accentColor }
-									})
-								}), activeOtherUser && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-									type: "button",
-									onClick: async () => {
-										await apiFetch("/api/reports", {
-											method: "POST",
-											body: JSON.stringify({
-												targetType: "user",
-												targetId: activeOtherUser.id,
-												reason: "Reporte desde chat"
-											})
-										});
-									},
-									className: "p-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/10",
-									title: "Reportar chat",
-									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Flag, { size: 16 })
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-									type: "button",
-									onClick: async () => {
-										await apiFetch(`/api/users/${activeOtherUser.id}/block`, { method: "POST" });
-										setActiveConvId(null);
-										loadInbox();
-									},
-									className: "p-2 rounded-xl hover:bg-red-500/10 text-[#D95B7B]",
-									title: "Bloquear usuario",
-									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ShieldAlert, { size: 16 })
-								})] })]
+								className: "flex flex-col items-end gap-1 shrink-0",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "text-[11px] text-[#68617F] dark:text-[#A29BB8]",
+									children: formatRelativeTime(c.lastMessageAt)
+								}), c.unreadCount > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "px-2 py-0.5 rounded-full bg-[#8B7EC8] text-white text-[10px] font-bold tabular-nums",
+									children: c.unreadCount
+								})]
 							})]
-						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "flex-1 overflow-y-auto p-4 space-y-3",
-							children: [messages.map((m) => {
+						}, c.id);
+					})
+				})]
+			}),
+			activeConvId && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: `fixed inset-0 z-50 flex flex-col ${chatSurfaceClass} ${WALLPAPERS[chatTheme.wallpaper] || ""}`,
+				onClick: () => setMsgMenuId(null),
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "shrink-0 flex items-center justify-between px-4 py-3 border-b border-black/10 dark:border-white/10 backdrop-blur-md bg-inherit/90",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "flex items-center gap-2.5 min-w-0",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+								type: "button",
+								onClick: () => setActiveConvId(null),
+								className: "p-2 -ml-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/10 min-h-[40px] min-w-[40px] flex items-center justify-center",
+								"aria-label": "Volver a conversaciones",
+								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ArrowLeft, { size: 20 })
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+								type: "button",
+								onClick: () => {
+									if (activeOtherUser) {
+										const uname = activeOtherUser.username;
+										setActiveConvId(null);
+										onOpenProfile(uname);
+									}
+								},
+								className: "flex items-center gap-2.5 text-left min-w-0 hover:opacity-85",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(UserAvatar, {
+									user: activeOtherUser,
+									size: "sm"
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "min-w-0",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										className: "flex items-center gap-1",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "text-sm font-semibold truncate",
+											children: activeOtherUser?.alias
+										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(VerificationBadge, {
+											badge: activeOtherUser?.verificationBadge,
+											isVerified: activeOtherUser?.isVerified,
+											isBot: activeOtherUser?.isBot,
+											isOfficial: activeOtherUser?.isOfficial,
+											size: 13
+										})]
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+										className: "text-[11px] opacity-70 truncate",
+										children: typingFromOther ? "Escribiendo..." : `@${activeOtherUser?.username || ""} · Toca para ver perfil`
+									})]
+								})]
+							})]
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "flex items-center gap-1 shrink-0",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+								type: "button",
+								onClick: () => setShowThemeDrawer(true),
+								className: "p-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/10 min-h-[40px] min-w-[40px] flex items-center justify-center",
+								title: "Personalizar chat",
+								"aria-label": "Personalizar chat",
+								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Palette, {
+									size: 18,
+									style: { color: chatTheme.accentColor }
+								})
+							}), activeOtherUser && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+								type: "button",
+								onClick: async () => {
+									await apiFetch("/api/reports", {
+										method: "POST",
+										body: JSON.stringify({
+											targetType: "user",
+											targetId: activeOtherUser.id,
+											reason: "Reporte desde chat"
+										})
+									});
+									showTempFeedback("Conversación reportada al equipo administrativo.");
+								},
+								className: "p-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/10 min-h-[40px] min-w-[40px] flex items-center justify-center",
+								title: "Reportar chat",
+								"aria-label": "Reportar chat",
+								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Flag, { size: 16 })
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+								type: "button",
+								onClick: () => setConfirmBlockUser(true),
+								className: "p-2 rounded-xl hover:bg-red-500/10 text-[#D95B7B] min-h-[40px] min-w-[40px] flex items-center justify-center",
+								title: "Bloquear usuario",
+								"aria-label": "Bloquear usuario",
+								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ShieldAlert, { size: 17 })
+							})] })]
+						})]
+					}),
+					chatFeedback && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						className: "px-4 py-2 text-xs text-center bg-[#8B7EC8]/15 text-[#8B7EC8] font-medium",
+						children: chatFeedback
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "flex-1 overflow-y-auto px-4 py-4 space-y-3",
+						children: [
+							messages.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "py-12 text-center space-y-2 opacity-75",
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(UserAvatar, {
+										user: activeOtherUser,
+										size: "lg",
+										className: "mx-auto"
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+										className: "text-sm font-semibold",
+										children: activeOtherUser?.alias
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+										className: "text-xs",
+										children: [
+											"@",
+											activeOtherUser?.username,
+											" · Envía el primer mensaje"
+										]
+									})
+								]
+							}),
+							messages.map((m) => {
 								const mine = m.senderId === me.id;
 								const replied = m.replyToMessageId ? messages.find((x) => x.id === m.replyToMessageId) : null;
+								const menuOpen = msgMenuId === m.id;
 								return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 									className: `flex flex-col ${mine ? "items-end" : "items-start"}`,
-									children: [replied && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-										className: "text-[10px] opacity-75 mb-1 px-2.5 py-1 rounded-xl bg-black/5 dark:bg-white/10 max-w-[72%] truncate",
-										children: ["Respondiendo: ", replied.content || "[Archivo]"]
+									children: [replied && !m.isDeleted && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										className: "text-[10px] opacity-75 mb-1 px-2.5 py-1 rounded-xl bg-black/5 dark:bg-white/10 max-w-[75%] truncate",
+										children: ["Respondiendo: ", replied.isDeleted ? "Mensaje eliminado" : replied.content || "[Archivo]"]
 									}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-										className: "group flex items-end gap-1.5 max-w-[78%]",
+										className: `relative group flex items-end gap-1.5 max-w-[82%] sm:max-w-[68%]`,
 										children: [
-											mine && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-												type: "button",
-												onClick: () => setReplyToMsg(m),
-												className: "opacity-0 group-hover:opacity-100 p-1 text-current/60",
-												"aria-label": "Responder",
-												children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Reply, { size: 13 })
+											mine && !m.isDeleted && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+												className: "relative",
+												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+													type: "button",
+													onClick: (e) => {
+														e.stopPropagation();
+														setMsgMenuId(menuOpen ? null : m.id);
+													},
+													className: "p-1.5 rounded-full opacity-70 hover:opacity-100 hover:bg-black/5 dark:hover:bg-white/10",
+													"aria-label": "Opciones del mensaje",
+													children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Ellipsis, { size: 15 })
+												}), menuOpen && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+													onClick: (e) => e.stopPropagation(),
+													className: "absolute right-0 bottom-8 z-30 w-36 rounded-2xl bg-white dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] text-[#191625] dark:text-[#F4F2FA] shadow-xl py-1 text-xs",
+													children: [
+														/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+															type: "button",
+															onClick: () => {
+																setMsgMenuId(null);
+																setEditingMsg(null);
+																setReplyToMsg(m);
+																inputRef.current?.focus();
+															},
+															className: "w-full px-3 py-2 text-left flex items-center gap-2 hover:bg-[#F7F5FC] dark:hover:bg-[#242133]",
+															children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Reply, { size: 13 }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Responder" })]
+														}),
+														/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+															type: "button",
+															onClick: () => {
+																setMsgMenuId(null);
+																setReplyToMsg(null);
+																setEditingMsg(m);
+																setMsgText(m.content || "");
+																inputRef.current?.focus();
+															},
+															className: "w-full px-3 py-2 text-left flex items-center gap-2 hover:bg-[#F7F5FC] dark:hover:bg-[#242133]",
+															children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Pencil, { size: 13 }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Editar" })]
+														}),
+														/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+															type: "button",
+															onClick: () => {
+																setMsgMenuId(null);
+																setConfirmDeleteMsg(m);
+															},
+															className: "w-full px-3 py-2 text-left flex items-center gap-2 text-[#C84361] hover:bg-[#FFF1F4] dark:hover:bg-[#2C161E]",
+															children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Trash2, { size: 13 }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Eliminar" })]
+														})
+													]
+												})]
 											}),
-											/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-												className: `rounded-2xl px-3.5 py-2 text-sm break-words ${mine ? "text-white" : chatForceDark ? "bg-[#1E1C2B] text-[#F4F2FA]" : chatForceLight ? "bg-[#F3F0FA] text-[#191625]" : "bg-[#F7F5FC] dark:bg-[#1E1C2B]"}`,
-												style: mine ? { backgroundColor: chatTheme.bubbleColor } : void 0,
-												children: [
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+												className: `rounded-2xl px-3.5 py-2 text-sm break-words ${m.isDeleted ? "border border-black/10 dark:border-white/15 opacity-70 italic text-xs" : mine ? "text-white" : chatForceDark ? "bg-[#1E1C2B] text-[#F4F2FA]" : chatForceLight ? "bg-[#F3F0FA] text-[#191625]" : "bg-[#F7F5FC] dark:bg-[#1E1C2B]"}`,
+												style: mine && !m.isDeleted ? { backgroundColor: chatTheme.bubbleColor } : void 0,
+												children: m.isDeleted ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { children: "Mensaje eliminado" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
 													m.mediaUrl && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
 														src: resolveMediaUrl(m.mediaUrl),
 														alt: "Adjunto",
 														referrerPolicy: "no-referrer",
-														className: "rounded-xl max-h-56 object-cover mb-1.5"
+														className: "rounded-xl max-h-64 object-cover mb-1.5"
 													}),
 													m.content && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 														className: "whitespace-pre-line",
 														children: m.content
 													}),
 													/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-														className: "flex items-center justify-end gap-1 mt-1 text-[10px] opacity-75",
-														children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: new Date(m.createdAt).toLocaleTimeString("es-ES", {
-															hour: "2-digit",
-															minute: "2-digit"
-														}) }), mine && (m.isRead ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CheckCheck, { size: 12 }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Check, { size: 12 }))]
+														className: "flex items-center justify-end gap-1 mt-1 text-[10px] opacity-80",
+														children: [
+															m.editedAt && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Editado ·" }),
+															/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: new Date(m.createdAt).toLocaleTimeString("es-ES", {
+																hour: "2-digit",
+																minute: "2-digit"
+															}) }),
+															mine && (m.isRead ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CheckCheck, {
+																size: 13,
+																className: "text-[#7DD3FC]",
+																"aria-label": "Leído"
+															}) : m.deliveredAt ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CheckCheck, {
+																size: 13,
+																className: "opacity-75",
+																"aria-label": "Recibido"
+															}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Check, {
+																size: 13,
+																className: "opacity-70",
+																"aria-label": "Enviado"
+															}))
+														]
 													})
-												]
+												] })
 											}),
-											!mine && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-												type: "button",
-												onClick: () => setReplyToMsg(m),
-												className: "opacity-0 group-hover:opacity-100 p-1 text-current/60",
-												"aria-label": "Responder",
-												children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Reply, { size: 13 })
+											!mine && !m.isDeleted && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+												className: "relative",
+												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+													type: "button",
+													onClick: (e) => {
+														e.stopPropagation();
+														setMsgMenuId(menuOpen ? null : m.id);
+													},
+													className: "p-1.5 rounded-full opacity-70 hover:opacity-100 hover:bg-black/5 dark:hover:bg-white/10",
+													"aria-label": "Opciones del mensaje",
+													children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Ellipsis, { size: 15 })
+												}), menuOpen && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+													onClick: (e) => e.stopPropagation(),
+													className: "absolute left-0 bottom-8 z-30 w-36 rounded-2xl bg-white dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] text-[#191625] dark:text-[#F4F2FA] shadow-xl py-1 text-xs",
+													children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+														type: "button",
+														onClick: () => {
+															setMsgMenuId(null);
+															setEditingMsg(null);
+															setReplyToMsg(m);
+															inputRef.current?.focus();
+														},
+														className: "w-full px-3 py-2 text-left flex items-center gap-2 hover:bg-[#F7F5FC] dark:hover:bg-[#242133]",
+														children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Reply, { size: 13 }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Responder" })]
+													})
+												})]
 											})
 										]
 									})]
 								}, m.id);
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { ref: messagesEndRef })]
-						}),
-						replyToMsg && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "px-4 py-1.5 bg-black/5 dark:bg-white/5 flex items-center justify-between text-xs",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-								className: "truncate",
-								children: ["Respondiendo: ", replyToMsg.content || "[Multimedia]"]
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-								type: "button",
-								onClick: () => setReplyToMsg(null),
-								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { size: 14 })
-							})]
-						}),
-						showChatGif && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "p-3 border-t border-black/10 dark:border-white/10 space-y-2 max-h-52 overflow-y-auto",
-							children: [
-								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-									className: "flex gap-2",
-									children: [
-										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-											type: "text",
-											value: gifQuery,
-											onChange: (e) => setGifQuery(e.target.value),
-											placeholder: "Buscar GIFs...",
-											className: "flex-1 rounded-xl bg-black/5 dark:bg-white/10 px-3 py-1.5 text-xs outline-none"
-										}),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-											type: "button",
-											onClick: () => handleSearchGifs(gifQuery),
-											className: "px-3 py-1.5 rounded-xl bg-[#8B7EC8] text-white text-xs font-medium",
-											children: "Buscar"
-										}),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-											type: "button",
-											onClick: () => setShowChatGif(false),
-											className: "p-1.5",
-											children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { size: 15 })
-										})
-									]
-								}),
-								gifMessage && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-									className: "text-[11px] opacity-75",
-									children: gifMessage
-								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-									className: "grid grid-cols-4 gap-2",
-									children: gifResults.map((g) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { ref: messagesEndRef })
+						]
+					}),
+					replyToMsg && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "shrink-0 px-4 py-2 bg-black/5 dark:bg-white/5 flex items-center justify-between text-xs border-t border-black/5 dark:border-white/5",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+							className: "truncate",
+							children: ["Respondiendo: ", replyToMsg.content || "[Multimedia]"]
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							type: "button",
+							onClick: () => setReplyToMsg(null),
+							className: "p-1",
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { size: 14 })
+						})]
+					}),
+					editingMsg && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "shrink-0 px-4 py-2 bg-[#8B7EC8]/15 flex items-center justify-between text-xs border-t border-[#8B7EC8]/25",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+							className: "truncate font-medium text-[#8B7EC8]",
+							children: ["Editando mensaje: ", editingMsg.content || "[Multimedia]"]
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							type: "button",
+							onClick: () => {
+								setEditingMsg(null);
+								setMsgText("");
+							},
+							className: "p-1",
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { size: 14 })
+						})]
+					}),
+					showChatGif && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "shrink-0 p-3 border-t border-black/10 dark:border-white/10 space-y-2 max-h-56 overflow-y-auto bg-inherit",
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "flex gap-2",
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+										type: "text",
+										value: gifQuery,
+										onChange: (e) => setGifQuery(e.target.value),
+										placeholder: "Buscar GIFs...",
+										className: "flex-1 rounded-xl bg-black/5 dark:bg-white/10 px-3 py-1.5 text-xs outline-none"
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 										type: "button",
-										onClick: () => {
-											setShowChatGif(false);
-											handleSendMessage(void 0, {
-												url: g.url,
-												type: "gif"
-											});
-										},
-										className: "aspect-square rounded-lg overflow-hidden",
-										children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
-											src: g.previewUrl,
-											alt: "GIF",
-											className: "w-full h-full object-cover"
-										})
-									}, g.id))
-								})
-							]
-						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
-							onSubmit: (e) => handleSendMessage(e),
-							className: "p-3 border-t border-black/10 dark:border-white/10 flex items-center gap-2",
-							children: [
-								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
-									className: "p-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer",
-									title: "Enviar foto",
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ImagePlus, { size: 18 }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-										type: "file",
-										accept: "image/*",
-										onChange: handleUploadChatMedia,
-										className: "hidden"
-									})]
-								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+										onClick: () => handleSearchGifs(gifQuery),
+										className: "px-3 py-1.5 rounded-xl bg-[#8B7EC8] text-white text-xs font-medium",
+										children: "Buscar"
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+										type: "button",
+										onClick: () => setShowChatGif(false),
+										className: "p-1.5",
+										children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { size: 15 })
+									})
+								]
+							}),
+							gifMessage && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+								className: "text-[11px] opacity-75",
+								children: gifMessage
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+								className: "grid grid-cols-4 gap-2",
+								children: gifResults.map((g) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 									type: "button",
 									onClick: () => {
-										setShowChatGif(!showChatGif);
-										if (!showChatGif) handleSearchGifs("clouds");
+										setShowChatGif(false);
+										handleSendMessage(void 0, {
+											url: g.url,
+											type: "gif"
+										});
 									},
-									className: "px-2 py-1 rounded-lg text-[11px] font-bold border border-current/25",
-									children: "GIF"
-								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-									type: "text",
-									value: msgText,
-									onChange: (e) => {
-										setMsgText(e.target.value);
-										if (activeOtherUser && activeConvId) onSendTyping(activeOtherUser.id, activeConvId, e.target.value.length > 0);
-									},
-									placeholder: "Escribe un mensaje...",
-									className: "flex-1 rounded-xl bg-black/5 dark:bg-white/10 px-3.5 py-2 text-sm outline-none min-h-[42px]"
-								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-									type: "submit",
-									className: "p-2.5 rounded-xl text-white min-h-[42px] min-w-[42px] flex items-center justify-center",
-									style: { backgroundColor: chatTheme.accentColor },
-									"aria-label": "Enviar mensaje",
-									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Send, { size: 16 })
-								})
-							]
-						})
-					] })
-				})]
+									className: "aspect-square rounded-lg overflow-hidden",
+									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
+										src: g.previewUrl,
+										alt: "GIF",
+										className: "w-full h-full object-cover"
+									})
+								}, g.id))
+							})
+						]
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
+						onSubmit: (e) => handleSendMessage(e),
+						className: "shrink-0 p-3 border-t border-black/10 dark:border-white/10 flex items-center gap-2 backdrop-blur-md bg-inherit/95",
+						children: [
+							!editingMsg && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
+								className: "p-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer min-h-[40px] min-w-[40px] flex items-center justify-center",
+								title: "Enviar imagen",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ImagePlus, {
+									size: 19,
+									className: uploadingMedia ? "animate-pulse text-[#8B7EC8]" : ""
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+									type: "file",
+									accept: "image/*",
+									onChange: handleUploadChatMedia,
+									className: "hidden"
+								})]
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+								type: "button",
+								onClick: () => {
+									setShowChatGif(!showChatGif);
+									if (!showChatGif) handleSearchGifs("clouds");
+								},
+								className: "px-2.5 py-1.5 rounded-xl text-[11px] font-bold border border-current/25",
+								children: "GIF"
+							})] }),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+								ref: inputRef,
+								type: "text",
+								value: msgText,
+								onChange: (e) => {
+									setMsgText(e.target.value);
+									if (!editingMsg && activeOtherUser && activeConvId) onSendTyping(activeOtherUser.id, activeConvId, e.target.value.length > 0);
+								},
+								placeholder: editingMsg ? "Edita tu mensaje..." : "Escribe un mensaje...",
+								className: "flex-1 rounded-2xl bg-black/5 dark:bg-white/10 px-4 py-2.5 text-sm outline-none min-h-[44px]"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+								type: "submit",
+								className: "p-2.5 rounded-2xl text-white min-h-[44px] min-w-[44px] flex items-center justify-center",
+								style: { backgroundColor: chatTheme.accentColor },
+								"aria-label": editingMsg ? "Guardar edición" : "Enviar mensaje",
+								children: editingMsg ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Check, { size: 17 }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Send, { size: 17 })
+							})
+						]
+					})
+				]
 			}),
 			showThemeDrawer && activeConvId && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-				className: "fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4",
+				className: "fixed inset-0 z-[60] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4",
 				children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 					className: "w-full max-w-md rounded-3xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] p-5 space-y-4",
 					children: [
@@ -17389,11 +18900,7 @@ var MessagesView = ({ me, initialConversationId, wsLastEvent, onSendTyping, onOp
 								children: "Reemplazar"
 							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 								type: "button",
-								onClick: async () => {
-									await apiFetch(`/api/notes/${viewingNote.id}`, { method: "DELETE" });
-									setViewingNote(null);
-									loadInbox();
-								},
+								onClick: () => setConfirmDeleteNote(viewingNote),
 								className: "px-4 py-2.5 rounded-xl bg-[#FFF1F4] text-[#C84361] text-xs font-semibold flex items-center gap-1",
 								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Trash2, { size: 14 }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Eliminar" })]
 							})]
@@ -17414,6 +18921,42 @@ var MessagesView = ({ me, initialConversationId, wsLastEvent, onSendTyping, onOp
 						})
 					]
 				})
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ConfirmModal, {
+				open: Boolean(confirmDeleteMsg),
+				title: "Eliminar mensaje",
+				message: "¿Seguro que quieres eliminar este mensaje? Desaparecerá para ambos participantes.",
+				confirmLabel: "Eliminar mensaje",
+				onCancel: () => setConfirmDeleteMsg(null),
+				onConfirm: handleDeleteMessage
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ConfirmModal, {
+				open: confirmBlockUser,
+				title: `Bloquear a @${activeOtherUser?.username || "usuario"}`,
+				message: "Al bloquear a esta persona no podrá enviarte mensajes ni ver tu contenido.",
+				confirmLabel: "Bloquear",
+				onCancel: () => setConfirmBlockUser(false),
+				onConfirm: async () => {
+					if (!activeOtherUser) return;
+					await apiFetch(`/api/users/${activeOtherUser.id}/block`, { method: "POST" });
+					setConfirmBlockUser(false);
+					setActiveConvId(null);
+					loadInbox();
+				}
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ConfirmModal, {
+				open: Boolean(confirmDeleteNote),
+				title: "Eliminar tu nota",
+				message: "¿Deseas eliminar tu nota actual?",
+				confirmLabel: "Eliminar",
+				onCancel: () => setConfirmDeleteNote(null),
+				onConfirm: async () => {
+					if (!confirmDeleteNote) return;
+					await apiFetch(`/api/notes/${confirmDeleteNote.id}`, { method: "DELETE" });
+					setConfirmDeleteNote(null);
+					setViewingNote(null);
+					loadInbox();
+				}
 			})
 		]
 	});
@@ -17433,6 +18976,7 @@ var ProfileView = ({ me, username, onUserUpdated, onOpenSettings, onStartChat, o
 		canViewContent: true
 	});
 	const [posts, setPosts] = (0, import_react.useState)([]);
+	const [repostsList, setRepostsList] = (0, import_react.useState)([]);
 	const [savedPosts, setSavedPosts] = (0, import_react.useState)([]);
 	const [highlights, setHighlights] = (0, import_react.useState)([]);
 	const [tab, setTab] = (0, import_react.useState)("posts");
@@ -17441,10 +18985,12 @@ var ProfileView = ({ me, username, onUserUpdated, onOpenSettings, onStartChat, o
 	const [selectedPost, setSelectedPost] = (0, import_react.useState)(null);
 	const [activeHighlight, setActiveHighlight] = (0, import_react.useState)(null);
 	const [hlStoryIdx, setHlStoryIdx] = (0, import_react.useState)(0);
+	const [confirmDeleteHlId, setConfirmDeleteHlId] = (0, import_react.useState)(null);
 	const [showEditProfile, setShowEditProfile] = (0, import_react.useState)(false);
 	const [editAlias, setEditAlias] = (0, import_react.useState)("");
 	const [editBio, setEditBio] = (0, import_react.useState)("");
 	const [editAvatar, setEditAvatar] = (0, import_react.useState)("");
+	const [editCover, setEditCover] = (0, import_react.useState)("");
 	const [editPrivate, setEditPrivate] = (0, import_react.useState)(false);
 	const [savingProfile, setSavingProfile] = (0, import_react.useState)(false);
 	const [listModal, setListModal] = (0, import_react.useState)(null);
@@ -17468,6 +19014,7 @@ var ProfileView = ({ me, username, onUserUpdated, onOpenSettings, onStartChat, o
 			setStats(profRes.stats);
 			setRelation(profRes.relation);
 			setPosts(profRes.posts || []);
+			setRepostsList(profRes.reposts || []);
 			setHighlights(hlRes.highlights || []);
 			if (profRes.relation.isSelf) {
 				const savedRes = await apiFetch("/api/posts/saved");
@@ -17501,6 +19048,7 @@ var ProfileView = ({ me, username, onUserUpdated, onOpenSettings, onStartChat, o
 		setEditAlias(profile.alias);
 		setEditBio(profile.bio);
 		setEditAvatar(profile.avatarUrl);
+		setEditCover(profile.coverUrl || "");
 		setEditPrivate(profile.isPrivate);
 		setShowEditProfile(true);
 	};
@@ -17514,6 +19062,7 @@ var ProfileView = ({ me, username, onUserUpdated, onOpenSettings, onStartChat, o
 					alias: editAlias,
 					bio: editBio,
 					avatarUrl: editAvatar,
+					coverUrl: editCover,
 					isPrivate: editPrivate
 				})
 			})).user);
@@ -17529,6 +19078,14 @@ var ProfileView = ({ me, username, onUserUpdated, onOpenSettings, onStartChat, o
 		try {
 			const res = await uploadMediaFile(file);
 			setEditAvatar(res.url);
+		} catch {}
+	};
+	const handleProfileCoverUpload = async (e) => {
+		const file = e.target.files?.[0];
+		if (!file) return;
+		try {
+			const res = await uploadMediaFile(file);
+			setEditCover(res.url);
 		} catch {}
 	};
 	const openList = async (kind) => {
@@ -17644,10 +19201,19 @@ var ProfileView = ({ me, username, onUserUpdated, onOpenSettings, onStartChat, o
 		className: "py-16 text-center text-sm text-[#D95B7B]",
 		children: error || "Perfil no disponible."
 	});
-	const activeList = tab === "posts" ? posts : savedPosts;
+	const activeList = tab === "posts" ? posts : tab === "reposts" ? repostsList : savedPosts;
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 		className: "space-y-6",
 		children: [
+			profile.coverUrl && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+				className: "h-36 sm:h-44 rounded-3xl overflow-hidden bg-[#EFEBF9] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#242133]",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
+					src: resolveMediaUrl(profile.coverUrl),
+					alt: `Portada de ${profile.alias}`,
+					referrerPolicy: "no-referrer",
+					className: "w-full h-full object-cover"
+				})
+			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 				className: "flex flex-col sm:flex-row sm:items-start gap-5 pb-5 border-b border-[#E6E0F4] dark:border-[#242133]",
 				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
@@ -17896,29 +19462,42 @@ var ProfileView = ({ me, username, onUserUpdated, onOpenSettings, onStartChat, o
 						children: "Envía una solicitud de seguimiento para ver sus publicaciones y destacados."
 					})
 				]
-			}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [relation.isSelf && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 				className: "flex border-b border-[#E6E0F4] dark:border-[#242133]",
-				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-					type: "button",
-					onClick: () => setTab("posts"),
-					className: `flex-1 py-3 text-xs font-semibold flex items-center justify-center gap-1.5 border-b-2 transition-colors ${tab === "posts" ? "border-[#8B7EC8] text-[#8B7EC8]" : "border-transparent text-[#68617F] dark:text-[#A29BB8]"}`,
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Grid3x3, { size: 15 }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Publicaciones" })]
-				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-					type: "button",
-					onClick: () => setTab("saved"),
-					className: `flex-1 py-3 text-xs font-semibold flex items-center justify-center gap-1.5 border-b-2 transition-colors ${tab === "saved" ? "border-[#8B7EC8] text-[#8B7EC8]" : "border-transparent text-[#68617F] dark:text-[#A29BB8]"}`,
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Bookmark, { size: 15 }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Guardados" })]
-				})]
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+						type: "button",
+						onClick: () => setTab("posts"),
+						className: `flex-1 py-3 text-xs font-semibold flex items-center justify-center gap-1.5 border-b-2 transition-colors ${tab === "posts" ? "border-[#8B7EC8] text-[#8B7EC8]" : "border-transparent text-[#68617F] dark:text-[#A29BB8]"}`,
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Grid3x3, { size: 15 }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Publicaciones" })]
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+						type: "button",
+						onClick: () => setTab("reposts"),
+						className: `flex-1 py-3 text-xs font-semibold flex items-center justify-center gap-1.5 border-b-2 transition-colors ${tab === "reposts" ? "border-[#8B7EC8] text-[#8B7EC8]" : "border-transparent text-[#68617F] dark:text-[#A29BB8]"}`,
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Repeat2, { size: 15 }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
+							"Reposts (",
+							repostsList.length,
+							")"
+						] })]
+					}),
+					relation.isSelf && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+						type: "button",
+						onClick: () => setTab("saved"),
+						className: `flex-1 py-3 text-xs font-semibold flex items-center justify-center gap-1.5 border-b-2 transition-colors ${tab === "saved" ? "border-[#8B7EC8] text-[#8B7EC8]" : "border-transparent text-[#68617F] dark:text-[#A29BB8]"}`,
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Bookmark, { size: 15 }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Guardados" })]
+					})
+				]
 			}), activeList.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 				className: "py-12 text-center text-sm text-[#68617F] dark:text-[#A29BB8]",
-				children: tab === "saved" ? "No tienes publicaciones guardadas." : "Aún no hay publicaciones."
+				children: tab === "saved" ? "No tienes publicaciones guardadas." : tab === "reposts" ? "Aún no hay reposts." : "Aún no hay publicaciones."
 			}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 				className: "grid grid-cols-3 gap-1.5 sm:gap-2",
-				children: activeList.map((p) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+				children: activeList.map((p) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 					type: "button",
 					onClick: () => setSelectedPost(p),
-					className: "aspect-square rounded-xl overflow-hidden bg-[#F7F5FC] dark:bg-[#14131C]",
-					children: p.mediaType === "video" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("video", {
+					className: "relative aspect-square rounded-xl overflow-hidden bg-[#F7F5FC] dark:bg-[#14131C]",
+					children: [p.mediaType === "video" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("video", {
 						src: resolveMediaUrl(p.mediaUrl),
 						className: "w-full h-full object-cover"
 					}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
@@ -17926,8 +19505,11 @@ var ProfileView = ({ me, username, onUserUpdated, onOpenSettings, onStartChat, o
 						alt: p.caption || "Publicación",
 						referrerPolicy: "no-referrer",
 						className: "w-full h-full object-cover hover:scale-[1.03] transition-transform duration-200"
-					})
-				}, p.id))
+					}), tab === "reposts" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-lg bg-black/65 text-white inline-flex items-center gap-1 text-[10px] font-medium",
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Repeat2, { size: 11 })
+					})]
+				}, p.feedEntryId || `${tab}-${p.id}`))
 			})] }),
 			selectedPost && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 				className: "fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-sm p-4 overflow-y-auto",
@@ -17952,11 +19534,24 @@ var ProfileView = ({ me, username, onUserUpdated, onOpenSettings, onStartChat, o
 						onUpdated: (updated) => {
 							setSelectedPost(updated);
 							setPosts((prev) => prev.map((x) => x.id === updated.id ? updated : x));
+							setRepostsList((prev) => prev.map((x) => x.id === updated.id ? {
+								...updated,
+								repostedBy: x.repostedBy,
+								repostedAt: x.repostedAt,
+								feedEntryId: x.feedEntryId
+							} : x));
 							setSavedPosts((prev) => prev.map((x) => x.id === updated.id ? updated : x));
 						},
 						onDeleted: (id) => {
 							setSelectedPost(null);
 							setPosts((prev) => prev.filter((x) => x.id !== id));
+							setRepostsList((prev) => prev.filter((x) => x.id !== id));
+						},
+						onRepostToggled: (postId, reposted) => {
+							if (!reposted && relation.isSelf) {
+								setRepostsList((prev) => prev.filter((x) => x.id !== postId));
+								if (tab === "reposts") setSelectedPost(null);
+							} else loadProfile();
 						}
 					})]
 				})
@@ -17991,7 +19586,7 @@ var ProfileView = ({ me, username, onUserUpdated, onOpenSettings, onStartChat, o
 								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(PenLine, { size: 15 })
 							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 								type: "button",
-								onClick: () => handleDeleteHighlight(activeHighlight.id),
+								onClick: () => setConfirmDeleteHlId(activeHighlight.id),
 								className: "p-2 rounded-full bg-white/10 hover:bg-red-500/40",
 								"aria-label": "Eliminar destacado",
 								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Trash2, { size: 15 })
@@ -18186,14 +19781,39 @@ var ProfileView = ({ me, username, onUserUpdated, onOpenSettings, onStartChat, o
 									avatarUrl: editAvatar
 								},
 								size: "lg"
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
-								className: "cursor-pointer px-3.5 py-2 rounded-xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] text-xs font-medium",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Cambiar foto" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-									type: "file",
-									accept: "image/*",
-									onChange: handleAvatarUpload,
-									className: "hidden"
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "flex flex-wrap gap-2",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
+									className: "cursor-pointer px-3.5 py-2 rounded-xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] text-xs font-medium",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Cambiar foto" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+										type: "file",
+										accept: "image/*",
+										onChange: handleAvatarUpload,
+										className: "hidden"
+									})]
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
+									className: "cursor-pointer px-3.5 py-2 rounded-xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] text-xs font-medium",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: editCover ? "Cambiar portada" : "Subir portada" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+										type: "file",
+										accept: "image/*",
+										onChange: handleProfileCoverUpload,
+										className: "hidden"
+									})]
 								})]
+							})]
+						}),
+						editCover && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "relative h-24 rounded-2xl overflow-hidden border border-[#E6E0F4] dark:border-[#2A2738]",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
+								src: resolveMediaUrl(editCover),
+								alt: "Portada",
+								className: "w-full h-full object-cover"
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+								type: "button",
+								onClick: () => setEditCover(""),
+								className: "absolute top-1.5 right-1.5 p-1 rounded-full bg-black/60 text-white",
+								"aria-label": "Quitar portada",
+								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { size: 13 })
 							})]
 						}),
 						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
@@ -18384,6 +20004,20 @@ var ProfileView = ({ me, username, onUserUpdated, onOpenSettings, onStartChat, o
 						})
 					]
 				})
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ConfirmModal, {
+				open: confirmDeleteHlId !== null,
+				title: "Eliminar destacado",
+				message: "¿Deseas eliminar esta colección de destacados de tu perfil?",
+				confirmLabel: "Sí, eliminar",
+				onCancel: () => setConfirmDeleteHlId(null),
+				onConfirm: () => {
+					if (confirmDeleteHlId !== null) {
+						const id = confirmDeleteHlId;
+						setConfirmDeleteHlId(null);
+						handleDeleteHighlight(id);
+					}
+				}
 			})
 		]
 	});
@@ -18924,46 +20558,1551 @@ var SettingsAndMailboxModal = ({ open, initialTab, me, onClose, onUserUpdated, o
 		})
 	});
 };
+// src/components/StoryEditorModal.tsx
+var BG_PRESETS = [
+	{
+		id: "lavender",
+		label: "Lavanda",
+		css: "linear-gradient(155deg, #2D235A 0%, #8B7EC8 55%, #C6B9F4 100%)",
+		c1: "#2D235A",
+		c2: "#8B7EC8",
+		c3: "#C6B9F4"
+	},
+	{
+		id: "sunset",
+		label: "Atardecer",
+		css: "linear-gradient(155deg, #3D1C42 0%, #D97793 52%, #F4B98D 100%)",
+		c1: "#3D1C42",
+		c2: "#D97793",
+		c3: "#F4B98D"
+	},
+	{
+		id: "sky",
+		label: "Cielo",
+		css: "linear-gradient(155deg, #163052 0%, #5B8FD9 55%, #A8C8F0 100%)",
+		c1: "#163052",
+		c2: "#5B8FD9",
+		c3: "#A8C8F0"
+	},
+	{
+		id: "midnight",
+		label: "Noche",
+		css: "linear-gradient(160deg, #090910 0%, #1C1830 55%, #372E5B 100%)",
+		c1: "#090910",
+		c2: "#1C1830",
+		c3: "#372E5B"
+	},
+	{
+		id: "rose",
+		label: "Rosa Suave",
+		css: "linear-gradient(155deg, #632841 0%, #C76A8B 52%, #F2B8C6 100%)",
+		c1: "#632841",
+		c2: "#C76A8B",
+		c3: "#F2B8C6"
+	},
+	{
+		id: "mint",
+		label: "Menta",
+		css: "linear-gradient(155deg, #163B32 0%, #3E8E7E 55%, #A2E0D2 100%)",
+		c1: "#163B32",
+		c2: "#3E8E7E",
+		c3: "#A2E0D2"
+	},
+	{
+		id: "peach",
+		label: "Durazno",
+		css: "linear-gradient(155deg, #5C2C2C 0%, #D67D6B 55%, #F8D1B6 100%)",
+		c1: "#5C2C2C",
+		c2: "#D67D6B",
+		c3: "#F8D1B6"
+	},
+	{
+		id: "ivory",
+		label: "Marfil",
+		css: "linear-gradient(155deg, #F7F5FC 0%, #EDE7F8 55%, #DFD6F5 100%)",
+		c1: "#F7F5FC",
+		c2: "#EDE7F8",
+		c3: "#DFD6F5"
+	}
+];
+var FILTERS = [
+	{
+		id: "none",
+		label: "Original",
+		css: ""
+	},
+	{
+		id: "lavender",
+		label: "Lavanda",
+		css: "sepia(0.18) hue-rotate(235deg) saturate(1.15)"
+	},
+	{
+		id: "cinema",
+		label: "Cine",
+		css: "contrast(1.15) saturate(0.88)"
+	},
+	{
+		id: "vintage",
+		label: "Vintage",
+		css: "sepia(0.35) contrast(1.05) brightness(1.03)"
+	},
+	{
+		id: "bw",
+		label: "B&N",
+		css: "grayscale(1) contrast(1.12)"
+	},
+	{
+		id: "warm",
+		label: "Cálido",
+		css: "sepia(0.22) saturate(1.25) brightness(1.04)"
+	}
+];
+var COLORS = [
+	"#FFFFFF",
+	"#191625",
+	"#C6B9F4",
+	"#F2B8C6",
+	"#A8C8F0",
+	"#FDE047",
+	"#FB7185",
+	"#34D399"
+];
+var STICKERS = [
+	"✨",
+	"💜",
+	"☁️",
+	"🌙",
+	"🔥",
+	"🫶",
+	"🦋",
+	"🎧",
+	"🌸",
+	"⚡",
+	"💫",
+	"📸",
+	"🧸",
+	"🌈",
+	"💎",
+	"🤍",
+	"🫧",
+	"🎶"
+];
+var StoryEditorModal = ({ open, onClose, onPublished }) => {
+	const [activeTab, setActiveTab] = (0, import_react.useState)("media");
+	const [previewMode, setPreviewMode] = (0, import_react.useState)(false);
+	const [hours, setHours] = (0, import_react.useState)(24);
+	const [mediaKind, setMediaKind] = (0, import_react.useState)("none");
+	const [imageDataUrl, setImageDataUrl] = (0, import_react.useState)("");
+	const [videoUrl, setVideoUrl] = (0, import_react.useState)("");
+	const [uploadingVideo, setUploadingVideo] = (0, import_react.useState)(false);
+	const [showCamera, setShowCamera] = (0, import_react.useState)(false);
+	const videoCamRef = (0, import_react.useRef)(null);
+	const camStreamRef = (0, import_react.useRef)(null);
+	const [bgPresetId, setBgPresetId] = (0, import_react.useState)("lavender");
+	const [customBgColor, setCustomBgColor] = (0, import_react.useState)("");
+	const [imgScale, setImgScale] = (0, import_react.useState)(1);
+	const [imgX, setImgX] = (0, import_react.useState)(0);
+	const [imgY, setImgY] = (0, import_react.useState)(0);
+	const [imgRotate, setImgRotate] = (0, import_react.useState)(0);
+	const [filterId, setFilterId] = (0, import_react.useState)("none");
+	const [brightness, setBrightness] = (0, import_react.useState)(100);
+	const [contrast, setContrast] = (0, import_react.useState)(100);
+	const [saturation, setSaturation] = (0, import_react.useState)(100);
+	const [textLayers, setTextLayers] = (0, import_react.useState)([]);
+	const [selectedTextId, setSelectedTextId] = (0, import_react.useState)(null);
+	const [stickerLayers, setStickerLayers] = (0, import_react.useState)([]);
+	const [selectedStickerId, setSelectedStickerId] = (0, import_react.useState)(null);
+	const [strokes, setStrokes] = (0, import_react.useState)([]);
+	const [currentStroke, setCurrentStroke] = (0, import_react.useState)(null);
+	const [brushColor, setBrushColor] = (0, import_react.useState)("#FFFFFF");
+	const [brushSize, setBrushSize] = (0, import_react.useState)(6);
+	const [location, setLocation] = (0, import_react.useState)("");
+	const [hashtags, setHashtags] = (0, import_react.useState)("");
+	const [mentions, setMentions] = (0, import_react.useState)([]);
+	const [mentionQuery, setMentionQuery] = (0, import_react.useState)("");
+	const [mentionResults, setMentionResults] = (0, import_react.useState)([]);
+	const [musicQuery, setMusicQuery] = (0, import_react.useState)("");
+	const [musicTracks, setMusicTracks] = (0, import_react.useState)([]);
+	const [selectedMusic, setSelectedMusic] = (0, import_react.useState)(null);
+	const [playingPreviewUrl, setPlayingPreviewUrl] = (0, import_react.useState)(null);
+	const audioRef = (0, import_react.useRef)(null);
+	const [publishing, setPublishing] = (0, import_react.useState)(false);
+	const [error, setError] = (0, import_react.useState)("");
+	const stageRef = (0, import_react.useRef)(null);
+	const dragStateRef = (0, import_react.useRef)(null);
+	const resetEditor = () => {
+		setActiveTab("media");
+		setPreviewMode(false);
+		setHours(24);
+		setMediaKind("none");
+		setImageDataUrl("");
+		setVideoUrl("");
+		setBgPresetId("lavender");
+		setCustomBgColor("");
+		setImgScale(1);
+		setImgX(0);
+		setImgY(0);
+		setImgRotate(0);
+		setFilterId("none");
+		setBrightness(100);
+		setContrast(100);
+		setSaturation(100);
+		setTextLayers([]);
+		setSelectedTextId(null);
+		setStickerLayers([]);
+		setSelectedStickerId(null);
+		setStrokes([]);
+		setCurrentStroke(null);
+		setLocation("");
+		setHashtags("");
+		setMentions([]);
+		setSelectedMusic(null);
+		setMusicTracks([]);
+		setError("");
+	};
+	(0, import_react.useEffect)(() => {
+		if (!open) {
+			stopCamera();
+			audioRef.current?.pause();
+			setPlayingPreviewUrl(null);
+		}
+	}, [open]);
+	(0, import_react.useEffect)(() => {
+		if (!mentionQuery.trim()) {
+			setMentionResults([]);
+			return;
+		}
+		const timer = setTimeout(() => {
+			apiFetch(`/api/users/search?q=${encodeURIComponent(mentionQuery.trim())}`).then((res) => setMentionResults(res.users.slice(0, 8))).catch(() => {});
+		}, 200);
+		return () => clearTimeout(timer);
+	}, [mentionQuery]);
+	const stopCamera = () => {
+		if (camStreamRef.current) {
+			camStreamRef.current.getTracks().forEach((t) => t.stop());
+			camStreamRef.current = null;
+		}
+		setShowCamera(false);
+	};
+	const openLiveCamera = async () => {
+		setError("");
+		try {
+			const stream = await navigator.mediaDevices.getUserMedia({
+				video: { facingMode: "environment" },
+				audio: false
+			});
+			camStreamRef.current = stream;
+			setShowCamera(true);
+			setTimeout(() => {
+				if (videoCamRef.current) {
+					videoCamRef.current.srcObject = stream;
+					videoCamRef.current.play().catch(() => {});
+				}
+			}, 60);
+		} catch {
+			setError("No se pudo acceder a la cámara en vivo. Usa el botón de cámara o galería del dispositivo.");
+		}
+	};
+	const captureCameraSnapshot = () => {
+		const vid = videoCamRef.current;
+		if (!vid) return;
+		const c = document.createElement("canvas");
+		c.width = vid.videoWidth || 1080;
+		c.height = vid.videoHeight || 1920;
+		const ctx = c.getContext("2d");
+		if (ctx) {
+			ctx.drawImage(vid, 0, 0, c.width, c.height);
+			const dataUrl = c.toDataURL("image/jpeg", .92);
+			setImageDataUrl(dataUrl);
+			setMediaKind("image");
+			setVideoUrl("");
+			setImgScale(1);
+			setImgX(0);
+			setImgY(0);
+			setImgRotate(0);
+		}
+		stopCamera();
+	};
+	const handleSelectGalleryFile = async (e) => {
+		const file = e.target.files?.[0];
+		if (!file) return;
+		setError("");
+		if (file.type.startsWith("video/")) {
+			setUploadingVideo(true);
+			try {
+				const res = await uploadMediaFile(file);
+				setVideoUrl(res.url);
+				setMediaKind("video");
+				setImageDataUrl("");
+			} catch (err) {
+				setError(err.message || "No se pudo subir el video.");
+			} finally {
+				setUploadingVideo(false);
+			}
+		} else {
+			const reader = new FileReader();
+			reader.onload = () => {
+				if (typeof reader.result === "string") {
+					setImageDataUrl(reader.result);
+					setMediaKind("image");
+					setVideoUrl("");
+					setImgScale(1);
+					setImgX(0);
+					setImgY(0);
+					setImgRotate(0);
+				}
+			};
+			reader.readAsDataURL(file);
+		}
+		e.target.value = "";
+	};
+	const addTextLayer = () => {
+		const id = `t_${Date.now()}`;
+		const layer = {
+			id,
+			text: "Tu texto aquí",
+			x: 50,
+			y: 45,
+			font: "sans",
+			size: 24,
+			color: "#FFFFFF",
+			bgHighlight: false,
+			align: "center",
+			scale: 1,
+			rotation: 0
+		};
+		setTextLayers((prev) => [...prev, layer]);
+		setSelectedTextId(id);
+		setSelectedStickerId(null);
+	};
+	const updateSelectedText = (patch) => {
+		if (!selectedTextId) return;
+		setTextLayers((prev) => prev.map((t) => t.id === selectedTextId ? {
+			...t,
+			...patch
+		} : t));
+	};
+	const addStickerLayer = (emoji) => {
+		const id = `s_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+		setStickerLayers((prev) => [...prev, {
+			id,
+			emoji,
+			x: 50,
+			y: 50,
+			scale: 1
+		}]);
+		setSelectedStickerId(id);
+		setSelectedTextId(null);
+	};
+	const getStageNormalizedPoint = (clientX, clientY) => {
+		const rect = stageRef.current?.getBoundingClientRect();
+		if (!rect) return {
+			x: .5,
+			y: .5
+		};
+		return {
+			x: Math.max(0, Math.min(1, (clientX - rect.left) / rect.width)),
+			y: Math.max(0, Math.min(1, (clientY - rect.top) / rect.height))
+		};
+	};
+	const handleStagePointerDown = (e) => {
+		if (previewMode) return;
+		if (activeTab === "draw") {
+			e.currentTarget.setPointerCapture(e.pointerId);
+			const pt = getStageNormalizedPoint(e.clientX, e.clientY);
+			setCurrentStroke({
+				color: brushColor,
+				size: brushSize,
+				points: [pt]
+			});
+			return;
+		}
+		if (mediaKind === "image") dragStateRef.current = {
+			type: "image",
+			startX: e.clientX,
+			startY: e.clientY,
+			origX: imgX,
+			origY: imgY
+		};
+	};
+	const handleStagePointerMove = (e) => {
+		if (previewMode) return;
+		if (activeTab === "draw" && currentStroke) {
+			const pt = getStageNormalizedPoint(e.clientX, e.clientY);
+			setCurrentStroke((prev) => prev ? {
+				...prev,
+				points: [...prev.points, pt]
+			} : null);
+			return;
+		}
+		const drag = dragStateRef.current;
+		const rect = stageRef.current?.getBoundingClientRect();
+		if (!drag || !rect) return;
+		const dx = e.clientX - drag.startX;
+		const dy = e.clientY - drag.startY;
+		if (drag.type === "image") {
+			setImgX(drag.origX + dx);
+			setImgY(drag.origY + dy);
+		} else if (drag.type === "text") {
+			const pctX = Math.max(5, Math.min(95, drag.origX + dx / rect.width * 100));
+			const pctY = Math.max(5, Math.min(95, drag.origY + dy / rect.height * 100));
+			setTextLayers((prev) => prev.map((t) => t.id === drag.id ? {
+				...t,
+				x: pctX,
+				y: pctY
+			} : t));
+		} else if (drag.type === "sticker") {
+			const pctX = Math.max(5, Math.min(95, drag.origX + dx / rect.width * 100));
+			const pctY = Math.max(5, Math.min(95, drag.origY + dy / rect.height * 100));
+			setStickerLayers((prev) => prev.map((s) => s.id === drag.id ? {
+				...s,
+				x: pctX,
+				y: pctY
+			} : s));
+		}
+	};
+	const handleStagePointerUp = () => {
+		if (currentStroke && currentStroke.points.length > 0) {
+			setStrokes((prev) => [...prev, currentStroke]);
+			setCurrentStroke(null);
+		}
+		dragStateRef.current = null;
+	};
+	const activeBg = BG_PRESETS.find((b) => b.id === bgPresetId) || BG_PRESETS[0];
+	const combinedFilterCss = `${(FILTERS.find((f) => f.id === filterId) || FILTERS[0]).css} brightness(${brightness}%) contrast(${contrast}%) saturate(${saturation}%)`.trim();
+	const selectedText = textLayers.find((t) => t.id === selectedTextId) || null;
+	const selectedSticker = stickerLayers.find((s) => s.id === selectedStickerId) || null;
+	const renderCompositeImageBlob = async () => {
+		const W = 1080;
+		const H = 1920;
+		const canvas = document.createElement("canvas");
+		canvas.width = W;
+		canvas.height = H;
+		const ctx = canvas.getContext("2d");
+		if (!ctx) throw new Error("No se pudo generar el lienzo de la historia.");
+		if (customBgColor) {
+			ctx.fillStyle = customBgColor;
+			ctx.fillRect(0, 0, W, H);
+		} else {
+			const grad = ctx.createLinearGradient(0, 0, W * .4, H);
+			grad.addColorStop(0, activeBg.c1);
+			grad.addColorStop(.55, activeBg.c2);
+			grad.addColorStop(1, activeBg.c3);
+			ctx.fillStyle = grad;
+			ctx.fillRect(0, 0, W, H);
+		}
+		if (mediaKind === "image" && imageDataUrl) {
+			const img = await new Promise((resolve, reject) => {
+				const i = new Image();
+				i.onload = () => resolve(i);
+				i.onerror = reject;
+				i.src = imageDataUrl;
+			});
+			const ratioToCanvas = W / (stageRef.current?.getBoundingClientRect().width || 360);
+			ctx.save();
+			ctx.filter = combinedFilterCss;
+			ctx.translate(W / 2 + imgX * ratioToCanvas, H / 2 + imgY * ratioToCanvas);
+			ctx.rotate(imgRotate * Math.PI / 180);
+			ctx.scale(imgScale, imgScale);
+			const baseScale = Math.min(W / img.width, H / img.height);
+			const drawW = img.width * baseScale;
+			const drawH = img.height * baseScale;
+			ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
+			ctx.restore();
+		}
+		for (const stroke of strokes) {
+			if (stroke.points.length === 0) continue;
+			ctx.save();
+			ctx.strokeStyle = stroke.color;
+			ctx.lineWidth = stroke.size * 3;
+			ctx.lineCap = "round";
+			ctx.lineJoin = "round";
+			ctx.beginPath();
+			stroke.points.forEach((pt, idx) => {
+				const px = pt.x * W;
+				const py = pt.y * H;
+				if (idx === 0) ctx.moveTo(px, py);
+				else ctx.lineTo(px, py);
+			});
+			if (stroke.points.length === 1) ctx.lineTo(stroke.points[0].x * W + .5, stroke.points[0].y * H + .5);
+			ctx.stroke();
+			ctx.restore();
+		}
+		for (const st of stickerLayers) {
+			ctx.save();
+			ctx.translate(st.x / 100 * W, st.y / 100 * H);
+			ctx.scale(st.scale, st.scale);
+			ctx.font = "130px \"Apple Color Emoji\", \"Segoe UI Emoji\", sans-serif";
+			ctx.textAlign = "center";
+			ctx.textBaseline = "middle";
+			ctx.fillText(st.emoji, 0, 0);
+			ctx.restore();
+		}
+		for (const tl of textLayers) {
+			if (!tl.text.trim()) continue;
+			ctx.save();
+			ctx.translate(tl.x / 100 * W, tl.y / 100 * H);
+			ctx.rotate(tl.rotation * Math.PI / 180);
+			ctx.scale(tl.scale, tl.scale);
+			const fontSizePx = tl.size * 3;
+			const family = tl.font === "serif" ? "Georgia, serif" : tl.font === "mono" ? "monospace" : tl.font === "script" ? "italic Georgia, cursive" : "system-ui, -apple-system, sans-serif";
+			ctx.font = `${tl.font === "script" ? "italic " : ""}700 ${fontSizePx}px ${family}`;
+			ctx.textAlign = tl.align;
+			ctx.textBaseline = "middle";
+			const lines = tl.text.split("\n");
+			const lineHeight = fontSizePx * 1.25;
+			const startY = -((lines.length - 1) * lineHeight) / 2;
+			lines.forEach((line, i) => {
+				const ly = startY + i * lineHeight;
+				if (tl.bgHighlight) {
+					const metrics = ctx.measureText(line);
+					const padX = 28;
+					const boxW = metrics.width + 56;
+					const boxH = fontSizePx * 1.25;
+					const boxX = tl.align === "center" ? -boxW / 2 : tl.align === "left" ? -28 : -boxW + padX;
+					ctx.fillStyle = tl.color === "#191625" ? "rgba(255,255,255,0.92)" : "rgba(18,16,28,0.78)";
+					ctx.beginPath();
+					ctx.roundRect(boxX, ly - boxH / 2, boxW, boxH, 22);
+					ctx.fill();
+				} else {
+					ctx.shadowColor = "rgba(0,0,0,0.45)";
+					ctx.shadowBlur = 14;
+				}
+				ctx.fillStyle = tl.color;
+				ctx.fillText(line, 0, ly);
+			});
+			ctx.restore();
+		}
+		return new Promise((resolve, reject) => {
+			canvas.toBlob((blob) => {
+				if (blob) resolve(blob);
+				else reject(/* @__PURE__ */ new Error("No se pudo exportar la imagen."));
+			}, "image/jpeg", .92);
+		});
+	};
+	const handlePublish = async () => {
+		setError("");
+		if (mediaKind === "none" && textLayers.length === 0 && stickerLayers.length === 0 && strokes.length === 0 && !customBgColor && !selectedMusic && !location) {
+			setError("Agrega una foto, video, texto, sticker o dibujo antes de publicar.");
+			return;
+		}
+		setPublishing(true);
+		try {
+			let finalMediaUrl = videoUrl;
+			let finalMediaType = mediaKind === "video" ? "video" : "image";
+			if (finalMediaType !== "video") {
+				const blob = await renderCompositeImageBlob();
+				finalMediaUrl = (await uploadMediaFile(new File([blob], `clouw-story-${Date.now()}.jpg`, { type: "image/jpeg" }))).url;
+			}
+			const captionSummary = textLayers.map((t) => t.text.trim()).filter(Boolean).join(" · ").slice(0, 300);
+			await apiFetch("/api/stories", {
+				method: "POST",
+				body: JSON.stringify({
+					mediaUrl: finalMediaUrl,
+					mediaType: finalMediaType,
+					caption: finalMediaType === "video" ? captionSummary : "",
+					hours,
+					location: location.trim(),
+					hashtags: hashtags.trim(),
+					mentions,
+					musicTitle: selectedMusic?.title || null,
+					musicArtist: selectedMusic?.artist || null,
+					musicPreviewUrl: selectedMusic?.previewUrl || null,
+					musicCoverUrl: selectedMusic?.coverUrl || null,
+					bgStyle: customBgColor || bgPresetId
+				})
+			});
+			resetEditor();
+			onPublished();
+			onClose();
+		} catch (err) {
+			setError(err.message || "No se pudo publicar la historia.");
+		} finally {
+			setPublishing(false);
+		}
+	};
+	if (!open) return null;
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		className: "fixed inset-0 z-[60] bg-[#0B0A12] text-white flex flex-col",
+		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("audio", {
+				ref: audioRef,
+				onEnded: () => setPlayingPreviewUrl(null),
+				className: "hidden"
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "shrink-0 px-4 py-3 flex items-center justify-between border-b border-white/10",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+					type: "button",
+					onClick: () => {
+						resetEditor();
+						onClose();
+					},
+					className: "p-2 rounded-full bg-white/10 hover:bg-white/20",
+					"aria-label": "Cerrar editor",
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { size: 18 })
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "flex items-center gap-2",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+							type: "button",
+							onClick: () => {
+								setPreviewMode(!previewMode);
+								setSelectedTextId(null);
+								setSelectedStickerId(null);
+							},
+							className: `inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors ${previewMode ? "bg-[#8B7EC8] text-white" : "bg-white/10 text-white/90 hover:bg-white/20"}`,
+							children: [previewMode ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(EyeOff, { size: 14 }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Eye, { size: 14 }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: previewMode ? "Seguir editando" : "Previsualizar" })]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("select", {
+							value: hours,
+							onChange: (e) => setHours(Number(e.target.value)),
+							className: "rounded-full bg-white/10 px-2.5 py-1.5 text-xs outline-none",
+							"aria-label": "Duración",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+									value: 6,
+									className: "text-black",
+									children: "6h"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+									value: 12,
+									className: "text-black",
+									children: "12h"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+									value: 24,
+									className: "text-black",
+									children: "24h"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+									value: 48,
+									className: "text-black",
+									children: "48h"
+								})
+							]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							type: "button",
+							disabled: publishing || uploadingVideo,
+							onClick: handlePublish,
+							className: "px-4 py-1.5 rounded-full bg-[#8B7EC8] hover:bg-[#7A6CB8] disabled:opacity-50 text-white text-xs font-bold min-h-[36px]",
+							children: publishing ? "Publicando..." : "Publicar"
+						})
+					]
+				})]
+			}),
+			error && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+				className: "px-4 py-2 bg-[#C84361]/25 text-[#F6B3C3] text-xs text-center",
+				children: error
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+				className: "flex-1 min-h-0 flex items-center justify-center p-3 overflow-hidden",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					ref: stageRef,
+					onPointerDown: handleStagePointerDown,
+					onPointerMove: handleStagePointerMove,
+					onPointerUp: handleStagePointerUp,
+					onPointerCancel: handleStagePointerUp,
+					className: "relative aspect-[9/16] h-full max-h-[58vh] sm:max-h-[64vh] rounded-3xl overflow-hidden shadow-2xl border border-white/15 select-none touch-none",
+					style: { background: customBgColor || activeBg.css },
+					children: [
+						mediaKind === "video" && videoUrl ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("video", {
+							src: resolveMediaUrl(videoUrl),
+							autoPlay: true,
+							loop: true,
+							muted: true,
+							playsInline: true,
+							className: "w-full h-full object-cover"
+						}) : mediaKind === "image" && imageDataUrl ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
+							src: imageDataUrl,
+							alt: "Vista previa",
+							draggable: false,
+							className: "w-full h-full object-contain pointer-events-none",
+							style: {
+								transform: `translate(${imgX}px, ${imgY}px) scale(${imgScale}) rotate(${imgRotate}deg)`,
+								filter: combinedFilterCss
+							}
+						}) : null,
+						(strokes.length > 0 || currentStroke) && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("svg", {
+							viewBox: "0 0 100 100",
+							preserveAspectRatio: "none",
+							className: "absolute inset-0 w-full h-full pointer-events-none",
+							children: [...strokes, ...currentStroke ? [currentStroke] : []].map((st, idx) => {
+								const d = st.points.map((p, i) => `${i === 0 ? "M" : "L"} ${(p.x * 100).toFixed(2)} ${(p.y * 100).toFixed(2)}`).join(" ");
+								return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+									d,
+									fill: "none",
+									stroke: st.color,
+									strokeWidth: st.size * .35,
+									strokeLinecap: "round",
+									strokeLinejoin: "round"
+								}, idx);
+							})
+						}),
+						stickerLayers.map((st) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							onPointerDown: (e) => {
+								if (previewMode || activeTab === "draw") return;
+								e.stopPropagation();
+								setSelectedStickerId(st.id);
+								setSelectedTextId(null);
+								dragStateRef.current = {
+									type: "sticker",
+									id: st.id,
+									startX: e.clientX,
+									startY: e.clientY,
+									origX: st.x,
+									origY: st.y
+								};
+							},
+							style: {
+								left: `${st.x}%`,
+								top: `${st.y}%`,
+								transform: `translate(-50%, -50%) scale(${st.scale})`
+							},
+							className: `absolute cursor-move text-4xl leading-none ${!previewMode && selectedStickerId === st.id ? "ring-2 ring-white/80 rounded-2xl p-1" : ""}`,
+							children: st.emoji
+						}, st.id)),
+						textLayers.map((tl) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							onPointerDown: (e) => {
+								if (previewMode || activeTab === "draw") return;
+								e.stopPropagation();
+								setSelectedTextId(tl.id);
+								setSelectedStickerId(null);
+								setActiveTab("text");
+								dragStateRef.current = {
+									type: "text",
+									id: tl.id,
+									startX: e.clientX,
+									startY: e.clientY,
+									origX: tl.x,
+									origY: tl.y
+								};
+							},
+							style: {
+								left: `${tl.x}%`,
+								top: `${tl.y}%`,
+								transform: `translate(-50%, -50%) scale(${tl.scale}) rotate(${tl.rotation}deg)`,
+								color: tl.color,
+								fontSize: `${tl.size}px`,
+								textAlign: tl.align
+							},
+							className: `absolute max-w-[85%] cursor-move font-bold whitespace-pre-wrap break-words leading-tight px-2.5 py-1 rounded-xl ${tl.font === "serif" ? "font-serif" : tl.font === "mono" ? "font-mono" : tl.font === "script" ? "font-script italic" : ""} ${tl.bgHighlight ? tl.color === "#191625" ? "bg-white/90" : "bg-[#12101C]/80" : "drop-shadow-[0_2px_8px_rgba(0,0,0,0.6)]"} ${!previewMode && selectedTextId === tl.id ? "ring-2 ring-white/90" : ""}`,
+							children: tl.text
+						}, tl.id)),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-center gap-1.5 pointer-events-none",
+							children: [
+								selectedMusic && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+									className: "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/55 backdrop-blur-md text-[10px] font-medium",
+									children: [
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Music, {
+											size: 11,
+											className: "text-[#C6B9F4]"
+										}),
+										selectedMusic.title,
+										" · ",
+										selectedMusic.artist
+									]
+								}),
+								location.trim() && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+									className: "inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/55 backdrop-blur-md text-[10px] font-medium",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(MapPin, {
+										size: 10,
+										className: "text-[#F2B8C6]"
+									}), location.trim()]
+								}),
+								mentions.map((m) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+									className: "px-2 py-0.5 rounded-full bg-black/55 text-[10px] font-semibold text-[#A8C8F0]",
+									children: ["@", m]
+								}, m)),
+								hashtags.trim() && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "px-2 py-0.5 rounded-full bg-black/55 text-[10px] font-medium text-white/90",
+									children: hashtags.trim()
+								})
+							]
+						})
+					]
+				})
+			}),
+			!previewMode && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "shrink-0 bg-[#14131E] border-t border-white/10",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "px-4 py-3 max-h-52 overflow-y-auto border-b border-white/10",
+					children: [
+						activeTab === "media" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "space-y-2.5",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "grid grid-cols-3 gap-2",
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
+										className: "flex flex-col items-center justify-center gap-1 p-3 rounded-2xl bg-white/10 hover:bg-white/15 cursor-pointer text-xs font-medium text-center",
+										children: [
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ImagePlus, {
+												size: 18,
+												className: "text-[#C6B9F4]"
+											}),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: uploadingVideo ? "Subiendo..." : "Galería" }),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+												type: "file",
+												accept: "image/*,video/*",
+												onChange: handleSelectGalleryFile,
+												className: "hidden"
+											})
+										]
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
+										className: "flex flex-col items-center justify-center gap-1 p-3 rounded-2xl bg-white/10 hover:bg-white/15 cursor-pointer text-xs font-medium text-center",
+										children: [
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Camera, {
+												size: 18,
+												className: "text-[#A8C8F0]"
+											}),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Cámara" }),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+												type: "file",
+												accept: "image/*",
+												capture: "environment",
+												onChange: handleSelectGalleryFile,
+												className: "hidden"
+											})
+										]
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+										type: "button",
+										onClick: openLiveCamera,
+										className: "flex flex-col items-center justify-center gap-1 p-3 rounded-2xl bg-white/10 hover:bg-white/15 text-xs font-medium",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Camera, {
+											size: 18,
+											className: "text-[#F2B8C6]"
+										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Foto en vivo" })]
+									})
+								]
+							}), mediaKind !== "none" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+								type: "button",
+								onClick: () => {
+									setMediaKind("none");
+									setImageDataUrl("");
+									setVideoUrl("");
+								},
+								className: "w-full py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs text-white/75",
+								children: "Usar solo fondo de color / degradado"
+							})]
+						}),
+						activeTab === "bg" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "space-y-3",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+								className: "flex items-center gap-2 overflow-x-auto no-scrollbar pb-1",
+								children: BG_PRESETS.map((b) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+									type: "button",
+									onClick: () => {
+										setBgPresetId(b.id);
+										setCustomBgColor("");
+									},
+									className: `shrink-0 flex flex-col items-center gap-1`,
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										className: `w-10 h-10 rounded-2xl border-2 ${!customBgColor && bgPresetId === b.id ? "border-white scale-105" : "border-white/20"}`,
+										style: { background: b.css }
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										className: "text-[10px] text-white/75",
+										children: b.label
+									})]
+								}, b.id))
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "flex items-center justify-between text-xs",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "text-white/75",
+									children: "Color sólido personalizado"
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+									type: "color",
+									value: customBgColor || "#8B7EC8",
+									onChange: (e) => setCustomBgColor(e.target.value),
+									className: "w-9 h-8 rounded-lg bg-transparent border border-white/20 cursor-pointer"
+								})]
+							})]
+						}),
+						activeTab === "adjust" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							className: "space-y-3 text-xs",
+							children: mediaKind !== "image" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+								className: "text-white/65 text-center py-2",
+								children: "Selecciona una fotografía en \"Media\" para recortar, girar o aplicar filtros."
+							}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+									className: "flex gap-2 overflow-x-auto no-scrollbar pb-1",
+									children: FILTERS.map((f) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+										type: "button",
+										onClick: () => setFilterId(f.id),
+										className: `px-3 py-1.5 rounded-xl shrink-0 border ${filterId === f.id ? "border-[#C6B9F4] bg-[#8B7EC8]/30 font-semibold" : "border-white/15 bg-white/5"}`,
+										children: f.label
+									}, f.id))
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "grid grid-cols-2 gap-3",
+									children: [
+										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
+											className: "space-y-1",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+												className: "flex justify-between text-[11px] text-white/75",
+												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Zoom" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [imgScale.toFixed(1), "x"] })]
+											}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+												type: "range",
+												min: .5,
+												max: 2.5,
+												step: .05,
+												value: imgScale,
+												onChange: (e) => setImgScale(Number(e.target.value)),
+												className: "w-full accent-[#8B7EC8]"
+											})]
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
+											className: "space-y-1",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+												className: "flex justify-between text-[11px] text-white/75",
+												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Rotación" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [imgRotate, "°"] })]
+											}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+												type: "range",
+												min: -180,
+												max: 180,
+												step: 1,
+												value: imgRotate,
+												onChange: (e) => setImgRotate(Number(e.target.value)),
+												className: "w-full accent-[#8B7EC8]"
+											})]
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
+											className: "space-y-1",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+												className: "flex justify-between text-[11px] text-white/75",
+												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Brillo" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [brightness, "%"] })]
+											}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+												type: "range",
+												min: 50,
+												max: 160,
+												value: brightness,
+												onChange: (e) => setBrightness(Number(e.target.value)),
+												className: "w-full accent-[#8B7EC8]"
+											})]
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
+											className: "space-y-1",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+												className: "flex justify-between text-[11px] text-white/75",
+												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Contraste" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [contrast, "%"] })]
+											}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+												type: "range",
+												min: 60,
+												max: 160,
+												value: contrast,
+												onChange: (e) => setContrast(Number(e.target.value)),
+												className: "w-full accent-[#8B7EC8]"
+											})]
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
+											className: "space-y-1 col-span-2",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+												className: "flex justify-between text-[11px] text-white/75",
+												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Saturación" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [saturation, "%"] })]
+											}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+												type: "range",
+												min: 0,
+												max: 180,
+												value: saturation,
+												onChange: (e) => setSaturation(Number(e.target.value)),
+												className: "w-full accent-[#8B7EC8]"
+											})]
+										})
+									]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "flex gap-2",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+										type: "button",
+										onClick: () => setImgRotate((r) => (r + 90 + 180) % 360 - 180),
+										className: "flex-1 py-1.5 rounded-xl bg-white/10 inline-flex items-center justify-center gap-1",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(RotateCw, { size: 13 }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Girar 90°" })]
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+										type: "button",
+										onClick: () => {
+											setImgScale(1);
+											setImgX(0);
+											setImgY(0);
+											setImgRotate(0);
+											setFilterId("none");
+											setBrightness(100);
+											setContrast(100);
+											setSaturation(100);
+										},
+										className: "flex-1 py-1.5 rounded-xl bg-white/10",
+										children: "Restablecer"
+									})]
+								})
+							] })
+						}),
+						activeTab === "text" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "space-y-2.5 text-xs",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "flex items-center justify-between",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+									type: "button",
+									onClick: addTextLayer,
+									className: "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#8B7EC8] text-white font-semibold",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Plus, { size: 14 }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Agregar texto" })]
+								}), selectedText && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+									type: "button",
+									onClick: () => {
+										setTextLayers((prev) => prev.filter((t) => t.id !== selectedText.id));
+										setSelectedTextId(null);
+									},
+									className: "inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#C84361]/25 text-[#F6B3C3]",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Trash2, { size: 13 }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Quitar" })]
+								})]
+							}), selectedText && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "space-y-2",
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+										type: "text",
+										value: selectedText.text,
+										onChange: (e) => updateSelectedText({ text: e.target.value }),
+										placeholder: "Escribe tu texto...",
+										className: "w-full rounded-xl bg-white/10 px-3 py-2 text-xs outline-none"
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										className: "flex items-center gap-1.5 flex-wrap",
+										children: [
+											[
+												"sans",
+												"serif",
+												"script",
+												"mono"
+											].map((f) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+												type: "button",
+												onClick: () => updateSelectedText({ font: f }),
+												className: `px-2.5 py-1 rounded-lg border ${selectedText.font === f ? "border-[#C6B9F4] bg-[#8B7EC8]/35" : "border-white/15"}`,
+												children: f === "sans" ? "Moderna" : f === "serif" ? "Editorial" : f === "script" ? "Manuscrita" : "Mono"
+											}, f)),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+												type: "button",
+												onClick: () => updateSelectedText({ bgHighlight: !selectedText.bgHighlight }),
+												className: `px-2.5 py-1 rounded-lg border ${selectedText.bgHighlight ? "border-[#C6B9F4] bg-[#8B7EC8]/35" : "border-white/15"}`,
+												children: "Fondo"
+											}),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+												type: "button",
+												onClick: () => updateSelectedText({ align: "left" }),
+												className: "p-1.5 rounded-lg bg-white/10",
+												children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TextAlignStart, { size: 13 })
+											}),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+												type: "button",
+												onClick: () => updateSelectedText({ align: "center" }),
+												className: "p-1.5 rounded-lg bg-white/10",
+												children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TextAlignCenter, { size: 13 })
+											}),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+												type: "button",
+												onClick: () => updateSelectedText({ align: "right" }),
+												className: "p-1.5 rounded-lg bg-white/10",
+												children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TextAlignEnd, { size: 13 })
+											})
+										]
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										className: "flex items-center gap-2",
+										children: [COLORS.map((c) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+											type: "button",
+											onClick: () => updateSelectedText({ color: c }),
+											className: `w-6 h-6 rounded-full border-2 ${selectedText.color === c ? "border-white scale-110" : "border-white/25"}`,
+											style: { backgroundColor: c },
+											"aria-label": c
+										}, c)), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+											type: "range",
+											min: 14,
+											max: 48,
+											value: selectedText.size,
+											onChange: (e) => updateSelectedText({ size: Number(e.target.value) }),
+											className: "flex-1 accent-[#8B7EC8]"
+										})]
+									})
+								]
+							})]
+						}),
+						activeTab === "stickers" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "space-y-2.5",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+								className: "grid grid-cols-6 sm:grid-cols-9 gap-2",
+								children: STICKERS.map((emoji) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+									type: "button",
+									onClick: () => addStickerLayer(emoji),
+									className: "text-2xl p-1.5 rounded-xl bg-white/5 hover:bg-white/15",
+									children: emoji
+								}, emoji))
+							}), selectedSticker && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "flex items-center gap-3 text-xs pt-1",
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Tamaño sticker" }),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+										type: "range",
+										min: .5,
+										max: 2.4,
+										step: .1,
+										value: selectedSticker.scale,
+										onChange: (e) => setStickerLayers((prev) => prev.map((s) => s.id === selectedSticker.id ? {
+											...s,
+											scale: Number(e.target.value)
+										} : s)),
+										className: "flex-1 accent-[#8B7EC8]"
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+										type: "button",
+										onClick: () => {
+											setStickerLayers((prev) => prev.filter((s) => s.id !== selectedSticker.id));
+											setSelectedStickerId(null);
+										},
+										className: "px-2.5 py-1 rounded-lg bg-[#C84361]/30 text-[#F6B3C3]",
+										children: "Quitar"
+									})
+								]
+							})]
+						}),
+						activeTab === "draw" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "space-y-2.5 text-xs",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+									className: "text-white/75",
+									children: "Desliza el dedo o cursor sobre la historia para dibujar libremente."
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "flex items-center gap-2 flex-wrap",
+									children: [COLORS.map((c) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+										type: "button",
+										onClick: () => setBrushColor(c),
+										className: `w-7 h-7 rounded-full border-2 ${brushColor === c ? "border-white scale-110" : "border-white/25"}`,
+										style: { backgroundColor: c }
+									}, c)), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+										type: "range",
+										min: 2,
+										max: 18,
+										value: brushSize,
+										onChange: (e) => setBrushSize(Number(e.target.value)),
+										className: "flex-1 accent-[#8B7EC8]"
+									})]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "flex gap-2",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+										type: "button",
+										onClick: () => setStrokes((prev) => prev.slice(0, -1)),
+										disabled: strokes.length === 0,
+										className: "flex-1 py-1.5 rounded-xl bg-white/10 disabled:opacity-40 inline-flex items-center justify-center gap-1",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Undo2, { size: 13 }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Deshacer" })]
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+										type: "button",
+										onClick: () => setStrokes([]),
+										disabled: strokes.length === 0,
+										className: "flex-1 py-1.5 rounded-xl bg-white/10 disabled:opacity-40",
+										children: "Limpiar trazos"
+									})]
+								})
+							]
+						}),
+						activeTab === "details" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "space-y-2.5 text-xs",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "grid grid-cols-1 sm:grid-cols-2 gap-2",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
+										className: "flex items-center gap-2 rounded-xl bg-white/10 px-3 py-2",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(MapPin, {
+											size: 14,
+											className: "text-[#F2B8C6] shrink-0"
+										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+											type: "text",
+											value: location,
+											onChange: (e) => setLocation(e.target.value),
+											placeholder: "Ubicación (ej. CDMX)",
+											className: "flex-1 bg-transparent outline-none"
+										})]
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
+										className: "flex items-center gap-2 rounded-xl bg-white/10 px-3 py-2",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Hash, {
+											size: 14,
+											className: "text-[#A8C8F0] shrink-0"
+										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+											type: "text",
+											value: hashtags,
+											onChange: (e) => setHashtags(e.target.value),
+											placeholder: "#clouw #nubes",
+											className: "flex-1 bg-transparent outline-none"
+										})]
+									})]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "space-y-1.5",
+									children: [
+										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+											className: "flex items-center gap-2 rounded-xl bg-white/10 px-3 py-2",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(AtSign, {
+												size: 14,
+												className: "text-[#C6B9F4] shrink-0"
+											}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+												type: "text",
+												value: mentionQuery,
+												onChange: (e) => setMentionQuery(e.target.value),
+												placeholder: "Mencionar usuario (@...)",
+												className: "flex-1 bg-transparent outline-none"
+											})]
+										}),
+										mentionResults.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+											className: "flex gap-1.5 flex-wrap",
+											children: mentionResults.map((u) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+												type: "button",
+												onClick: () => {
+													if (!mentions.includes(u.username)) setMentions((prev) => [...prev, u.username]);
+													setMentionQuery("");
+													setMentionResults([]);
+												},
+												className: "px-2.5 py-1 rounded-full bg-white/15 hover:bg-[#8B7EC8] text-[11px]",
+												children: ["@", u.username]
+											}, u.id))
+										}),
+										mentions.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+											className: "flex gap-1.5 flex-wrap",
+											children: mentions.map((m) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+												type: "button",
+												onClick: () => setMentions((prev) => prev.filter((x) => x !== m)),
+												className: "inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#8B7EC8]/35 text-[11px]",
+												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: ["@", m] }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { size: 11 })]
+											}, m))
+										})
+									]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "space-y-1.5",
+									children: [
+										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+											className: "flex gap-2",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+												className: "flex-1 flex items-center gap-2 rounded-xl bg-white/10 px-3 py-2",
+												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Music, {
+													size: 14,
+													className: "text-[#C6B9F4] shrink-0"
+												}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+													type: "text",
+													value: musicQuery,
+													onChange: (e) => setMusicQuery(e.target.value),
+													placeholder: "Buscar canción para tu historia...",
+													className: "flex-1 bg-transparent outline-none"
+												})]
+											}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+												type: "button",
+												onClick: async () => {
+													if (!musicQuery.trim()) return;
+													const res = await apiFetch(`/api/music/search?q=${encodeURIComponent(musicQuery.trim())}`);
+													setMusicTracks(res.tracks || []);
+												},
+												className: "px-3 rounded-xl bg-[#8B7EC8] text-white font-semibold",
+												children: "Buscar"
+											})]
+										}),
+										selectedMusic && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+											className: "flex items-center justify-between px-3 py-1.5 rounded-xl bg-[#8B7EC8]/25",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
+												"🎵 ",
+												selectedMusic.title,
+												" · ",
+												selectedMusic.artist
+											] }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+												type: "button",
+												onClick: () => setSelectedMusic(null),
+												children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { size: 13 })
+											})]
+										}),
+										musicTracks.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+											className: "max-h-28 overflow-y-auto space-y-1",
+											children: musicTracks.map((t) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+												className: "flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white/5",
+												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+													type: "button",
+													onClick: () => setSelectedMusic(t),
+													className: "flex items-center gap-2 text-left flex-1 min-w-0",
+													children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
+														src: t.coverUrl,
+														alt: "",
+														className: "w-7 h-7 rounded-md object-cover"
+													}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+														className: "truncate",
+														children: [
+															t.title,
+															" · ",
+															t.artist
+														]
+													})]
+												}), t.previewUrl && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+													type: "button",
+													onClick: () => {
+														if (playingPreviewUrl === t.previewUrl) {
+															audioRef.current?.pause();
+															setPlayingPreviewUrl(null);
+														} else if (audioRef.current) {
+															audioRef.current.src = t.previewUrl;
+															audioRef.current.play().catch(() => {});
+															setPlayingPreviewUrl(t.previewUrl);
+														}
+													},
+													className: "p-1 text-[#C6B9F4]",
+													children: playingPreviewUrl === t.previewUrl ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Square, { size: 13 }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Play, { size: 13 })
+												})]
+											}, t.trackId))
+										})
+									]
+								})
+							]
+						})
+					]
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+					className: "flex items-center justify-around px-2 py-2 overflow-x-auto no-scrollbar",
+					children: [
+						{
+							id: "media",
+							label: "Media",
+							icon: ImagePlus
+						},
+						{
+							id: "bg",
+							label: "Fondo",
+							icon: Palette
+						},
+						{
+							id: "adjust",
+							label: "Ajustes",
+							icon: SlidersVertical
+						},
+						{
+							id: "text",
+							label: "Texto",
+							icon: Type
+						},
+						{
+							id: "stickers",
+							label: "Stickers",
+							icon: Smile
+						},
+						{
+							id: "draw",
+							label: "Dibujo",
+							icon: Brush
+						},
+						{
+							id: "details",
+							label: "Detalles",
+							icon: Music
+						}
+					].map((t) => {
+						const Icon = t.icon;
+						const active = activeTab === t.id;
+						return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+							type: "button",
+							onClick: () => setActiveTab(t.id),
+							className: `flex flex-col items-center gap-1 px-2.5 py-1.5 rounded-xl text-[10px] font-medium shrink-0 transition-colors ${active ? "text-[#C6B9F4] bg-white/10" : "text-white/65 hover:text-white"}`,
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Icon, { size: 17 }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: t.label })]
+						}, t.id);
+					})
+				})]
+			}),
+			showCamera && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "fixed inset-0 z-[70] bg-black flex flex-col items-center justify-between p-4",
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						className: "w-full flex justify-end",
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							type: "button",
+							onClick: stopCamera,
+							className: "p-2.5 rounded-full bg-white/15 text-white",
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { size: 20 })
+						})
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("video", {
+						ref: videoCamRef,
+						autoPlay: true,
+						playsInline: true,
+						className: "w-full max-w-md max-h-[72vh] rounded-3xl object-cover bg-black"
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+						type: "button",
+						onClick: captureCameraSnapshot,
+						className: "w-16 h-16 rounded-full bg-white border-4 border-[#8B7EC8] flex items-center justify-center text-[#191625] shadow-xl",
+						"aria-label": "Tomar foto",
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Check, { size: 24 })
+					})
+				]
+			})
+		]
+	});
+};
 // src/components/StoriesSection.tsx
+var QUICK_REACTIONS = [
+	"❤️",
+	"🔥",
+	"😂",
+	"😮",
+	"👏"
+];
+var STORY_DURATION_MS = 6e3;
+function computeRemainingTime(expiresAt) {
+	const diffMs = new Date(expiresAt).getTime() - Date.now();
+	if (diffMs <= 0) return "Por expirar";
+	const totalMins = Math.floor(diffMs / 6e4);
+	const hours = Math.floor(totalMins / 60);
+	const mins = totalMins % 60;
+	if (hours > 0) return `Quedan ${hours}h ${mins}m`;
+	return `Quedan ${Math.max(1, mins)}m`;
+}
 var StoriesSection = ({ me, storyGroups, onRefresh, onOpenProfile }) => {
 	const [viewerGroupIdx, setViewerGroupIdx] = (0, import_react.useState)(null);
 	const [viewerStoryIdx, setViewerStoryIdx] = (0, import_react.useState)(0);
+	const [progress, setProgress] = (0, import_react.useState)(0);
+	const [isHoldingPause, setIsHoldingPause] = (0, import_react.useState)(false);
+	const [isInputFocused, setIsInputFocused] = (0, import_react.useState)(false);
 	const [replyText, setReplyText] = (0, import_react.useState)("");
 	const [replyFeedback, setReplyFeedback] = (0, import_react.useState)("");
 	const [viewersList, setViewersList] = (0, import_react.useState)(null);
-	const [showCreate, setShowCreate] = (0, import_react.useState)(false);
-	const [mediaUrl, setMediaUrl] = (0, import_react.useState)("");
-	const [mediaType, setMediaType] = (0, import_react.useState)("image");
-	const [caption, setCaption] = (0, import_react.useState)("");
-	const [hours, setHours] = (0, import_react.useState)(24);
-	const [uploading, setUploading] = (0, import_react.useState)(false);
-	const [submitting, setSubmitting] = (0, import_react.useState)(false);
-	const [error, setError] = (0, import_react.useState)("");
+	const [likesList, setLikesList] = (0, import_react.useState)(null);
+	const [localLikesState, setLocalLikesState] = (0, import_react.useState)({});
+	const [showShareDrawer, setShowShareDrawer] = (0, import_react.useState)(false);
+	const [shareQuery, setShareQuery] = (0, import_react.useState)("");
+	const [shareUsers, setShareUsers] = (0, import_react.useState)([]);
+	const [confirmDelete, setConfirmDelete] = (0, import_react.useState)(false);
+	const [musicPlaying, setMusicPlaying] = (0, import_react.useState)(false);
+	const storyAudioRef = (0, import_react.useRef)(null);
+	const storyVideoRef = (0, import_react.useRef)(null);
+	const touchStartRef = (0, import_react.useRef)(null);
+	const [showEditor, setShowEditor] = (0, import_react.useState)(false);
 	const myGroupIndex = storyGroups.findIndex((g) => g.author.id === me.id);
 	const activeGroup = viewerGroupIdx !== null ? storyGroups[viewerGroupIdx] : null;
 	const activeStory = activeGroup ? activeGroup.stories[viewerStoryIdx] || null : null;
-	(0, import_react.useEffect)(() => {
-		if (!activeStory) return;
-		apiFetch(`/api/stories/${activeStory.id}/view`, { method: "POST" }).catch(() => {});
-	}, [activeStory?.id]);
+	const isPaused = isHoldingPause || isInputFocused || Boolean(viewersList) || Boolean(likesList) || showShareDrawer || confirmDelete;
+	const currentLikeState = activeStory ? localLikesState[activeStory.id] ?? {
+		isLiked: Boolean(activeStory.isLiked),
+		likesCount: activeStory.likesCount || 0
+	} : {
+		isLiked: false,
+		likesCount: 0
+	};
+	const closeViewer = () => {
+		setViewerGroupIdx(null);
+		setViewersList(null);
+		setLikesList(null);
+		setShowShareDrawer(false);
+		setConfirmDelete(false);
+		storyAudioRef.current?.pause();
+		setMusicPlaying(false);
+	};
 	const handleNext = () => {
 		if (!activeGroup || viewerGroupIdx === null) return;
+		setViewersList(null);
+		setLikesList(null);
+		setShowShareDrawer(false);
+		setProgress(0);
 		if (viewerStoryIdx + 1 < activeGroup.stories.length) setViewerStoryIdx(viewerStoryIdx + 1);
 		else if (viewerGroupIdx + 1 < storyGroups.length) {
 			setViewerGroupIdx(viewerGroupIdx + 1);
 			setViewerStoryIdx(0);
-		} else setViewerGroupIdx(null);
-		setViewersList(null);
+		} else closeViewer();
 	};
 	const handlePrev = () => {
 		if (!activeGroup || viewerGroupIdx === null) return;
+		setViewersList(null);
+		setLikesList(null);
+		setShowShareDrawer(false);
+		setProgress(0);
 		if (viewerStoryIdx > 0) setViewerStoryIdx(viewerStoryIdx - 1);
 		else if (viewerGroupIdx > 0) {
 			const prevGroup = storyGroups[viewerGroupIdx - 1];
 			setViewerGroupIdx(viewerGroupIdx - 1);
 			setViewerStoryIdx(Math.max(0, prevGroup.stories.length - 1));
 		}
-		setViewersList(null);
+	};
+	(0, import_react.useEffect)(() => {
+		if (!activeStory) return;
+		setProgress(0);
+		apiFetch(`/api/stories/${activeStory.id}/view`, { method: "POST" }).catch(() => {});
+		if (storyAudioRef.current) {
+			storyAudioRef.current.pause();
+			setMusicPlaying(false);
+			if (activeStory.musicPreviewUrl) {
+				storyAudioRef.current.src = activeStory.musicPreviewUrl;
+				storyAudioRef.current.play().then(() => setMusicPlaying(true)).catch(() => setMusicPlaying(false));
+			}
+		}
+	}, [activeStory?.id]);
+	(0, import_react.useEffect)(() => {
+		if (!activeStory || activeStory.mediaType === "video" || isPaused) return;
+		const intervalMs = 50;
+		const step = intervalMs / STORY_DURATION_MS * 100;
+		const timer = setInterval(() => {
+			setProgress((prev) => {
+				if (prev + step >= 100) {
+					clearInterval(timer);
+					setTimeout(handleNext, 0);
+					return 100;
+				}
+				return prev + step;
+			});
+		}, intervalMs);
+		return () => clearInterval(timer);
+	}, [
+		activeStory?.id,
+		activeStory?.mediaType,
+		isPaused,
+		viewerGroupIdx,
+		viewerStoryIdx
+	]);
+	(0, import_react.useEffect)(() => {
+		const vid = storyVideoRef.current;
+		if (!vid || !activeStory || activeStory.mediaType !== "video") return;
+		if (isPaused) vid.pause();
+		else vid.play().catch(() => {});
+	}, [isPaused, activeStory?.id]);
+	(0, import_react.useEffect)(() => {
+		if (!showShareDrawer) return;
+		const t = setTimeout(() => {
+			apiFetch(`/api/users/search?q=${encodeURIComponent(shareQuery)}`).then((res) => setShareUsers(res.users.filter((u) => u.id !== me.id).slice(0, 20))).catch(() => {});
+		}, 180);
+		return () => clearTimeout(t);
+	}, [showShareDrawer, shareQuery]);
+	const handleToggleLike = async () => {
+		if (!activeStory) return;
+		const prev = currentLikeState;
+		const optimistic = {
+			isLiked: !prev.isLiked,
+			likesCount: Math.max(0, prev.likesCount + (prev.isLiked ? -1 : 1))
+		};
+		setLocalLikesState((s) => ({
+			...s,
+			[activeStory.id]: optimistic
+		}));
+		try {
+			const res = await apiFetch(`/api/stories/${activeStory.id}/like`, { method: "POST" });
+			setLocalLikesState((s) => ({
+				...s,
+				[activeStory.id]: {
+					isLiked: res.liked,
+					likesCount: res.likesCount
+				}
+			}));
+		} catch {
+			setLocalLikesState((s) => ({
+				...s,
+				[activeStory.id]: prev
+			}));
+		}
+	};
+	const handleShowLikes = async () => {
+		if (!activeStory) return;
+		try {
+			const res = await apiFetch(`/api/stories/${activeStory.id}/likes`);
+			setLikesList(res.likes);
+		} catch {}
 	};
 	const handleReply = async (e) => {
 		e.preventDefault();
@@ -18975,9 +22114,36 @@ var StoriesSection = ({ me, storyGroups, onRefresh, onOpenProfile }) => {
 			});
 			setReplyText("");
 			setReplyFeedback("Respuesta enviada al chat");
-			setTimeout(() => setReplyFeedback(""), 2e3);
+			setTimeout(() => setReplyFeedback(""), 2200);
 		} catch (err) {
 			setReplyFeedback(err.message || "No se pudo enviar");
+		}
+	};
+	const handleQuickReact = async (emoji) => {
+		if (!activeStory) return;
+		try {
+			await apiFetch(`/api/stories/${activeStory.id}/react`, {
+				method: "POST",
+				body: JSON.stringify({ emoji })
+			});
+			setReplyFeedback(`Reacción ${emoji} enviada`);
+			setTimeout(() => setReplyFeedback(""), 2e3);
+		} catch (err) {
+			setReplyFeedback(err.message || "No se pudo reaccionar");
+		}
+	};
+	const handleShareToUser = async (targetUserId) => {
+		if (!activeStory) return;
+		try {
+			await apiFetch(`/api/stories/${activeStory.id}/share`, {
+				method: "POST",
+				body: JSON.stringify({ targetUserId })
+			});
+			setShowShareDrawer(false);
+			setReplyFeedback("Historia compartida en el chat");
+			setTimeout(() => setReplyFeedback(""), 2200);
+		} catch (err) {
+			setReplyFeedback(err.message || "No se pudo compartir");
 		}
 	};
 	const handleShowViewers = async () => {
@@ -18991,50 +22157,19 @@ var StoriesSection = ({ me, storyGroups, onRefresh, onOpenProfile }) => {
 		if (!activeStory) return;
 		try {
 			await apiFetch(`/api/stories/${activeStory.id}`, { method: "DELETE" });
-			setViewerGroupIdx(null);
+			closeViewer();
 			onRefresh();
-		} catch {}
-	};
-	const handleFileChange = async (e) => {
-		const file = e.target.files?.[0];
-		if (!file) return;
-		setUploading(true);
-		setError("");
-		try {
-			const res = await uploadMediaFile(file);
-			setMediaUrl(res.url);
-			setMediaType(res.mediaType === "video" ? "video" : "image");
-		} catch (err) {
-			setError(err.message || "Error al subir archivo.");
-		} finally {
-			setUploading(false);
+		} catch {
+			setConfirmDelete(false);
 		}
 	};
-	const handleCreateStory = async (e) => {
-		e.preventDefault();
-		if (!mediaUrl) return;
-		setSubmitting(true);
-		try {
-			await apiFetch("/api/stories", {
-				method: "POST",
-				body: JSON.stringify({
-					mediaUrl,
-					mediaType,
-					caption,
-					hours
-				})
-			});
-			setMediaUrl("");
-			setCaption("");
-			setShowCreate(false);
-			onRefresh();
-		} catch (err) {
-			setError(err.message || "No se pudo publicar la historia.");
-		} finally {
-			setSubmitting(false);
-		}
-	};
+	const isOwnerOrAdmin = activeGroup && (activeGroup.author.id === me.id || me.role === "owner" || me.role === "admin");
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+		/* @__PURE__ */ (0, import_jsx_runtime.jsx)("audio", {
+			ref: storyAudioRef,
+			loop: true,
+			className: "hidden"
+		}),
 		/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 			className: "flex items-center gap-4 overflow-x-auto no-scrollbar py-3 px-1",
 			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
@@ -19047,7 +22182,7 @@ var StoriesSection = ({ me, storyGroups, onRefresh, onOpenProfile }) => {
 							if (myGroupIndex >= 0) {
 								setViewerGroupIdx(myGroupIndex);
 								setViewerStoryIdx(0);
-							} else setShowCreate(true);
+							} else setShowEditor(true);
 						},
 						className: "focus:outline-none",
 						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(UserAvatar, {
@@ -19057,7 +22192,7 @@ var StoriesSection = ({ me, storyGroups, onRefresh, onOpenProfile }) => {
 						})
 					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 						type: "button",
-						onClick: () => setShowCreate(true),
+						onClick: () => setShowEditor(true),
 						"aria-label": "Subir historia",
 						className: "absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full bg-[#8B7EC8] text-white border-2 border-white dark:border-[#0B0B10] flex items-center justify-center hover:bg-[#7A6CB8]",
 						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Plus, {
@@ -19077,6 +22212,7 @@ var StoriesSection = ({ me, storyGroups, onRefresh, onOpenProfile }) => {
 						setViewerGroupIdx(realIndex);
 						setViewerStoryIdx(0);
 						setViewersList(null);
+						setLikesList(null);
 					},
 					className: "flex flex-col items-center gap-1.5 shrink-0 focus:outline-none",
 					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(UserAvatar, {
@@ -19093,130 +22229,293 @@ var StoriesSection = ({ me, storyGroups, onRefresh, onOpenProfile }) => {
 		activeGroup && activeStory && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 			className: "fixed inset-0 z-50 bg-black flex flex-col items-center justify-center",
 			children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "relative w-full max-w-md h-full sm:h-[90vh] sm:rounded-3xl overflow-hidden bg-[#111018] flex flex-col",
+				className: "relative w-full max-w-md h-full sm:h-[92vh] sm:rounded-3xl overflow-hidden bg-[#111018] flex flex-col select-none",
 				children: [
 					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-						className: "absolute top-3 left-3 right-3 z-20 flex gap-1.5",
+						className: `absolute top-3 left-3 right-3 z-20 flex gap-1.5 transition-opacity ${isHoldingPause ? "opacity-40" : "opacity-100"}`,
 						children: activeGroup.stories.map((s, idx) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 							className: "h-1 flex-1 rounded-full bg-white/30 overflow-hidden",
-							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: `h-full bg-white transition-all ${idx < viewerStoryIdx ? "w-full" : idx === viewerStoryIdx ? "w-full" : "w-0"}` })
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+								className: "h-full bg-white transition-[width] duration-75 ease-linear",
+								style: { width: idx < viewerStoryIdx ? "100%" : idx === viewerStoryIdx ? `${Math.min(100, progress)}%` : "0%" }
+							})
 						}, s.id))
 					}),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "absolute top-6 left-3 right-3 z-20 flex items-center justify-between text-white",
+						className: `absolute top-6 left-3 right-3 z-20 flex items-center justify-between text-white transition-opacity ${isHoldingPause ? "opacity-40" : "opacity-100"}`,
 						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 							type: "button",
 							onClick: () => {
-								setViewerGroupIdx(null);
-								onOpenProfile(activeGroup.author.username);
+								const uname = activeGroup.author.username;
+								closeViewer();
+								onOpenProfile(uname);
 							},
-							className: "flex items-center gap-2.5 text-left",
+							className: "flex items-center gap-2.5 text-left min-w-0",
 							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(UserAvatar, {
 								user: activeGroup.author,
 								size: "sm"
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "flex items-center gap-1",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-									className: "text-xs font-semibold",
-									children: activeGroup.author.alias
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(VerificationBadge, {
-									badge: activeGroup.author.verificationBadge,
-									isVerified: activeGroup.author.isVerified,
-									isBot: activeGroup.author.isBot,
-									isOfficial: activeGroup.author.isOfficial,
-									size: 12
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "min-w-0",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "flex items-center gap-1",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										className: "text-xs font-semibold truncate",
+										children: activeGroup.author.alias
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(VerificationBadge, {
+										badge: activeGroup.author.verificationBadge,
+										isVerified: activeGroup.author.isVerified,
+										isBot: activeGroup.author.isBot,
+										isOfficial: activeGroup.author.isOfficial,
+										size: 12
+									})]
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+									className: "text-[10px] text-white/75",
+									children: [
+										formatRelativeTime(activeStory.createdAt),
+										" · ",
+										computeRemainingTime(activeStory.expiresAt)
+									]
 								})]
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-								className: "text-[10px] text-white/75",
-								children: formatRelativeTime(activeStory.createdAt)
-							})] })]
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "flex items-center gap-1",
-							children: [activeGroup.author.id === me.id && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-								type: "button",
-								onClick: handleDeleteStory,
-								className: "p-2 rounded-full bg-black/40 hover:bg-black/65 text-white",
-								"aria-label": "Eliminar historia",
-								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Trash2, { size: 16 })
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-								type: "button",
-								onClick: () => setViewerGroupIdx(null),
-								className: "p-2 rounded-full bg-black/40 hover:bg-black/65 text-white",
-								"aria-label": "Cerrar historia",
-								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { size: 18 })
 							})]
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "flex items-center gap-1 shrink-0",
+							children: [
+								activeStory.musicPreviewUrl && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+									type: "button",
+									onClick: () => {
+										if (!storyAudioRef.current) return;
+										if (musicPlaying) {
+											storyAudioRef.current.pause();
+											setMusicPlaying(false);
+										} else {
+											storyAudioRef.current.play().catch(() => {});
+											setMusicPlaying(true);
+										}
+									},
+									className: "p-2 rounded-full bg-black/40 hover:bg-black/65 text-white",
+									"aria-label": musicPlaying ? "Pausar música" : "Reproducir música",
+									children: musicPlaying ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Pause, { size: 15 }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Play, { size: 15 })
+								}),
+								isOwnerOrAdmin && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+									type: "button",
+									onClick: () => setConfirmDelete(true),
+									className: "p-2 rounded-full bg-black/40 hover:bg-black/65 text-white",
+									"aria-label": "Eliminar historia",
+									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Trash2, { size: 16 })
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+									type: "button",
+									onClick: closeViewer,
+									className: "p-2 rounded-full bg-black/40 hover:bg-black/65 text-white",
+									"aria-label": "Cerrar historia",
+									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { size: 18 })
+								})
+							]
 						})]
 					}),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "relative flex-1 flex items-center justify-center bg-black",
+						className: "relative flex-1 flex items-center justify-center bg-black touch-pan-y",
+						onPointerDown: () => setIsHoldingPause(true),
+						onPointerUp: () => setIsHoldingPause(false),
+						onPointerCancel: () => setIsHoldingPause(false),
+						onPointerLeave: () => setIsHoldingPause(false),
+						onTouchStart: (e) => {
+							const t = e.touches[0];
+							touchStartRef.current = {
+								x: t.clientX,
+								y: t.clientY,
+								time: Date.now()
+							};
+						},
+						onTouchEnd: (e) => {
+							setIsHoldingPause(false);
+							const start = touchStartRef.current;
+							if (!start) return;
+							const t = e.changedTouches[0];
+							const dx = t.clientX - start.x;
+							const dy = t.clientY - start.y;
+							if (dy > 90 && Math.abs(dy) > Math.abs(dx)) closeViewer();
+							else if (dx > 45 && Math.abs(dx) > Math.abs(dy)) handlePrev();
+							else if (dx < -45 && Math.abs(dx) > Math.abs(dy)) handleNext();
+							touchStartRef.current = null;
+						},
 						children: [
 							activeStory.mediaType === "video" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("video", {
+								ref: storyVideoRef,
 								src: resolveMediaUrl(activeStory.mediaUrl),
 								autoPlay: true,
-								controls: true,
 								playsInline: true,
+								onTimeUpdate: (e) => {
+									const v = e.currentTarget;
+									if (v.duration > 0) setProgress(v.currentTime / v.duration * 100);
+								},
+								onEnded: handleNext,
 								className: "w-full h-full object-contain"
 							}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
 								src: resolveMediaUrl(activeStory.mediaUrl),
 								alt: activeStory.caption || "Historia",
 								referrerPolicy: "no-referrer",
-								className: "w-full h-full object-cover"
+								className: "w-full h-full object-cover pointer-events-none"
 							}),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 								type: "button",
-								onClick: handlePrev,
-								className: "absolute left-2 top-1/2 -translate-y-1/2 p-2 rounded-full bg-black/35 text-white hover:bg-black/55",
-								"aria-label": "Anterior",
-								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChevronLeft, { size: 22 })
+								onClick: (e) => {
+									e.stopPropagation();
+									handlePrev();
+								},
+								className: "absolute inset-y-16 left-0 w-[26%] flex items-center justify-start pl-2 text-white/70 hover:text-white",
+								"aria-label": "Historia anterior",
+								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "hidden sm:flex p-1.5 rounded-full bg-black/30",
+									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChevronLeft, { size: 20 })
+								})
 							}),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 								type: "button",
-								onClick: handleNext,
-								className: "absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-full bg-black/35 text-white hover:bg-black/55",
-								"aria-label": "Siguiente",
-								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChevronRight, { size: 22 })
+								onClick: (e) => {
+									e.stopPropagation();
+									handleNext();
+								},
+								className: "absolute inset-y-16 right-0 w-[26%] flex items-center justify-end pr-2 text-white/70 hover:text-white",
+								"aria-label": "Siguiente historia",
+								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "hidden sm:flex p-1.5 rounded-full bg-black/30",
+									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChevronRight, { size: 20 })
+								})
+							}),
+							(activeStory.musicTitle || activeStory.location || activeStory.mentions && activeStory.mentions.length > 0 || activeStory.hashtags) && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "absolute bottom-3 left-3 right-3 z-20 flex flex-wrap items-center justify-center gap-1.5",
+								children: [
+									activeStory.musicTitle && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+										className: "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md text-[11px] text-white font-medium",
+										children: [
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Music, {
+												size: 12,
+												className: "text-[#C6B9F4]"
+											}),
+											activeStory.musicTitle,
+											" · ",
+											activeStory.musicArtist
+										]
+									}),
+									activeStory.location && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+										className: "inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md text-[11px] text-white",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(MapPin, {
+											size: 11,
+											className: "text-[#F2B8C6]"
+										}), activeStory.location]
+									}),
+									activeStory.mentions?.map((uname) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+										type: "button",
+										onClick: (e) => {
+											e.stopPropagation();
+											closeViewer();
+											onOpenProfile(uname);
+										},
+										className: "px-2.5 py-1 rounded-full bg-black/60 text-[11px] font-semibold text-[#A8C8F0] hover:bg-black/80",
+										children: ["@", uname]
+									}, uname)),
+									activeStory.hashtags && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										className: "px-2.5 py-1 rounded-full bg-black/60 text-[11px] text-white/90",
+										children: activeStory.hashtags
+									})
+								]
 							})
 						]
 					}),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "p-4 bg-gradient-to-t from-black/90 via-black/60 to-transparent text-white space-y-3",
+						className: "p-3.5 bg-gradient-to-t from-black/95 via-black/75 to-black/30 text-white space-y-2.5 z-20",
 						children: [
 							activeStory.caption && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 								className: "text-sm text-center",
 								children: activeStory.caption
 							}),
-							activeGroup.author.id === me.id ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "flex items-center justify-between",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+							activeGroup.author.id !== me.id && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+								className: "flex items-center justify-center gap-2",
+								children: QUICK_REACTIONS.map((emoji) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 									type: "button",
-									onClick: handleShowViewers,
-									className: "inline-flex items-center gap-2 text-xs font-medium bg-white/15 hover:bg-white/25 px-3.5 py-2 rounded-xl",
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Eye, { size: 15 }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-										className: "tabular-nums",
-										children: [activeStory.viewsCount || 0, " vistas"]
-									})]
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-									className: "text-[11px] text-white/70",
-									children: ["Expira ", new Date(activeStory.expiresAt).toLocaleTimeString("es-ES", {
-										hour: "2-digit",
-										minute: "2-digit"
-									})]
-								})]
-							}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
-								onSubmit: handleReply,
+									onClick: () => handleQuickReact(emoji),
+									className: "w-9 h-9 rounded-full bg-white/10 hover:bg-white/25 hover:scale-110 transition-transform text-lg flex items-center justify-center",
+									"aria-label": `Reaccionar ${emoji}`,
+									children: emoji
+								}, emoji))
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 								className: "flex items-center gap-2",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-									type: "text",
-									value: replyText,
-									onChange: (e) => setReplyText(e.target.value),
-									placeholder: `Responder a ${activeGroup.author.alias}...`,
-									className: "flex-1 rounded-full bg-white/15 border border-white/25 px-4 py-2 text-xs text-white placeholder:text-white/65 outline-none min-h-[40px]"
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-									type: "submit",
-									className: "p-2.5 rounded-full bg-[#8B7EC8] text-white min-h-[40px] min-w-[40px] flex items-center justify-center",
-									"aria-label": "Enviar respuesta",
-									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Send, { size: 15 })
-								})]
+								children: activeGroup.author.id === me.id ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "flex-1 flex items-center justify-between gap-2",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										className: "flex items-center gap-2",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+											type: "button",
+											onClick: handleShowViewers,
+											className: "inline-flex items-center gap-1.5 text-xs font-medium bg-white/15 hover:bg-white/25 px-3 py-2 rounded-full",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Eye, { size: 14 }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+												className: "tabular-nums",
+												children: [activeStory.viewsCount || 0, " vistas"]
+											})]
+										}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+											type: "button",
+											onClick: handleShowLikes,
+											className: "inline-flex items-center gap-1.5 text-xs font-medium bg-white/15 hover:bg-white/25 px-3 py-2 rounded-full",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Heart, {
+												size: 14,
+												className: "text-[#F2B8C6] fill-[#F2B8C6]"
+											}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+												className: "tabular-nums",
+												children: currentLikeState.likesCount
+											})]
+										})]
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+										type: "button",
+										onClick: () => setShowShareDrawer(true),
+										className: "p-2.5 rounded-full bg-white/15 hover:bg-white/25",
+										"aria-label": "Compartir historia",
+										children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Share2, { size: 15 })
+									})]
+								}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
+									onSubmit: handleReply,
+									className: "flex-1 flex items-center gap-2",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+										type: "text",
+										value: replyText,
+										onFocus: () => setIsInputFocused(true),
+										onBlur: () => setIsInputFocused(false),
+										onChange: (e) => setReplyText(e.target.value),
+										placeholder: `Responder a ${activeGroup.author.alias}...`,
+										className: "flex-1 rounded-full bg-white/15 border border-white/25 px-4 py-2 text-xs text-white placeholder:text-white/65 outline-none min-h-[40px]"
+									}), replyText.trim() && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+										type: "submit",
+										className: "p-2.5 rounded-full bg-[#8B7EC8] text-white min-h-[40px] min-w-[40px] flex items-center justify-center",
+										"aria-label": "Enviar respuesta",
+										children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Send, { size: 15 })
+									})]
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "flex items-center gap-1",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+										type: "button",
+										onClick: handleToggleLike,
+										className: "p-2.5 rounded-full bg-white/10 hover:bg-white/20 flex items-center gap-1",
+										"aria-label": "Me gusta en historia",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Heart, {
+											size: 18,
+											className: currentLikeState.isLiked ? "text-[#F2B8C6] fill-[#F2B8C6]" : "text-white"
+										}), currentLikeState.likesCount > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											onClick: (e) => {
+												e.stopPropagation();
+												handleShowLikes();
+											},
+											className: "text-[11px] tabular-nums underline-offset-2 hover:underline",
+											children: currentLikeState.likesCount
+										})]
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+										type: "button",
+										onClick: () => setShowShareDrawer(true),
+										className: "p-2.5 rounded-full bg-white/10 hover:bg-white/20",
+										"aria-label": "Compartir historia",
+										children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Share2, { size: 16 })
+									})]
+								})] })
 							}),
 							replyFeedback && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 								className: "text-xs text-center text-[#A8C8F0]",
@@ -19225,7 +22524,7 @@ var StoriesSection = ({ me, storyGroups, onRefresh, onOpenProfile }) => {
 						]
 					}),
 					viewersList && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "absolute inset-x-0 bottom-0 max-h-[55%] rounded-t-3xl bg-white dark:bg-[#14131C] text-[#191625] dark:text-[#F4F2FA] p-5 overflow-y-auto z-30",
+						className: "absolute inset-x-0 bottom-0 max-h-[58%] rounded-t-3xl bg-white dark:bg-[#14131C] text-[#191625] dark:text-[#F4F2FA] p-5 overflow-y-auto z-30 shadow-2xl",
 						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 							className: "flex items-center justify-between mb-3",
 							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h4", {
@@ -19238,7 +22537,7 @@ var StoriesSection = ({ me, storyGroups, onRefresh, onOpenProfile }) => {
 							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 								type: "button",
 								onClick: () => setViewersList(null),
-								className: "text-xs text-[#8B7EC8]",
+								className: "text-xs font-semibold text-[#8B7EC8]",
 								children: "Cerrar"
 							})]
 						}), viewersList.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
@@ -19246,8 +22545,15 @@ var StoriesSection = ({ me, storyGroups, onRefresh, onOpenProfile }) => {
 							children: "Nadie ha visto esta historia aún."
 						}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 							className: "space-y-3",
-							children: viewersList.map((v, i) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "flex items-center justify-between",
+							children: viewersList.map((v, i) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+								type: "button",
+								onClick: () => {
+									if (v.user) {
+										closeViewer();
+										onOpenProfile(v.user.username);
+									}
+								},
+								className: "w-full flex items-center justify-between text-left",
 								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 									className: "flex items-center gap-2.5",
 									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(UserAvatar, {
@@ -19266,119 +22572,130 @@ var StoriesSection = ({ me, storyGroups, onRefresh, onOpenProfile }) => {
 								})]
 							}, i))
 						})]
+					}),
+					likesList && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "absolute inset-x-0 bottom-0 max-h-[58%] rounded-t-3xl bg-white dark:bg-[#14131C] text-[#191625] dark:text-[#F4F2FA] p-5 overflow-y-auto z-30 shadow-2xl",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "flex items-center justify-between mb-3",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h4", {
+								className: "text-sm font-semibold",
+								children: [
+									"Me gusta (",
+									likesList.length,
+									")"
+								]
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+								type: "button",
+								onClick: () => setLikesList(null),
+								className: "text-xs font-semibold text-[#8B7EC8]",
+								children: "Cerrar"
+							})]
+						}), likesList.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+							className: "text-xs text-[#68617F] dark:text-[#A29BB8]",
+							children: "Aún no hay me gusta en esta historia."
+						}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							className: "space-y-3",
+							children: likesList.map((l, i) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+								type: "button",
+								onClick: () => {
+									if (l.user) {
+										closeViewer();
+										onOpenProfile(l.user.username);
+									}
+								},
+								className: "w-full flex items-center justify-between text-left",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "flex items-center gap-2.5",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(UserAvatar, {
+										user: l.user,
+										size: "sm"
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+										className: "text-xs font-semibold",
+										children: l.user?.alias
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+										className: "text-[11px] text-[#68617F] dark:text-[#A29BB8]",
+										children: ["@", l.user?.username]
+									})] })]
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Heart, {
+									size: 14,
+									className: "text-[#F2B8C6] fill-[#F2B8C6]"
+								})]
+							}, i))
+						})]
+					}),
+					showShareDrawer && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "absolute inset-x-0 bottom-0 max-h-[60%] rounded-t-3xl bg-white dark:bg-[#14131C] text-[#191625] dark:text-[#F4F2FA] p-5 flex flex-col gap-3 z-30 shadow-2xl",
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "flex items-center justify-between",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h4", {
+									className: "text-sm font-semibold",
+									children: "Compartir historia por chat"
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+									type: "button",
+									onClick: () => setShowShareDrawer(false),
+									className: "text-xs font-semibold text-[#8B7EC8]",
+									children: "Cerrar"
+								})]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+								type: "text",
+								value: shareQuery,
+								onChange: (e) => setShareQuery(e.target.value),
+								placeholder: "Buscar persona...",
+								className: "w-full rounded-xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2 text-xs outline-none"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+								className: "overflow-y-auto space-y-2",
+								children: shareUsers.map((u) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "flex items-center justify-between py-1",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										className: "flex items-center gap-2.5 min-w-0",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(UserAvatar, {
+											user: u,
+											size: "sm"
+										}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+											className: "min-w-0",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+												className: "text-xs font-semibold truncate",
+												children: u.alias
+											}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+												className: "text-[11px] text-[#68617F] truncate",
+												children: ["@", u.username]
+											})]
+										})]
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+										type: "button",
+										onClick: () => handleShareToUser(u.id),
+										className: "px-3 py-1.5 rounded-xl bg-[#8B7EC8] text-white text-xs font-semibold shrink-0",
+										children: "Enviar"
+									})]
+								}, u.id))
+							})
+						]
 					})
 				]
 			})
 		}),
-		showCreate && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-			className: "fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4",
-			children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
-				onSubmit: handleCreateStory,
-				className: "w-full max-w-md rounded-3xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] p-5 space-y-4",
-				children: [
-					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "flex items-center justify-between",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
-							className: "text-base font-semibold",
-							children: "Nueva historia"
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-							type: "button",
-							onClick: () => setShowCreate(false),
-							className: "p-1.5 text-[#68617F]",
-							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { size: 18 })
-						})]
-					}),
-					error && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-						className: "text-xs text-[#D95B7B]",
-						children: error
-					}),
-					!mediaUrl ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
-						className: "flex flex-col items-center justify-center h-52 rounded-2xl border-2 border-dashed border-[#DCD5F2] dark:border-[#322E45] bg-[#F7F5FC] dark:bg-[#191724] cursor-pointer p-4 text-center",
-						children: [
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ImagePlus, {
-								size: 28,
-								className: "text-[#8B7EC8] mb-2"
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-								className: "text-xs font-medium",
-								children: uploading ? "Subiendo..." : "Subir foto o video"
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-								type: "file",
-								accept: "image/*,video/*",
-								onChange: handleFileChange,
-								className: "hidden"
-							})
-						]
-					}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "relative rounded-2xl overflow-hidden max-h-64 bg-black flex items-center justify-center",
-						children: [mediaType === "video" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("video", {
-							src: resolveMediaUrl(mediaUrl),
-							controls: true,
-							className: "w-full max-h-64 object-contain"
-						}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
-							src: resolveMediaUrl(mediaUrl),
-							alt: "Historia",
-							className: "w-full max-h-64 object-cover"
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-							type: "button",
-							onClick: () => setMediaUrl(""),
-							className: "absolute top-2 right-2 p-1.5 rounded-full bg-black/60 text-white",
-							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { size: 14 })
-						})]
-					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-						type: "text",
-						value: caption,
-						onChange: (e) => setCaption(e.target.value),
-						placeholder: "Texto breve en tu historia (opcional)",
-						maxLength: 300,
-						className: "w-full rounded-xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] px-3.5 py-2.5 text-sm"
-					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "flex items-center justify-between text-xs",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-							className: "text-[#68617F] dark:text-[#A29BB8]",
-							children: "Expiración automática"
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("select", {
-							value: hours,
-							onChange: (e) => setHours(Number(e.target.value)),
-							className: "rounded-xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-1.5",
-							children: [
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
-									value: 6,
-									children: "6 horas"
-								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
-									value: 12,
-									children: "12 horas"
-								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
-									value: 24,
-									children: "24 horas"
-								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
-									value: 48,
-									children: "48 horas"
-								})
-							]
-						})]
-					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-						type: "submit",
-						disabled: !mediaUrl || submitting,
-						className: "w-full rounded-2xl bg-[#8B7EC8] hover:bg-[#7A6CB8] disabled:opacity-50 text-white font-semibold py-3 text-sm min-h-[44px]",
-						children: submitting ? "Subiendo historia..." : "Compartir historia"
-					})
-				]
-			})
+		/* @__PURE__ */ (0, import_jsx_runtime.jsx)(StoryEditorModal, {
+			open: showEditor,
+			onClose: () => setShowEditor(false),
+			onPublished: onRefresh
+		}),
+		/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ConfirmModal, {
+			open: confirmDelete,
+			title: "Eliminar historia",
+			message: "¿Seguro que quieres eliminar esta historia? Dejará de estar visible para todos.",
+			confirmLabel: "Eliminar historia",
+			onCancel: () => setConfirmDelete(false),
+			onConfirm: handleDeleteStory
 		})
 	] });
 };
 // node_modules/@capacitor/app/dist/esm/index.js
-var App$1 = registerPlugin("App", { web: () => __vitePreload(() => import("./web-DCGWj99U.js").then((m) => new m.AppWeb()), []) });
+var App$1 = registerPlugin("App", { web: () => __vitePreload(() => import("./web-NTTaKvK1.js").then((m) => new m.AppWeb()), []) });
 // node_modules/@capacitor/splash-screen/dist/esm/index.js
-var SplashScreen = registerPlugin("SplashScreen", { web: () => __vitePreload(() => import("./web-DRw-8t32.js").then((m) => new m.SplashScreenWeb()), []) });
+var SplashScreen = registerPlugin("SplashScreen", { web: () => __vitePreload(() => import("./web-5xr2ZCq_.js").then((m) => new m.SplashScreenWeb()), []) });
 // node_modules/@capacitor/status-bar/dist/esm/definitions.js
 var Style;
 (function(Style) {
@@ -38461,6 +41778,7 @@ var auth = getAuth(initializeApp({
 	appId: "1:1033279170498:web:900eafd2136b8f53f7585b",
 	apiKey: "AIzaSyBV-iBsZ3r9eFs1MWeLbWHjfN997zpy56g",
 	authDomain: "generated-light-b6gf7.firebaseapp.com",
+	firestoreDatabaseId: "ai-studio-c75998ac-eb54-45f5-8ec4-158a5368abde",
 	storageBucket: "generated-light-b6gf7.firebasestorage.app",
 	messagingSenderId: "1033279170498",
 	measurementId: "",
@@ -39603,11 +42921,33 @@ function App() {
 			try {
 				const res = await apiFetch("/api/auth/me");
 				if (!mounted) return;
-				setMe(res.user);
+				if (res.user) {
+					if (res.refreshedToken) await persistSessionToken(res.refreshedToken, true);
+					try {
+						localStorage.setItem("clouw_cached_user", JSON.stringify(res.user));
+					} catch {}
+					setMe(res.user);
+					setViewedUsername(res.user.username);
+				} else {
+					try {
+						localStorage.removeItem("clouw_cached_user");
+					} catch {}
+					await persistSessionToken(null);
+					setMe(null);
+				}
 				setOwnerClaimAvailable(res.ownerClaimAvailable);
 				setAllowPublicInviteRequests(Boolean(res.allowPublicInviteRequests));
-				if (res.user) setViewedUsername(res.user.username);
-			} catch {} finally {
+			} catch (err) {
+				if (!mounted) return;
+				if (getMemoryToken() && (!err?.status || err.status >= 500)) try {
+					const cached = localStorage.getItem("clouw_cached_user");
+					if (cached) {
+						const parsedUser = JSON.parse(cached);
+						setMe(parsedUser);
+						setViewedUsername(parsedUser.username);
+					}
+				} catch {}
+			} finally {
 				if (mounted) {
 					setBooting(false);
 					if (Capacitor.isNativePlatform()) SplashScreen.hide().catch(() => {});
@@ -39723,6 +43063,9 @@ function App() {
 			await apiFetch("/api/auth/logout", { method: "POST" });
 		} catch {}
 		await persistSessionToken(null);
+		try {
+			localStorage.removeItem("clouw_cached_user");
+		} catch {}
 		wsRef.current?.close();
 		setMe(null);
 		setSettingsModal({
@@ -39950,9 +43293,17 @@ function App() {
 										currentUserId: me.id,
 										currentUserRole: me.role,
 										onOpenProfile: handleOpenProfile,
-										onUpdated: (updated) => setFeedPosts((prev) => prev.map((x) => x.id === updated.id ? updated : x)),
-										onDeleted: (id) => setFeedPosts((prev) => prev.filter((x) => x.id !== id))
-									}, post.id))
+										onUpdated: (updated) => setFeedPosts((prev) => prev.map((x) => x.id === updated.id ? {
+											...updated,
+											repostedBy: x.repostedBy,
+											repostedAt: x.repostedAt,
+											feedEntryId: x.feedEntryId
+										} : x)),
+										onDeleted: (id) => setFeedPosts((prev) => prev.filter((x) => x.id !== id)),
+										onRepostToggled: () => {
+											loadHomeData();
+										}
+									}, post.feedEntryId || `post-${post.id}`))
 								})
 							]
 						}),

@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { and, asc, desc, eq, gt, inArray, ne, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 import { db } from '../../db/index.ts';
 import {
   botsConfig,
@@ -27,7 +27,7 @@ import {
   toPublicUser,
   validateSafeMediaUrl,
 } from '../security.ts';
-import { sendToUser } from '../ws.ts';
+import { isUserOnline, sendToUser } from '../ws.ts';
 
 export const messagingRouter = Router();
 
@@ -52,7 +52,8 @@ messagingRouter.get('/conversations', requireAuth, async (req: AuthenticatedRequ
     if (otherIds.length === 0) return res.json({ conversations: [] });
 
     const convIds = convs.map((c) => c.id);
-    const [otherUsers, allMsgs, unreadRows, themeRows] = await Promise.all([
+    const now = new Date();
+    const [otherUsers, allMsgs, unreadRows, themeRows, deliveredUpdated] = await Promise.all([
       db.select().from(users).where(inArray(users.id, otherIds)),
       db
         .select()
@@ -69,7 +70,8 @@ messagingRouter.get('/conversations', requireAuth, async (req: AuthenticatedRequ
           and(
             inArray(messages.conversationId, convIds),
             ne(messages.senderId, me.id),
-            eq(messages.isRead, false)
+            eq(messages.isRead, false),
+            eq(messages.isDeleted, false)
           )
         )
         .groupBy(messages.conversationId),
@@ -77,7 +79,26 @@ messagingRouter.get('/conversations', requireAuth, async (req: AuthenticatedRequ
         .select()
         .from(conversationThemes)
         .where(and(inArray(conversationThemes.conversationId, convIds), eq(conversationThemes.userId, me.id))),
+      db
+        .update(messages)
+        .set({ deliveredAt: now })
+        .where(and(inArray(messages.conversationId, convIds), ne(messages.senderId, me.id), isNull(messages.deliveredAt)))
+        .returning({ conversationId: messages.conversationId, senderId: messages.senderId }),
     ]);
+
+    if (deliveredUpdated.length > 0) {
+      const notified = new Set<string>();
+      for (const row of deliveredUpdated) {
+        const key = `${row.senderId}:${row.conversationId}`;
+        if (!notified.has(key)) {
+          notified.add(key);
+          sendToUser(row.senderId, 'message:delivered', {
+            conversationId: row.conversationId,
+            deliveredAt: now.toISOString(),
+          });
+        }
+      }
+    }
 
     const userMap = new Map(otherUsers.map((u) => [u.id, toPublicUser(u)]));
     const lastMsgMap = new Map<number, typeof messages.$inferSelect>();
@@ -184,7 +205,7 @@ messagingRouter.get('/conversations/:id/messages', requireAuth, async (req: Auth
     const now = new Date();
     const updatedUnread = await db
       .update(messages)
-      .set({ isRead: true, readAt: now })
+      .set({ isRead: true, readAt: now, deliveredAt: sql`COALESCE(${messages.deliveredAt}, ${now})` })
       .where(and(eq(messages.conversationId, convId), ne(messages.senderId, me.id), eq(messages.isRead, false)))
       .returning({ id: messages.id });
 
@@ -248,6 +269,7 @@ messagingRouter.post('/conversations/:id/messages', requireAuth, async (req: Aut
       return res.status(400).json({ error: 'El mensaje no puede estar vacío.' });
     }
 
+    const recipientOnline = isUserOnline(otherId);
     const [created] = await db
       .insert(messages)
       .values({
@@ -257,6 +279,7 @@ messagingRouter.post('/conversations/:id/messages', requireAuth, async (req: Aut
         mediaUrl: mediaUrl ? String(mediaUrl).trim() : null,
         mediaType: cleanMediaType,
         replyToMessageId: replyToMessageId ? Number(replyToMessageId) : null,
+        deliveredAt: recipientOnline ? new Date() : null,
       })
       .returning();
 
@@ -304,6 +327,80 @@ messagingRouter.post('/conversations/:id/messages', requireAuth, async (req: Aut
   } catch (err) {
     console.error('Send message error:', err);
     res.status(500).json({ error: 'No se pudo enviar el mensaje.' });
+  }
+});
+
+messagingRouter.patch('/messages/:id', requireAuth, async (req: AuthenticatedRequest, res) => {
+  try {
+    const me = req.authUser!;
+    const msgId = Number(req.params.id);
+    const [existing] = await db.select().from(messages).where(eq(messages.id, msgId)).limit(1);
+    if (!existing) return res.status(404).json({ error: 'Mensaje no encontrado.' });
+    if (existing.senderId !== me.id) {
+      return res.status(403).json({ error: 'Solo puedes editar tus propios mensajes.' });
+    }
+    if (existing.isDeleted) {
+      return res.status(400).json({ error: 'No puedes editar un mensaje eliminado.' });
+    }
+
+    const cleanContent = String(req.body?.content || '').trim().slice(0, 2000);
+    if (!cleanContent && !existing.mediaUrl) {
+      return res.status(400).json({ error: 'El mensaje no puede quedar vacío.' });
+    }
+
+    const [updated] = await db
+      .update(messages)
+      .set({ content: cleanContent, editedAt: new Date() })
+      .where(eq(messages.id, msgId))
+      .returning();
+
+    const [conv] = await db.select().from(conversations).where(eq(conversations.id, existing.conversationId)).limit(1);
+    if (conv) {
+      const otherId = conv.userAId === me.id ? conv.userBId : conv.userAId;
+      sendToUser(otherId, 'message:updated', { conversationId: conv.id, message: updated });
+      sendToUser(me.id, 'message:updated', { conversationId: conv.id, message: updated });
+    }
+
+    res.json({ message: updated });
+  } catch (err) {
+    console.error('Edit message error:', err);
+    res.status(500).json({ error: 'No se pudo editar el mensaje.' });
+  }
+});
+
+messagingRouter.delete('/messages/:id', requireAuth, async (req: AuthenticatedRequest, res) => {
+  try {
+    const me = req.authUser!;
+    const msgId = Number(req.params.id);
+    const [existing] = await db.select().from(messages).where(eq(messages.id, msgId)).limit(1);
+    if (!existing) return res.status(404).json({ error: 'Mensaje no encontrado.' });
+    if (existing.senderId !== me.id) {
+      return res.status(403).json({ error: 'Solo puedes eliminar tus propios mensajes.' });
+    }
+
+    const [updated] = await db
+      .update(messages)
+      .set({
+        isDeleted: true,
+        content: '',
+        mediaUrl: null,
+        mediaType: 'text',
+        editedAt: new Date(),
+      })
+      .where(eq(messages.id, msgId))
+      .returning();
+
+    const [conv] = await db.select().from(conversations).where(eq(conversations.id, existing.conversationId)).limit(1);
+    if (conv) {
+      const otherId = conv.userAId === me.id ? conv.userBId : conv.userAId;
+      sendToUser(otherId, 'message:deleted', { conversationId: conv.id, message: updated });
+      sendToUser(me.id, 'message:deleted', { conversationId: conv.id, message: updated });
+    }
+
+    res.json({ message: updated });
+  } catch (err) {
+    console.error('Delete message error:', err);
+    res.status(500).json({ error: 'No se pudo eliminar el mensaje.' });
   }
 });
 

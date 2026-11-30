@@ -12,12 +12,14 @@ import {
   mailboxMessages,
   posts,
   reports,
+  stories,
   users,
 } from '../../db/schema.ts';
 import { isEmailProviderConfigured, sendInviteCodeEmail } from '../email.ts';
 import {
   type AuthenticatedRequest,
   createNotification,
+  enrichPosts,
   requireAdmin,
   requireAuth,
 } from '../helpers.ts';
@@ -470,6 +472,7 @@ adminRouter.post('/bots', async (req: AuthenticatedRequest, res) => {
       username,
       alias,
       avatarUrl,
+      coverUrl,
       bio,
       category,
       purpose,
@@ -489,6 +492,9 @@ adminRouter.post('/bots', async (req: AuthenticatedRequest, res) => {
     if (avatarUrl && !validateSafeMediaUrl(String(avatarUrl))) {
       return res.status(400).json({ error: 'URL de avatar inválida.' });
     }
+    if (coverUrl && !validateSafeMediaUrl(String(coverUrl))) {
+      return res.status(400).json({ error: 'URL de portada inválida.' });
+    }
 
     const [dup] = await db.select({ id: users.id }).from(users).where(eq(users.username, cleanUsername)).limit(1);
     if (dup) return res.status(409).json({ error: 'Ese nombre de usuario ya existe.' });
@@ -504,6 +510,7 @@ adminRouter.post('/bots', async (req: AuthenticatedRequest, res) => {
           passwordHash: hashPassword(crypto.randomBytes(24).toString('hex')),
           dob: '2024-01-01',
           avatarUrl: avatarUrl ? String(avatarUrl).trim() : '',
+          coverUrl: coverUrl ? String(coverUrl).trim() : '',
           bio: String(bio || '').trim().slice(0, 300),
           role: 'bot',
           accountStatus: 'active',
@@ -547,8 +554,10 @@ adminRouter.patch('/bots/:id', async (req: AuthenticatedRequest, res) => {
     if (!botUser) return res.status(404).json({ error: 'Bot no encontrado.' });
 
     const {
+      username,
       alias,
       avatarUrl,
+      coverUrl,
       bio,
       category,
       purpose,
@@ -560,10 +569,37 @@ adminRouter.patch('/bots/:id', async (req: AuthenticatedRequest, res) => {
     } = req.body || {};
 
     const userUpdates: Partial<typeof users.$inferInsert> = {};
-    if (alias !== undefined) userUpdates.alias = String(alias).trim().slice(0, 40);
+    if (username !== undefined) {
+      const cleanUsername = String(username).trim().toLowerCase();
+      if (!/^[a-z0-9_]{3,24}$/.test(cleanUsername)) {
+        return res.status(400).json({ error: 'El alias/usuario debe tener 3–24 caracteres (a-z, 0-9, _).' });
+      }
+      if (cleanUsername !== botUser.username) {
+        const [dup] = await db.select({ id: users.id }).from(users).where(eq(users.username, cleanUsername)).limit(1);
+        if (dup) return res.status(409).json({ error: 'Ese nombre de usuario ya está en uso.' });
+        userUpdates.username = cleanUsername;
+      }
+    }
+    if (alias !== undefined) {
+      const cleanAlias = String(alias).trim().slice(0, 40);
+      if (cleanAlias.length < 2) return res.status(400).json({ error: 'El nombre del bot debe tener al menos 2 caracteres.' });
+      userUpdates.alias = cleanAlias;
+    }
     if (bio !== undefined) userUpdates.bio = String(bio).trim().slice(0, 300);
-    if (avatarUrl !== undefined && validateSafeMediaUrl(String(avatarUrl))) {
-      userUpdates.avatarUrl = String(avatarUrl).trim();
+    if (avatarUrl !== undefined) {
+      if (avatarUrl && !validateSafeMediaUrl(String(avatarUrl))) {
+        return res.status(400).json({ error: 'URL de avatar inválida.' });
+      }
+      userUpdates.avatarUrl = String(avatarUrl || '').trim();
+    }
+    if (coverUrl !== undefined) {
+      if (coverUrl && !validateSafeMediaUrl(String(coverUrl))) {
+        return res.status(400).json({ error: 'URL de portada inválida.' });
+      }
+      userUpdates.coverUrl = String(coverUrl || '').trim();
+    }
+    if (category !== undefined) {
+      userUpdates.verificationCategory = String(category).trim().slice(0, 60);
     }
     if (typeof isVerified === 'boolean') {
       userUpdates.isVerified = isVerified;
@@ -589,8 +625,11 @@ adminRouter.patch('/bots/:id', async (req: AuthenticatedRequest, res) => {
       await db.update(botsConfig).set(cfgUpdates).where(eq(botsConfig.userId, botUserId));
     }
 
+    const [updatedUser] = await db.select().from(users).where(eq(users.id, botUserId)).limit(1);
+    const [updatedCfg] = await db.select().from(botsConfig).where(eq(botsConfig.userId, botUserId)).limit(1);
+
     await logAdminAction(me.id, 'bot_updated', 'user', String(botUserId));
-    res.json({ ok: true });
+    res.json({ ok: true, user: toPublicUser(updatedUser), config: updatedCfg || null });
   } catch (err) {
     console.error('Update bot error:', err);
     res.status(500).json({ error: 'No se pudo actualizar el bot.' });
@@ -607,6 +646,149 @@ adminRouter.delete('/bots/:id', async (req: AuthenticatedRequest, res) => {
   } catch (err) {
     console.error('Delete bot error:', err);
     res.status(500).json({ error: 'Error al eliminar el bot.' });
+  }
+});
+
+adminRouter.get('/bots/:id/content', async (req: AuthenticatedRequest, res) => {
+  try {
+    const me = req.authUser!;
+    const botUserId = Number(req.params.id);
+    const [botUser] = await db.select().from(users).where(and(eq(users.id, botUserId), eq(users.isBot, true))).limit(1);
+    if (!botUser) return res.status(404).json({ error: 'Bot no encontrado.' });
+
+    const [botPostsRaw, botStories] = await Promise.all([
+      db.select().from(posts).where(eq(posts.authorId, botUserId)).orderBy(desc(posts.createdAt)).limit(100),
+      db.select().from(stories).where(eq(stories.authorId, botUserId)).orderBy(desc(stories.createdAt)).limit(40),
+    ]);
+
+    const botPosts = await enrichPosts(botPostsRaw, me.id);
+    res.json({ bot: toPublicUser(botUser), posts: botPosts, stories: botStories });
+  } catch (err) {
+    console.error('Bot content error:', err);
+    res.status(500).json({ error: 'Error al cargar el contenido del bot.' });
+  }
+});
+
+adminRouter.post('/bots/:id/posts', async (req: AuthenticatedRequest, res) => {
+  try {
+    const me = req.authUser!;
+    const botUserId = Number(req.params.id);
+    const [botUser] = await db.select().from(users).where(and(eq(users.id, botUserId), eq(users.isBot, true))).limit(1);
+    if (!botUser) return res.status(404).json({ error: 'Bot no encontrado.' });
+
+    const { mediaUrl, mediaType, caption, status } = req.body || {};
+    if (!mediaUrl || !validateSafeMediaUrl(String(mediaUrl))) {
+      return res.status(400).json({ error: 'Imagen o video inválido.' });
+    }
+    const cleanStatus = status === 'draft' ? 'draft' : 'published';
+    const [created] = await db
+      .insert(posts)
+      .values({
+        authorId: botUserId,
+        mediaUrl: String(mediaUrl).trim(),
+        mediaType: mediaType === 'video' ? 'video' : 'image',
+        caption: String(caption || '').trim().slice(0, 2200),
+        status: cleanStatus,
+        isBotGenerated: true,
+      })
+      .returning();
+
+    await logAdminAction(me.id, 'bot_post_created', 'post', String(created.id), `@${botUser.username} (${cleanStatus})`);
+    const [enriched] = await enrichPosts([created], me.id);
+    res.status(201).json({ post: enriched });
+  } catch (err) {
+    console.error('Admin bot create post error:', err);
+    res.status(500).json({ error: 'No se pudo crear la publicación del bot.' });
+  }
+});
+
+adminRouter.patch('/posts/:postId', async (req: AuthenticatedRequest, res) => {
+  try {
+    const me = req.authUser!;
+    const postId = Number(req.params.postId);
+    const [existing] = await db.select().from(posts).where(eq(posts.id, postId)).limit(1);
+    if (!existing) return res.status(404).json({ error: 'Publicación no encontrada.' });
+
+    const { caption, mediaUrl, mediaType, status } = req.body || {};
+    const updates: Partial<typeof posts.$inferInsert> = { updatedAt: new Date() };
+    if (caption !== undefined) updates.caption = String(caption).trim().slice(0, 2200);
+    if (mediaUrl !== undefined) {
+      if (!mediaUrl || !validateSafeMediaUrl(String(mediaUrl))) {
+        return res.status(400).json({ error: 'Imagen o video inválido.' });
+      }
+      updates.mediaUrl = String(mediaUrl).trim();
+      updates.mediaType = mediaType === 'video' ? 'video' : 'image';
+    }
+    if (status && ['published', 'draft', 'archived'].includes(String(status))) {
+      updates.status = String(status);
+    }
+
+    const [updated] = await db.update(posts).set(updates).where(eq(posts.id, postId)).returning();
+    await logAdminAction(me.id, 'admin_post_edited', 'post', String(postId));
+    const [enriched] = await enrichPosts([updated], me.id);
+    res.json({ post: enriched });
+  } catch (err) {
+    console.error('Admin edit post error:', err);
+    res.status(500).json({ error: 'No se pudo editar la publicación.' });
+  }
+});
+
+adminRouter.delete('/posts/:postId', async (req: AuthenticatedRequest, res) => {
+  try {
+    const me = req.authUser!;
+    const postId = Number(req.params.postId);
+    await db.delete(posts).where(eq(posts.id, postId));
+    await logAdminAction(me.id, 'admin_post_deleted', 'post', String(postId));
+    res.json({ ok: true });
+  } catch (err) {
+    console.error('Admin delete post error:', err);
+    res.status(500).json({ error: 'No se pudo eliminar la publicación.' });
+  }
+});
+
+adminRouter.post('/bots/:id/stories', async (req: AuthenticatedRequest, res) => {
+  try {
+    const me = req.authUser!;
+    const botUserId = Number(req.params.id);
+    const [botUser] = await db.select().from(users).where(and(eq(users.id, botUserId), eq(users.isBot, true))).limit(1);
+    if (!botUser) return res.status(404).json({ error: 'Bot no encontrado.' });
+
+    const { mediaUrl, mediaType, caption, hours, location, hashtags } = req.body || {};
+    if (!mediaUrl || !validateSafeMediaUrl(String(mediaUrl))) {
+      return res.status(400).json({ error: 'Selecciona una foto o video válido para la historia.' });
+    }
+    const ttlHours = [6, 12, 24, 48].includes(Number(hours)) ? Number(hours) : 24;
+    const [created] = await db
+      .insert(stories)
+      .values({
+        authorId: botUserId,
+        mediaUrl: String(mediaUrl).trim(),
+        mediaType: mediaType === 'video' ? 'video' : 'image',
+        caption: String(caption || '').trim().slice(0, 300),
+        location: String(location || '').trim().slice(0, 80),
+        hashtags: String(hashtags || '').trim().slice(0, 140),
+        expiresAt: new Date(Date.now() + ttlHours * 3600 * 1000),
+      })
+      .returning();
+
+    await logAdminAction(me.id, 'bot_story_created', 'story', String(created.id), `@${botUser.username}`);
+    res.status(201).json({ story: created });
+  } catch (err) {
+    console.error('Admin bot story error:', err);
+    res.status(500).json({ error: 'No se pudo crear la historia del bot.' });
+  }
+});
+
+adminRouter.delete('/stories/:storyId', async (req: AuthenticatedRequest, res) => {
+  try {
+    const me = req.authUser!;
+    const storyId = Number(req.params.storyId);
+    await db.delete(stories).where(eq(stories.id, storyId));
+    await logAdminAction(me.id, 'admin_story_deleted', 'story', String(storyId));
+    res.json({ ok: true });
+  } catch (err) {
+    console.error('Admin delete story error:', err);
+    res.status(500).json({ error: 'No se pudo eliminar la historia.' });
   }
 });
 

@@ -1,6 +1,8 @@
+import crypto from 'crypto';
 import { eq } from 'drizzle-orm';
 import { db } from '../db/index.ts';
 import { appSettings, posts, stories, users } from '../db/schema.ts';
+import { setRuntimeSecret } from './security.ts';
 
 export const DEFAULT_CLOUW_RULES = `1. Respeto y autenticidad: Trata a cada miembro de CLOUW con dignidad. No se tolera acoso, discurso de odio, suplantación ni difamación.
 2. Seguridad y privacidad: Nunca compartas información privada de otras personas, contraseñas, correos o ubicaciones sensibles sin consentimiento.
@@ -22,6 +24,22 @@ export async function ensureSeeded(): Promise<void> {
 }
 
 async function runSeed(): Promise<void> {
+  if (!process.env.SESSION_SECRET) {
+    const generated = crypto.randomBytes(32).toString('hex');
+    await db
+      .insert(appSettings)
+      .values({ key: 'clouw_session_secret', value: generated })
+      .onConflictDoNothing();
+    const [secretRow] = await db
+      .select({ value: appSettings.value })
+      .from(appSettings)
+      .where(eq(appSettings.key, 'clouw_session_secret'))
+      .limit(1);
+    if (secretRow?.value) {
+      setRuntimeSecret(secretRow.value);
+    }
+  }
+
   await db
     .insert(appSettings)
     .values({ key: 'clouw_rules', value: DEFAULT_CLOUW_RULES })

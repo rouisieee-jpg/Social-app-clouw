@@ -3,13 +3,16 @@ import {
   BadgeCheck,
   Ban,
   Bot,
+  Camera,
   Check,
   Copy,
   FileText,
+  ImagePlus,
   Inbox,
   KeyRound,
   Link2,
   Mail,
+  Pencil,
   Plus,
   RefreshCw,
   ScrollText,
@@ -24,11 +27,14 @@ import {
   InviteCodeItem,
   InviteRequestItem,
   MailboxAdminItem,
+  PostItem,
   PublicUser,
   SelfUser,
+  StoryItem,
   VerificationBadgeType,
 } from '../types/clouw';
 import { UserAvatar, VerificationBadge } from './BrandMark';
+import { ConfirmModal } from './ConfirmModal';
 
 type AdminTab = 'invites' | 'users' | 'bots_official' | 'mailbox_reports' | 'rules_logs';
 
@@ -76,14 +82,18 @@ export const AdminPanelView: React.FC<{
     autoReplyTemplate: '',
     isVerified: true,
     avatarUrl: '',
+    coverUrl: '',
   });
   const [draftBotId, setDraftBotId] = useState<number | null>(null);
   const [draftMedia, setDraftMedia] = useState('');
   const [draftCaption, setDraftCaption] = useState('');
   const [editingBot, setEditingBot] = useState<{
     id: number;
+    username: string;
     alias: string;
     bio: string;
+    avatarUrl: string;
+    coverUrl: string;
     category: string;
     purpose: string;
     behavior: string;
@@ -94,6 +104,41 @@ export const AdminPanelView: React.FC<{
     botId: 0,
     targetUsername: '',
   });
+
+  // Complete Bot Content Manager (Posts & Stories)
+  const [botContentTarget, setBotContentTarget] = useState<PublicUser | null>(null);
+  const [botContentTab, setBotContentTab] = useState<'posts' | 'stories'>('posts');
+  const [botContentPosts, setBotContentPosts] = useState<PostItem[]>([]);
+  const [botContentStories, setBotContentStories] = useState<StoryItem[]>([]);
+  const [loadingBotContent, setLoadingBotContent] = useState(false);
+
+  const [botNewPostMedia, setBotNewPostMedia] = useState('');
+  const [botNewPostMediaType, setBotNewPostMediaType] = useState<'image' | 'video'>('image');
+  const [botNewPostCaption, setBotNewPostCaption] = useState('');
+  const [botNewPostStatus, setBotNewPostStatus] = useState<'published' | 'draft'>('published');
+
+  const [editingBotPost, setEditingBotPost] = useState<{
+    id: number;
+    caption: string;
+    mediaUrl: string;
+    mediaType: 'image' | 'video';
+    status: string;
+  } | null>(null);
+
+  const [botNewStoryMedia, setBotNewStoryMedia] = useState('');
+  const [botNewStoryMediaType, setBotNewStoryMediaType] = useState<'image' | 'video'>('image');
+  const [botNewStoryCaption, setBotNewStoryCaption] = useState('');
+  const [botNewStoryLocation, setBotNewStoryLocation] = useState('');
+  const [botNewStoryHashtags, setBotNewStoryHashtags] = useState('');
+  const [botNewStoryHours, setBotNewStoryHours] = useState(24);
+
+  // Confirmations
+  const [confirmAction, setConfirmAction] = useState<{
+    title: string;
+    message: string;
+    confirmLabel: string;
+    onConfirm: () => Promise<void>;
+  } | null>(null);
 
   // Mailbox & Reports
   const [mailbox, setMailbox] = useState<MailboxAdminItem[]>([]);
@@ -253,11 +298,31 @@ export const AdminPanelView: React.FC<{
         autoReplyTemplate: '',
         isVerified: true,
         avatarUrl: '',
+        coverUrl: '',
       });
       showNotice('Bot creado correctamente.');
       loadAll();
     } catch (err: any) {
       showError(err.message);
+    }
+  };
+
+  const openBotContentManager = async (botUser: PublicUser) => {
+    setBotContentTarget(botUser);
+    setBotContentTab('posts');
+    setEditingBotPost(null);
+    setLoadingBotContent(true);
+    try {
+      const res = await apiFetch<{ bot: PublicUser; posts: PostItem[]; stories: StoryItem[] }>(
+        `/api/admin/bots/${botUser.id}/content`
+      );
+      setBotContentTarget(res.bot);
+      setBotContentPosts(res.posts || []);
+      setBotContentStories(res.stories || []);
+    } catch (err: any) {
+      showError(err.message || 'No se pudo cargar el contenido del bot.');
+    } finally {
+      setLoadingBotContent(false);
     }
   };
 
@@ -940,6 +1005,13 @@ export const AdminPanelView: React.FC<{
                   className="rounded-xl bg-white dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2 text-xs"
                 />
               </div>
+              <input
+                type="text"
+                value={newBot.bio}
+                onChange={(e) => setNewBot({ ...newBot, bio: e.target.value })}
+                placeholder="Biografía / descripción pública del bot"
+                className="w-full rounded-xl bg-white dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2 text-xs"
+              />
               <div className="flex flex-wrap items-center gap-2">
                 <input
                   type="text"
@@ -959,6 +1031,20 @@ export const AdminPanelView: React.FC<{
                       if (!f) return;
                       const res = await uploadMediaFile(f);
                       setNewBot((prev) => ({ ...prev, avatarUrl: res.url }));
+                    }}
+                  />
+                </label>
+                <label className="px-3 py-2 rounded-xl bg-white dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] text-xs cursor-pointer">
+                  <span>{newBot.coverUrl ? 'Portada lista' : 'Subir portada'}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={async (e) => {
+                      const f = e.target.files?.[0];
+                      if (!f) return;
+                      const res = await uploadMediaFile(f);
+                      setNewBot((prev) => ({ ...prev, coverUrl: res.url }));
                     }}
                   />
                 </label>
@@ -990,18 +1076,29 @@ export const AdminPanelView: React.FC<{
                   <div className="flex flex-wrap gap-1.5">
                     <button
                       type="button"
-                      onClick={() => setDraftBotId(user.id)}
-                      className="px-2.5 py-1.5 rounded-lg bg-[#8B7EC8] text-white font-medium"
+                      onClick={() => openBotContentManager(user)}
+                      className="px-2.5 py-1.5 rounded-lg bg-[#8B7EC8] text-white font-medium inline-flex items-center gap-1"
                     >
-                      Crear borrador
+                      <FileText size={12} />
+                      <span>Posts e historias</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDraftBotId(user.id)}
+                      className="px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] font-medium"
+                    >
+                      Borrador rápido
                     </button>
                     <button
                       type="button"
                       onClick={() =>
                         setEditingBot({
                           id: user.id,
+                          username: user.username,
                           alias: user.alias,
                           bio: user.bio || '',
+                          avatarUrl: user.avatarUrl || '',
+                          coverUrl: user.coverUrl || '',
                           category: config?.category || '',
                           purpose: config?.purpose || '',
                           behavior: config?.behavior || '',
@@ -1011,7 +1108,7 @@ export const AdminPanelView: React.FC<{
                       }
                       className="px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738]"
                     >
-                      Editar bot
+                      Editar perfil bot
                     </button>
                     <button
                       type="button"
@@ -1035,10 +1132,19 @@ export const AdminPanelView: React.FC<{
                     </button>
                     <button
                       type="button"
-                      onClick={async () => {
-                        await apiFetch(`/api/admin/bots/${user.id}`, { method: 'DELETE' });
-                        loadAll();
-                      }}
+                      onClick={() =>
+                        setConfirmAction({
+                          title: `Eliminar bot @${user.username}`,
+                          message: 'Se eliminará permanentemente esta cuenta bot y todas sus publicaciones.',
+                          confirmLabel: 'Eliminar bot',
+                          onConfirm: async () => {
+                            await apiFetch(`/api/admin/bots/${user.id}`, { method: 'DELETE' });
+                            setConfirmAction(null);
+                            showNotice(`Bot @${user.username} eliminado.`);
+                            loadAll();
+                          },
+                        })
+                      }
                       className="p-1.5 rounded-lg bg-[#FFF1F4] text-[#C84361]"
                       title="Eliminar bot"
                     >
@@ -1150,9 +1256,9 @@ export const AdminPanelView: React.FC<{
             </div>
           )}
 
-          {/* Edit Bot Modal */}
+          {/* Edit Bot Full Profile & Config Modal */}
           {editingBot && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4">
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-sm p-4 overflow-y-auto">
               <form
                 onSubmit={async (e) => {
                   e.preventDefault();
@@ -1160,8 +1266,11 @@ export const AdminPanelView: React.FC<{
                     await apiFetch(`/api/admin/bots/${editingBot.id}`, {
                       method: 'PATCH',
                       body: JSON.stringify({
+                        username: editingBot.username,
                         alias: editingBot.alias,
                         bio: editingBot.bio,
+                        avatarUrl: editingBot.avatarUrl,
+                        coverUrl: editingBot.coverUrl,
                         category: editingBot.category,
                         purpose: editingBot.purpose,
                         behavior: editingBot.behavior,
@@ -1170,42 +1279,129 @@ export const AdminPanelView: React.FC<{
                       }),
                     });
                     setEditingBot(null);
-                    showNotice('Bot actualizado.');
+                    showNotice('Datos y perfil del bot actualizados.');
                     loadAll();
                   } catch (err: any) {
                     showError(err.message);
                   }
                 }}
-                className="w-full max-w-md rounded-3xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] p-5 space-y-3 text-xs"
+                className="w-full max-w-lg rounded-3xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] p-5 space-y-3 text-xs max-h-[90vh] overflow-y-auto"
               >
                 <div className="flex items-center justify-between">
-                  <h4 className="text-sm font-semibold">Editar bot</h4>
+                  <h4 className="text-sm font-semibold">Control completo de cuenta bot</h4>
                   <button type="button" onClick={() => setEditingBot(null)}>
                     <X size={16} />
                   </button>
                 </div>
-                <input
-                  type="text"
-                  required
-                  value={editingBot.alias}
-                  onChange={(e) => setEditingBot({ ...editingBot, alias: e.target.value })}
-                  placeholder="Alias del bot"
-                  className="w-full rounded-xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2"
-                />
-                <input
-                  type="text"
-                  value={editingBot.category}
-                  onChange={(e) => setEditingBot({ ...editingBot, category: e.target.value })}
-                  placeholder="Categoría"
-                  className="w-full rounded-xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2"
-                />
-                <input
-                  type="text"
-                  value={editingBot.purpose}
-                  onChange={(e) => setEditingBot({ ...editingBot, purpose: e.target.value })}
-                  placeholder="Función"
-                  className="w-full rounded-xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2"
-                />
+
+                {/* Cover + Avatar preview & uploads */}
+                <div className="relative rounded-2xl overflow-hidden bg-gradient-to-r from-[#8B7EC8]/30 via-[#68A0E8]/25 to-[#F2B8C6]/30 h-28">
+                  {editingBot.coverUrl && (
+                    <img src={resolveMediaUrl(editingBot.coverUrl)} alt="Portada" className="w-full h-full object-cover" />
+                  )}
+                  <label className="absolute right-2 bottom-2 px-2.5 py-1 rounded-xl bg-black/60 text-white text-[11px] font-medium cursor-pointer inline-flex items-center gap-1">
+                    <Camera size={12} />
+                    <span>Cambiar portada</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={async (e) => {
+                        const f = e.target.files?.[0];
+                        if (!f) return;
+                        const res = await uploadMediaFile(f);
+                        setEditingBot((prev) => (prev ? { ...prev, coverUrl: res.url } : null));
+                      }}
+                    />
+                  </label>
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <UserAvatar user={{ username: editingBot.username, alias: editingBot.alias, avatarUrl: editingBot.avatarUrl }} size="md" />
+                  <label className="px-3 py-2 rounded-xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] cursor-pointer font-medium inline-flex items-center gap-1.5">
+                    <ImagePlus size={13} />
+                    <span>Cambiar foto de perfil</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={async (e) => {
+                        const f = e.target.files?.[0];
+                        if (!f) return;
+                        const res = await uploadMediaFile(f);
+                        setEditingBot((prev) => (prev ? { ...prev, avatarUrl: res.url } : null));
+                      }}
+                    />
+                  </label>
+                  {editingBot.coverUrl && (
+                    <button
+                      type="button"
+                      onClick={() => setEditingBot({ ...editingBot, coverUrl: '' })}
+                      className="text-[#C84361] hover:underline"
+                    >
+                      Quitar portada
+                    </button>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-[11px] font-semibold mb-1">Alias / @usuario</label>
+                    <input
+                      type="text"
+                      required
+                      value={editingBot.username}
+                      onChange={(e) =>
+                        setEditingBot({
+                          ...editingBot,
+                          username: e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''),
+                        })
+                      }
+                      placeholder="usuario_bot"
+                      className="w-full rounded-xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold mb-1">Nombre visible</label>
+                    <input
+                      type="text"
+                      required
+                      value={editingBot.alias}
+                      onChange={(e) => setEditingBot({ ...editingBot, alias: e.target.value })}
+                      placeholder="Nombre visible"
+                      className="w-full rounded-xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold mb-1">Descripción y biografía</label>
+                  <textarea
+                    rows={2}
+                    value={editingBot.bio}
+                    onChange={(e) => setEditingBot({ ...editingBot, bio: e.target.value })}
+                    placeholder="Descripción y biografía del bot..."
+                    className="w-full rounded-xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] p-2.5"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <input
+                    type="text"
+                    value={editingBot.category}
+                    onChange={(e) => setEditingBot({ ...editingBot, category: e.target.value })}
+                    placeholder="Categoría"
+                    className="w-full rounded-xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2"
+                  />
+                  <input
+                    type="text"
+                    value={editingBot.purpose}
+                    onChange={(e) => setEditingBot({ ...editingBot, purpose: e.target.value })}
+                    placeholder="Función"
+                    className="w-full rounded-xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2"
+                  />
+                </div>
+
                 <input
                   type="text"
                   value={editingBot.behavior}
@@ -1226,12 +1422,431 @@ export const AdminPanelView: React.FC<{
                   value={editingBot.autoReplyTemplate}
                   onChange={(e) => setEditingBot({ ...editingBot, autoReplyTemplate: e.target.value })}
                   placeholder="Mensaje de respuesta automática..."
-                  className="w-full rounded-xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] p-3"
+                  className="w-full rounded-xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] p-2.5"
                 />
                 <button type="submit" className="w-full py-2.5 rounded-xl bg-[#8B7EC8] text-white font-semibold">
-                  Guardar cambios del bot
+                  Guardar todos los cambios del bot
                 </button>
               </form>
+            </div>
+          )}
+
+          {/* Complete Bot Content Manager Modal (Create/Edit/Delete Posts & Stories) */}
+          {botContentTarget && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+              <div className="w-full max-w-2xl rounded-3xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] p-5 space-y-4 max-h-[90vh] flex flex-col">
+                <div className="flex items-center justify-between pb-2 border-b border-[#E6E0F4] dark:border-[#242133]">
+                  <div className="flex items-center gap-2.5">
+                    <UserAvatar user={botContentTarget} size="sm" />
+                    <div>
+                      <h4 className="text-sm font-bold">
+                        Contenido de @{botContentTarget.username}
+                      </h4>
+                      <p className="text-[11px] text-[#68617F]">
+                        Administra publicaciones e historias sin salir del panel
+                      </p>
+                    </div>
+                  </div>
+                  <button type="button" onClick={() => setBotContentTarget(null)}>
+                    <X size={18} />
+                  </button>
+                </div>
+
+                <div className="flex gap-2 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setBotContentTab('posts')}
+                    className={`px-4 py-2 rounded-xl font-semibold ${
+                      botContentTab === 'posts'
+                        ? 'bg-[#8B7EC8] text-white'
+                        : 'bg-[#F7F5FC] dark:bg-[#191724]'
+                    }`}
+                  >
+                    Publicaciones ({botContentPosts.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setBotContentTab('stories')}
+                    className={`px-4 py-2 rounded-xl font-semibold ${
+                      botContentTab === 'stories'
+                        ? 'bg-[#8B7EC8] text-white'
+                        : 'bg-[#F7F5FC] dark:bg-[#191724]'
+                    }`}
+                  >
+                    Historias ({botContentStories.length})
+                  </button>
+                </div>
+
+                <div className="flex-1 overflow-y-auto space-y-4 pr-1 text-xs">
+                  {loadingBotContent ? (
+                    <p className="py-8 text-center text-[#68617F]">Cargando contenido del bot...</p>
+                  ) : botContentTab === 'posts' ? (
+                    <>
+                      {/* Create Post as Bot */}
+                      <form
+                        onSubmit={async (e) => {
+                          e.preventDefault();
+                          if (!botNewPostMedia) return;
+                          try {
+                            await apiFetch(`/api/admin/bots/${botContentTarget.id}/posts`, {
+                              method: 'POST',
+                              body: JSON.stringify({
+                                mediaUrl: botNewPostMedia,
+                                mediaType: botNewPostMediaType,
+                                caption: botNewPostCaption,
+                                status: botNewPostStatus,
+                              }),
+                            });
+                            setBotNewPostMedia('');
+                            setBotNewPostCaption('');
+                            showNotice('Publicación del bot guardada.');
+                            openBotContentManager(botContentTarget);
+                            loadAll();
+                          } catch (err: any) {
+                            showError(err.message);
+                          }
+                        }}
+                        className="rounded-2xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] p-3.5 space-y-2.5"
+                      >
+                        <p className="font-semibold">Nueva publicación para @{botContentTarget.username}</p>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <label className="px-3 py-2 rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] cursor-pointer inline-flex items-center gap-1.5">
+                            <ImagePlus size={14} className="text-[#8B7EC8]" />
+                            <span>{botNewPostMedia ? 'Archivo listo' : 'Subir foto o video'}</span>
+                            <input
+                              type="file"
+                              accept="image/*,video/*"
+                              className="hidden"
+                              onChange={async (e) => {
+                                const f = e.target.files?.[0];
+                                if (!f) return;
+                                const res = await uploadMediaFile(f);
+                                setBotNewPostMedia(res.url);
+                                setBotNewPostMediaType(res.mediaType === 'video' ? 'video' : 'image');
+                              }}
+                            />
+                          </label>
+                          <select
+                            value={botNewPostStatus}
+                            onChange={(e) => setBotNewPostStatus(e.target.value as 'published' | 'draft')}
+                            className="rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2"
+                          >
+                            <option value="published">Publicar ahora en feed</option>
+                            <option value="draft">Guardar como borrador</option>
+                          </select>
+                        </div>
+                        <textarea
+                          rows={2}
+                          value={botNewPostCaption}
+                          onChange={(e) => setBotNewPostCaption(e.target.value)}
+                          placeholder="Texto o descripción de la publicación del bot..."
+                          className="w-full rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] p-2.5"
+                        />
+                        <button
+                          type="submit"
+                          disabled={!botNewPostMedia}
+                          className="px-4 py-2 rounded-xl bg-[#8B7EC8] text-white font-semibold disabled:opacity-50"
+                        >
+                          {botNewPostStatus === 'published' ? 'Publicar como bot' : 'Guardar borrador'}
+                        </button>
+                      </form>
+
+                      {/* Existing Bot Posts */}
+                      {botContentPosts.length === 0 ? (
+                        <p className="text-center py-6 text-[#68617F]">Este bot aún no tiene publicaciones.</p>
+                      ) : (
+                        <div className="space-y-3">
+                          {botContentPosts.map((p) => {
+                            const isEditing = editingBotPost?.id === p.id;
+                            return (
+                              <div
+                                key={p.id}
+                                className="rounded-2xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] p-3 space-y-2.5"
+                              >
+                                {isEditing && editingBotPost ? (
+                                  <div className="space-y-2.5">
+                                    <div className="flex items-center gap-3">
+                                      {editingBotPost.mediaType === 'video' ? (
+                                        <video src={resolveMediaUrl(editingBotPost.mediaUrl)} className="w-16 h-16 rounded-xl object-cover bg-black" />
+                                      ) : (
+                                        <img src={resolveMediaUrl(editingBotPost.mediaUrl)} alt="" className="w-16 h-16 rounded-xl object-cover" />
+                                      )}
+                                      <label className="px-3 py-1.5 rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] cursor-pointer">
+                                        <span>Cambiar imagen/video</span>
+                                        <input
+                                          type="file"
+                                          accept="image/*,video/*"
+                                          className="hidden"
+                                          onChange={async (e) => {
+                                            const f = e.target.files?.[0];
+                                            if (!f) return;
+                                            const res = await uploadMediaFile(f);
+                                            setEditingBotPost((prev) =>
+                                              prev
+                                                ? { ...prev, mediaUrl: res.url, mediaType: res.mediaType === 'video' ? 'video' : 'image' }
+                                                : null
+                                            );
+                                          }}
+                                        />
+                                      </label>
+                                    </div>
+                                    <textarea
+                                      rows={3}
+                                      value={editingBotPost.caption}
+                                      onChange={(e) => setEditingBotPost({ ...editingBotPost, caption: e.target.value })}
+                                      className="w-full rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] p-2.5"
+                                    />
+                                    <div className="flex justify-end gap-2">
+                                      <button
+                                        type="button"
+                                        onClick={() => setEditingBotPost(null)}
+                                        className="px-3 py-1.5 rounded-xl bg-white dark:bg-[#14131C]"
+                                      >
+                                        Cancelar
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={async () => {
+                                          await apiFetch(`/api/admin/posts/${p.id}`, {
+                                            method: 'PATCH',
+                                            body: JSON.stringify({
+                                              caption: editingBotPost.caption,
+                                              mediaUrl: editingBotPost.mediaUrl,
+                                              mediaType: editingBotPost.mediaType,
+                                            }),
+                                          });
+                                          setEditingBotPost(null);
+                                          showNotice('Publicación del bot actualizada.');
+                                          openBotContentManager(botContentTarget);
+                                          loadAll();
+                                        }}
+                                        className="px-4 py-1.5 rounded-xl bg-[#8B7EC8] text-white font-semibold"
+                                      >
+                                        Guardar cambios
+                                      </button>
+                                    </div>
+                                  </div>
+                                ) : (
+                                  <div className="flex items-start justify-between gap-3">
+                                    <div className="flex items-start gap-3 min-w-0">
+                                      {p.mediaType === 'video' ? (
+                                        <video src={resolveMediaUrl(p.mediaUrl)} className="w-16 h-16 rounded-xl object-cover bg-black shrink-0" />
+                                      ) : (
+                                        <img src={resolveMediaUrl(p.mediaUrl)} alt="" className="w-16 h-16 rounded-xl object-cover shrink-0" />
+                                      )}
+                                      <div className="min-w-0 space-y-1">
+                                        <span className="inline-block px-2 py-0.5 rounded-md bg-[#8B7EC8]/15 text-[#8B7EC8] text-[10px] font-semibold">
+                                          {p.status === 'draft' ? 'Borrador' : 'Publicado'}
+                                        </span>
+                                        <p className="text-xs break-words">{p.caption || '(Sin texto)'}</p>
+                                        <p className="text-[11px] text-[#68617F]">
+                                          {p.likesCount} me gusta · {p.commentsCount} comentarios · {p.repostsCount} reposts
+                                        </p>
+                                      </div>
+                                    </div>
+                                    <div className="flex flex-col gap-1.5 shrink-0">
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setEditingBotPost({
+                                            id: p.id,
+                                            caption: p.caption,
+                                            mediaUrl: p.mediaUrl,
+                                            mediaType: p.mediaType,
+                                            status: p.status,
+                                          })
+                                        }
+                                        className="px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] inline-flex items-center gap-1"
+                                      >
+                                        <Pencil size={12} />
+                                        <span>Editar</span>
+                                      </button>
+                                      {p.status === 'draft' && (
+                                        <button
+                                          type="button"
+                                          onClick={async () => {
+                                            await apiFetch(`/api/admin/drafts/${p.id}/publish`, { method: 'POST' });
+                                            showNotice('Borrador publicado.');
+                                            openBotContentManager(botContentTarget);
+                                            loadAll();
+                                          }}
+                                          className="px-2.5 py-1.5 rounded-xl bg-[#8B7EC8] text-white font-semibold"
+                                        >
+                                          Publicar
+                                        </button>
+                                      )}
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setConfirmAction({
+                                            title: 'Eliminar publicación del bot',
+                                            message: 'Esta publicación se eliminará del feed y del perfil del bot.',
+                                            confirmLabel: 'Eliminar',
+                                            onConfirm: async () => {
+                                              await apiFetch(`/api/admin/posts/${p.id}`, { method: 'DELETE' });
+                                              setConfirmAction(null);
+                                              showNotice('Publicación eliminada.');
+                                              openBotContentManager(botContentTarget);
+                                              loadAll();
+                                            },
+                                          })
+                                        }
+                                        className="px-2.5 py-1.5 rounded-xl bg-[#FFF1F4] text-[#C84361] inline-flex items-center gap-1"
+                                      >
+                                        <Trash2 size={12} />
+                                        <span>Eliminar</span>
+                                      </button>
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      {/* Create Story as Bot */}
+                      <form
+                        onSubmit={async (e) => {
+                          e.preventDefault();
+                          if (!botNewStoryMedia) return;
+                          try {
+                            await apiFetch(`/api/admin/bots/${botContentTarget.id}/stories`, {
+                              method: 'POST',
+                              body: JSON.stringify({
+                                mediaUrl: botNewStoryMedia,
+                                mediaType: botNewStoryMediaType,
+                                caption: botNewStoryCaption,
+                                location: botNewStoryLocation,
+                                hashtags: botNewStoryHashtags,
+                                hours: botNewStoryHours,
+                              }),
+                            });
+                            setBotNewStoryMedia('');
+                            setBotNewStoryCaption('');
+                            setBotNewStoryLocation('');
+                            setBotNewStoryHashtags('');
+                            showNotice('Historia del bot publicada.');
+                            openBotContentManager(botContentTarget);
+                          } catch (err: any) {
+                            showError(err.message);
+                          }
+                        }}
+                        className="rounded-2xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] p-3.5 space-y-2.5"
+                      >
+                        <p className="font-semibold">Publicar historia como @{botContentTarget.username}</p>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <label className="px-3 py-2 rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] cursor-pointer inline-flex items-center gap-1.5">
+                            <ImagePlus size={14} className="text-[#8B7EC8]" />
+                            <span>{botNewStoryMedia ? 'Archivo listo' : 'Subir foto o video'}</span>
+                            <input
+                              type="file"
+                              accept="image/*,video/*"
+                              className="hidden"
+                              onChange={async (e) => {
+                                const f = e.target.files?.[0];
+                                if (!f) return;
+                                const res = await uploadMediaFile(f);
+                                setBotNewStoryMedia(res.url);
+                                setBotNewStoryMediaType(res.mediaType === 'video' ? 'video' : 'image');
+                              }}
+                            />
+                          </label>
+                          <select
+                            value={botNewStoryHours}
+                            onChange={(e) => setBotNewStoryHours(Number(e.target.value))}
+                            className="rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2"
+                          >
+                            <option value={6}>6 horas</option>
+                            <option value={12}>12 horas</option>
+                            <option value={24}>24 horas</option>
+                            <option value={48}>48 horas</option>
+                          </select>
+                        </div>
+                        <input
+                          type="text"
+                          value={botNewStoryCaption}
+                          onChange={(e) => setBotNewStoryCaption(e.target.value)}
+                          placeholder="Texto en la historia (opcional)"
+                          className="w-full rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2"
+                        />
+                        <div className="grid grid-cols-2 gap-2">
+                          <input
+                            type="text"
+                            value={botNewStoryLocation}
+                            onChange={(e) => setBotNewStoryLocation(e.target.value)}
+                            placeholder="Ubicación (opcional)"
+                            className="rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2"
+                          />
+                          <input
+                            type="text"
+                            value={botNewStoryHashtags}
+                            onChange={(e) => setBotNewStoryHashtags(e.target.value)}
+                            placeholder="#etiquetas (opcional)"
+                            className="rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2"
+                          />
+                        </div>
+                        <button
+                          type="submit"
+                          disabled={!botNewStoryMedia}
+                          className="px-4 py-2 rounded-xl bg-[#8B7EC8] text-white font-semibold disabled:opacity-50"
+                        >
+                          Subir historia del bot
+                        </button>
+                      </form>
+
+                      {/* Existing Bot Stories */}
+                      {botContentStories.length === 0 ? (
+                        <p className="text-center py-6 text-[#68617F]">Este bot no tiene historias recientes.</p>
+                      ) : (
+                        <div className="space-y-2.5">
+                          {botContentStories.map((st) => (
+                            <div
+                              key={st.id}
+                              className="rounded-2xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] p-3 flex items-center justify-between gap-3"
+                            >
+                              <div className="flex items-center gap-3 min-w-0">
+                                {st.mediaType === 'video' ? (
+                                  <video src={resolveMediaUrl(st.mediaUrl)} className="w-12 h-16 rounded-xl object-cover bg-black shrink-0" />
+                                ) : (
+                                  <img src={resolveMediaUrl(st.mediaUrl)} alt="" className="w-12 h-16 rounded-xl object-cover shrink-0" />
+                                )}
+                                <div className="min-w-0">
+                                  <p className="font-medium truncate">{st.caption || 'Historia visual'}</p>
+                                  <p className="text-[11px] text-[#68617F]">
+                                    Expira: {new Date(st.expiresAt).toLocaleString('es-ES')} · {st.likesCount || 0} me gusta
+                                  </p>
+                                </div>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setConfirmAction({
+                                    title: 'Eliminar historia del bot',
+                                    message: 'Esta historia dejará de mostrarse inmediatamente.',
+                                    confirmLabel: 'Eliminar',
+                                    onConfirm: async () => {
+                                      await apiFetch(`/api/admin/stories/${st.id}`, { method: 'DELETE' });
+                                      setConfirmAction(null);
+                                      showNotice('Historia eliminada.');
+                                      openBotContentManager(botContentTarget);
+                                    },
+                                  })
+                                }
+                                className="px-3 py-1.5 rounded-xl bg-[#FFF1F4] text-[#C84361] shrink-0"
+                              >
+                                Eliminar
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </>
+                  )}
+                </div>
+              </div>
             </div>
           )}
 
@@ -1556,6 +2171,17 @@ export const AdminPanelView: React.FC<{
           </div>
         </div>
       )}
+
+      <ConfirmModal
+        open={Boolean(confirmAction)}
+        title={confirmAction?.title || 'Confirmar acción'}
+        message={confirmAction?.message || ''}
+        confirmLabel={confirmAction?.confirmLabel || 'Confirmar'}
+        onCancel={() => setConfirmAction(null)}
+        onConfirm={() => {
+          confirmAction?.onConfirm();
+        }}
+      />
     </div>
   );
 };

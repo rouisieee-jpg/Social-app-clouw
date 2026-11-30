@@ -13,6 +13,7 @@ import {
   MessageCircle,
   MoreHorizontal,
   Plus,
+  Repeat2,
   Settings,
   ShieldAlert,
   Trash2,
@@ -23,6 +24,7 @@ import {
 import { apiFetch, resolveMediaUrl, uploadMediaFile } from '../lib/api';
 import { HighlightItem, PostItem, PublicUser, SelfUser, StoryItem } from '../types/clouw';
 import { UserAvatar, VerificationBadge } from './BrandMark';
+import { ConfirmModal } from './ConfirmModal';
 import { PostCard } from './PostCard';
 
 export const ProfileView: React.FC<{
@@ -42,9 +44,10 @@ export const ProfileView: React.FC<{
     canViewContent: true,
   });
   const [posts, setPosts] = useState<PostItem[]>([]);
+  const [repostsList, setRepostsList] = useState<PostItem[]>([]);
   const [savedPosts, setSavedPosts] = useState<PostItem[]>([]);
   const [highlights, setHighlights] = useState<HighlightItem[]>([]);
-  const [tab, setTab] = useState<'posts' | 'saved'>('posts');
+  const [tab, setTab] = useState<'posts' | 'reposts' | 'saved'>('posts');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -52,10 +55,12 @@ export const ProfileView: React.FC<{
   const [selectedPost, setSelectedPost] = useState<PostItem | null>(null);
   const [activeHighlight, setActiveHighlight] = useState<HighlightItem | null>(null);
   const [hlStoryIdx, setHlStoryIdx] = useState(0);
+  const [confirmDeleteHlId, setConfirmDeleteHlId] = useState<number | null>(null);
   const [showEditProfile, setShowEditProfile] = useState(false);
   const [editAlias, setEditAlias] = useState('');
   const [editBio, setEditBio] = useState('');
   const [editAvatar, setEditAvatar] = useState('');
+  const [editCover, setEditCover] = useState('');
   const [editPrivate, setEditPrivate] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
 
@@ -89,6 +94,7 @@ export const ProfileView: React.FC<{
       setStats(profRes.stats);
       setRelation(profRes.relation);
       setPosts(profRes.posts || []);
+      setRepostsList(profRes.reposts || []);
       setHighlights(hlRes.highlights || []);
       if (profRes.relation.isSelf) {
         const savedRes = await apiFetch<{ posts: PostItem[] }>('/api/posts/saved');
@@ -124,6 +130,7 @@ export const ProfileView: React.FC<{
     setEditAlias(profile.alias);
     setEditBio(profile.bio);
     setEditAvatar(profile.avatarUrl);
+    setEditCover(profile.coverUrl || '');
     setEditPrivate(profile.isPrivate);
     setShowEditProfile(true);
   };
@@ -138,6 +145,7 @@ export const ProfileView: React.FC<{
           alias: editAlias,
           bio: editBio,
           avatarUrl: editAvatar,
+          coverUrl: editCover,
           isPrivate: editPrivate,
         }),
       });
@@ -157,6 +165,17 @@ export const ProfileView: React.FC<{
     try {
       const res = await uploadMediaFile(file);
       setEditAvatar(res.url);
+    } catch {
+      // Ignore
+    }
+  };
+
+  const handleProfileCoverUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const res = await uploadMediaFile(file);
+      setEditCover(res.url);
     } catch {
       // Ignore
     }
@@ -294,10 +313,22 @@ export const ProfileView: React.FC<{
     return <div className="py-16 text-center text-sm text-[#D95B7B]">{error || 'Perfil no disponible.'}</div>;
   }
 
-  const activeList = tab === 'posts' ? posts : savedPosts;
+  const activeList = tab === 'posts' ? posts : tab === 'reposts' ? repostsList : savedPosts;
 
   return (
     <div className="space-y-6">
+      {/* Cover Banner */}
+      {profile.coverUrl && (
+        <div className="h-36 sm:h-44 rounded-3xl overflow-hidden bg-[#EFEBF9] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#242133]">
+          <img
+            src={resolveMediaUrl(profile.coverUrl)}
+            alt={`Portada de ${profile.alias}`}
+            referrerPolicy="no-referrer"
+            className="w-full h-full object-cover"
+          />
+        </div>
+      )}
+
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-start gap-5 pb-5 border-b border-[#E6E0F4] dark:border-[#242133]">
         <div className="flex items-center justify-between sm:block">
@@ -539,20 +570,32 @@ export const ProfileView: React.FC<{
         </div>
       ) : (
         <>
-          {relation.isSelf && (
-            <div className="flex border-b border-[#E6E0F4] dark:border-[#242133]">
-              <button
-                type="button"
-                onClick={() => setTab('posts')}
-                className={`flex-1 py-3 text-xs font-semibold flex items-center justify-center gap-1.5 border-b-2 transition-colors ${
-                  tab === 'posts'
-                    ? 'border-[#8B7EC8] text-[#8B7EC8]'
-                    : 'border-transparent text-[#68617F] dark:text-[#A29BB8]'
-                }`}
-              >
-                <Grid size={15} />
-                <span>Publicaciones</span>
-              </button>
+          <div className="flex border-b border-[#E6E0F4] dark:border-[#242133]">
+            <button
+              type="button"
+              onClick={() => setTab('posts')}
+              className={`flex-1 py-3 text-xs font-semibold flex items-center justify-center gap-1.5 border-b-2 transition-colors ${
+                tab === 'posts'
+                  ? 'border-[#8B7EC8] text-[#8B7EC8]'
+                  : 'border-transparent text-[#68617F] dark:text-[#A29BB8]'
+              }`}
+            >
+              <Grid size={15} />
+              <span>Publicaciones</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab('reposts')}
+              className={`flex-1 py-3 text-xs font-semibold flex items-center justify-center gap-1.5 border-b-2 transition-colors ${
+                tab === 'reposts'
+                  ? 'border-[#8B7EC8] text-[#8B7EC8]'
+                  : 'border-transparent text-[#68617F] dark:text-[#A29BB8]'
+              }`}
+            >
+              <Repeat2 size={15} />
+              <span>Reposts ({repostsList.length})</span>
+            </button>
+            {relation.isSelf && (
               <button
                 type="button"
                 onClick={() => setTab('saved')}
@@ -565,21 +608,25 @@ export const ProfileView: React.FC<{
                 <Bookmark size={15} />
                 <span>Guardados</span>
               </button>
-            </div>
-          )}
+            )}
+          </div>
 
           {activeList.length === 0 ? (
             <div className="py-12 text-center text-sm text-[#68617F] dark:text-[#A29BB8]">
-              {tab === 'saved' ? 'No tienes publicaciones guardadas.' : 'Aún no hay publicaciones.'}
+              {tab === 'saved'
+                ? 'No tienes publicaciones guardadas.'
+                : tab === 'reposts'
+                  ? 'Aún no hay reposts.'
+                  : 'Aún no hay publicaciones.'}
             </div>
           ) : (
             <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
               {activeList.map((p) => (
                 <button
-                  key={p.id}
+                  key={p.feedEntryId || `${tab}-${p.id}`}
                   type="button"
                   onClick={() => setSelectedPost(p)}
-                  className="aspect-square rounded-xl overflow-hidden bg-[#F7F5FC] dark:bg-[#14131C]"
+                  className="relative aspect-square rounded-xl overflow-hidden bg-[#F7F5FC] dark:bg-[#14131C]"
                 >
                   {p.mediaType === 'video' ? (
                     <video src={resolveMediaUrl(p.mediaUrl)} className="w-full h-full object-cover" />
@@ -590,6 +637,11 @@ export const ProfileView: React.FC<{
                       referrerPolicy="no-referrer"
                       className="w-full h-full object-cover hover:scale-[1.03] transition-transform duration-200"
                     />
+                  )}
+                  {tab === 'reposts' && (
+                    <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-lg bg-black/65 text-white inline-flex items-center gap-1 text-[10px] font-medium">
+                      <Repeat2 size={11} />
+                    </span>
                   )}
                 </button>
               ))}
@@ -618,11 +670,21 @@ export const ProfileView: React.FC<{
               onUpdated={(updated) => {
                 setSelectedPost(updated);
                 setPosts((prev) => prev.map((x) => (x.id === updated.id ? updated : x)));
+                setRepostsList((prev) => prev.map((x) => (x.id === updated.id ? { ...updated, repostedBy: x.repostedBy, repostedAt: x.repostedAt, feedEntryId: x.feedEntryId } : x)));
                 setSavedPosts((prev) => prev.map((x) => (x.id === updated.id ? updated : x)));
               }}
               onDeleted={(id) => {
                 setSelectedPost(null);
                 setPosts((prev) => prev.filter((x) => x.id !== id));
+                setRepostsList((prev) => prev.filter((x) => x.id !== id));
+              }}
+              onRepostToggled={(postId, reposted) => {
+                if (!reposted && relation.isSelf) {
+                  setRepostsList((prev) => prev.filter((x) => x.id !== postId));
+                  if (tab === 'reposts') setSelectedPost(null);
+                } else {
+                  loadProfile();
+                }
               }}
             />
           </div>
@@ -655,7 +717,7 @@ export const ProfileView: React.FC<{
                     </button>
                     <button
                       type="button"
-                      onClick={() => handleDeleteHighlight(activeHighlight.id)}
+                      onClick={() => setConfirmDeleteHlId(activeHighlight.id)}
                       className="p-2 rounded-full bg-white/10 hover:bg-red-500/40"
                       aria-label="Eliminar destacado"
                     >
@@ -837,11 +899,31 @@ export const ProfileView: React.FC<{
 
             <div className="flex items-center gap-4">
               <UserAvatar user={{ alias: editAlias, username: profile.username, avatarUrl: editAvatar }} size="lg" />
-              <label className="cursor-pointer px-3.5 py-2 rounded-xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] text-xs font-medium">
-                <span>Cambiar foto</span>
-                <input type="file" accept="image/*" onChange={handleAvatarUpload} className="hidden" />
-              </label>
+              <div className="flex flex-wrap gap-2">
+                <label className="cursor-pointer px-3.5 py-2 rounded-xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] text-xs font-medium">
+                  <span>Cambiar foto</span>
+                  <input type="file" accept="image/*" onChange={handleAvatarUpload} className="hidden" />
+                </label>
+                <label className="cursor-pointer px-3.5 py-2 rounded-xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] text-xs font-medium">
+                  <span>{editCover ? 'Cambiar portada' : 'Subir portada'}</span>
+                  <input type="file" accept="image/*" onChange={handleProfileCoverUpload} className="hidden" />
+                </label>
+              </div>
             </div>
+
+            {editCover && (
+              <div className="relative h-24 rounded-2xl overflow-hidden border border-[#E6E0F4] dark:border-[#2A2738]">
+                <img src={resolveMediaUrl(editCover)} alt="Portada" className="w-full h-full object-cover" />
+                <button
+                  type="button"
+                  onClick={() => setEditCover('')}
+                  className="absolute top-1.5 right-1.5 p-1 rounded-full bg-black/60 text-white"
+                  aria-label="Quitar portada"
+                >
+                  <X size={13} />
+                </button>
+              </div>
+            )}
 
             <div>
               <label className="block text-xs font-medium mb-1">Alias</label>
@@ -1031,6 +1113,20 @@ export const ProfileView: React.FC<{
           </form>
         </div>
       )}
+      <ConfirmModal
+        open={confirmDeleteHlId !== null}
+        title="Eliminar destacado"
+        message="¿Deseas eliminar esta colección de destacados de tu perfil?"
+        confirmLabel="Sí, eliminar"
+        onCancel={() => setConfirmDeleteHlId(null)}
+        onConfirm={() => {
+          if (confirmDeleteHlId !== null) {
+            const id = confirmDeleteHlId;
+            setConfirmDeleteHlId(null);
+            handleDeleteHighlight(id);
+          }
+        }}
+      />
     </div>
   );
 };

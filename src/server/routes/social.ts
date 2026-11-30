@@ -12,8 +12,10 @@ import {
   postLikes,
   posts,
   reports,
+  reposts,
   savedPosts,
   stories,
+  storyLikes,
   storyViews,
   users,
 } from '../../db/schema.ts';
@@ -111,16 +113,94 @@ socialRouter.get('/posts/feed', requireAuth, async (req: AuthenticatedRequest, r
     const officialUsers = await db.select({ id: users.id }).from(users).where(eq(users.isOfficial, true));
     const allowedAuthorIds = new Set<number>([me.id, ...following, ...officialUsers.map((o) => o.id)]);
     for (const b of blocked) allowedAuthorIds.delete(b);
+    const allowedList = [...allowedAuthorIds];
 
-    const raw = await db
-      .select()
-      .from(posts)
-      .where(and(eq(posts.status, 'published'), inArray(posts.authorId, [...allowedAuthorIds])))
-      .orderBy(desc(posts.createdAt))
-      .limit(50);
+    const [rawOriginals, rawReposts] = await Promise.all([
+      allowedList.length
+        ? db
+            .select()
+            .from(posts)
+            .where(and(eq(posts.status, 'published'), inArray(posts.authorId, allowedList)))
+            .orderBy(desc(posts.createdAt))
+            .limit(45)
+        : Promise.resolve([]),
+      allowedList.length
+        ? db
+            .select()
+            .from(reposts)
+            .where(inArray(reposts.userId, allowedList))
+            .orderBy(desc(reposts.createdAt))
+            .limit(45)
+        : Promise.resolve([]),
+    ]);
 
-    const enriched = await enrichPosts(raw, me.id);
-    res.json({ posts: enriched });
+    const repostPostIds = [...new Set(rawReposts.map((r) => r.postId))];
+    const repostTargetPosts = repostPostIds.length
+      ? await db
+          .select()
+          .from(posts)
+          .where(and(eq(posts.status, 'published'), inArray(posts.id, repostPostIds)))
+      : [];
+
+    const allTargetAuthorIds = [...new Set(repostTargetPosts.map((p) => p.authorId))];
+    const targetAuthors = allTargetAuthorIds.length
+      ? await db.select().from(users).where(inArray(users.id, allTargetAuthorIds))
+      : [];
+    const targetAuthorMap = new Map(targetAuthors.map((u) => [u.id, u]));
+
+    const visibleRepostPosts: (typeof posts.$inferSelect)[] = [];
+    for (const p of repostTargetPosts) {
+      if (blocked.has(p.authorId)) continue;
+      const authorRow = targetAuthorMap.get(p.authorId);
+      if (!authorRow) continue;
+      if (await canViewUserContent(me.id, me.role, authorRow)) {
+        visibleRepostPosts.push(p);
+      }
+    }
+
+    const reposterIds = [...new Set(rawReposts.map((r) => r.userId))];
+    const reposterRows = reposterIds.length
+      ? await db.select().from(users).where(inArray(users.id, reposterIds))
+      : [];
+    const reposterMap = new Map(reposterRows.map((u) => [u.id, toPublicUser(u)]));
+
+    const uniquePostsMap = new Map<number, typeof posts.$inferSelect>();
+    for (const p of rawOriginals) uniquePostsMap.set(p.id, p);
+    for (const p of visibleRepostPosts) uniquePostsMap.set(p.id, p);
+
+    const enrichedList = await enrichPosts([...uniquePostsMap.values()], me.id);
+    const enrichedMap = new Map(enrichedList.map((p) => [p.id, p]));
+
+    const feedEntries: any[] = [];
+    for (const p of rawOriginals) {
+      const ep = enrichedMap.get(p.id);
+      if (ep) {
+        feedEntries.push({
+          ...ep,
+          repostedBy: null,
+          repostedAt: null,
+          feedEntryId: `post-${p.id}`,
+          _sortTime: new Date(p.createdAt).getTime(),
+        });
+      }
+    }
+    for (const r of rawReposts) {
+      const ep = enrichedMap.get(r.postId);
+      const reposter = reposterMap.get(r.userId);
+      if (ep && reposter) {
+        feedEntries.push({
+          ...ep,
+          repostedBy: reposter,
+          repostedAt: r.createdAt,
+          feedEntryId: `repost-${r.id}`,
+          _sortTime: new Date(r.createdAt).getTime(),
+        });
+      }
+    }
+
+    feedEntries.sort((a, b) => b._sortTime - a._sortTime);
+    const finalPosts = feedEntries.slice(0, 60).map(({ _sortTime, ...rest }) => rest);
+    res.json({ posts: finalPosts });
   } catch (err) {
     console.error('Feed error:', err);
     res.status(500).json({ error: 'No se pudo cargar tu inicio.' });
@@ -229,10 +309,24 @@ socialRouter.patch('/posts/:id', requireAuth, async (req: AuthenticatedRequest, 
       return res.status(403).json({ error: 'No tienes permiso para editar esta publicación.' });
     }
 
-    const cleanCaption = String(req.body?.caption ?? existing.caption).trim().slice(0, 2200);
+    const { caption, mediaUrl, mediaType } = req.body || {};
+    const updates: Partial<typeof posts.$inferInsert> = {
+      updatedAt: new Date(),
+    };
+    if (caption !== undefined) {
+      updates.caption = String(caption).trim().slice(0, 2200);
+    }
+    if (mediaUrl !== undefined) {
+      if (!mediaUrl || !validateSafeMediaUrl(String(mediaUrl))) {
+        return res.status(400).json({ error: 'Imagen o video inválido.' });
+      }
+      updates.mediaUrl = String(mediaUrl).trim();
+      updates.mediaType = mediaType === 'video' ? 'video' : 'image';
+    }
+
     const [updated] = await db
       .update(posts)
-      .set({ caption: cleanCaption, updatedAt: new Date() })
+      .set(updates)
       .where(eq(posts.id, postId))
       .returning();
 
@@ -258,6 +352,61 @@ socialRouter.delete('/posts/:id', requireAuth, async (req: AuthenticatedRequest,
   } catch (err) {
     console.error('Delete post error:', err);
     res.status(500).json({ error: 'No se pudo eliminar la publicación.' });
+  }
+});
+
+socialRouter.post('/posts/:id/repost', requireAuth, async (req: AuthenticatedRequest, res) => {
+  try {
+    const me = req.authUser!;
+    const postId = Number(req.params.id);
+    const [post] = await db.select().from(posts).where(eq(posts.id, postId)).limit(1);
+    if (!post || post.status !== 'published') {
+      return res.status(404).json({ error: 'Publicación no encontrada.' });
+    }
+
+    const [existingRepost] = await db
+      .select()
+      .from(reposts)
+      .where(and(eq(reposts.postId, postId), eq(reposts.userId, me.id)))
+      .limit(1);
+
+    let reposted = false;
+    if (existingRepost) {
+      await db.delete(reposts).where(eq(reposts.id, existingRepost.id));
+      reposted = false;
+    } else {
+      await db.insert(reposts).values({ postId, userId: me.id }).onConflictDoNothing();
+      reposted = true;
+      await createNotification({
+        recipientId: post.authorId,
+        actorId: me.id,
+        type: 'repost',
+        entityType: 'post',
+        entityId: post.id,
+        message: `@${me.username} reposteó tu publicación.`,
+      });
+    }
+
+    await recalculatePostCounts(postId);
+    const [updated] = await db.select().from(posts).where(eq(posts.id, postId)).limit(1);
+    res.json({ reposted, repostsCount: updated?.repostsCount ?? 0 });
+  } catch (err) {
+    console.error('Repost error:', err);
+    res.status(500).json({ error: 'No se pudo actualizar el repost.' });
+  }
+});
+
+socialRouter.delete('/posts/:id/repost', requireAuth, async (req: AuthenticatedRequest, res) => {
+  try {
+    const me = req.authUser!;
+    const postId = Number(req.params.id);
+    await db.delete(reposts).where(and(eq(reposts.postId, postId), eq(reposts.userId, me.id)));
+    await recalculatePostCounts(postId);
+    const [updated] = await db.select().from(posts).where(eq(posts.id, postId)).limit(1);
+    res.json({ reposted: false, repostsCount: updated?.repostsCount ?? 0 });
+  } catch (err) {
+    console.error('Delete repost error:', err);
+    res.status(500).json({ error: 'No se pudo eliminar el repost.' });
   }
 });
 
@@ -464,7 +613,7 @@ socialRouter.get('/stories', requireAuth, async (req: AuthenticatedRequest, res)
     const storyIds = activeStories.map((s) => s.id);
     const authorIds = [...new Set(activeStories.map((s) => s.authorId))];
 
-    const [authorRows, myViews, allViewCounts] = await Promise.all([
+    const [authorRows, myViews, allViewCounts, myLikes] = await Promise.all([
       db.select().from(users).where(inArray(users.id, authorIds)),
       db
         .select({ storyId: storyViews.storyId })
@@ -478,10 +627,15 @@ socialRouter.get('/stories', requireAuth, async (req: AuthenticatedRequest, res)
         .from(storyViews)
         .where(inArray(storyViews.storyId, storyIds))
         .groupBy(storyViews.storyId),
+      db
+        .select({ storyId: storyLikes.storyId })
+        .from(storyLikes)
+        .where(and(eq(storyLikes.userId, me.id), inArray(storyLikes.storyId, storyIds))),
     ]);
 
     const authorMap = new Map(authorRows.map((a) => [a.id, toPublicUser(a)]));
     const viewedSet = new Set(myViews.map((v) => v.storyId));
+    const likedSet = new Set(myLikes.map((l) => l.storyId));
     const countMap = new Map(allViewCounts.map((v) => [v.storyId, v.count]));
 
     const grouped = new Map<number, { author: any; stories: any[]; hasUnviewed: boolean }>();
@@ -496,6 +650,7 @@ socialRouter.get('/stories', requireAuth, async (req: AuthenticatedRequest, res)
       grouped.get(s.authorId)!.stories.push({
         ...s,
         viewed,
+        isLiked: likedSet.has(s.id),
         viewsCount: countMap.get(s.id) || 0,
       });
     }
@@ -533,10 +688,35 @@ socialRouter.get('/stories/archive', requireAuth, async (req: AuthenticatedReque
 socialRouter.post('/stories', requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
     const me = req.authUser!;
-    const { mediaUrl, mediaType, caption, hours } = req.body || {};
+    const {
+      mediaUrl,
+      mediaType,
+      caption,
+      hours,
+      location,
+      hashtags,
+      mentions,
+      musicTitle,
+      musicArtist,
+      musicPreviewUrl,
+      musicCoverUrl,
+      bgStyle,
+    } = req.body || {};
+
     if (!mediaUrl || !validateSafeMediaUrl(String(mediaUrl))) {
       return res.status(400).json({ error: 'Selecciona una foto o video válido para tu historia.' });
     }
+    if (musicPreviewUrl && !validateSafeMediaUrl(String(musicPreviewUrl))) {
+      return res.status(400).json({ error: 'URL de música inválida.' });
+    }
+    if (musicCoverUrl && !validateSafeMediaUrl(String(musicCoverUrl))) {
+      return res.status(400).json({ error: 'URL de portada musical inválida.' });
+    }
+
+    const cleanMentions: string[] = Array.isArray(mentions)
+      ? [...new Set(mentions.map((m) => String(m).trim().toLowerCase().replace(/^@/, '')).filter((m) => /^[a-z0-9_]{3,24}$/.test(m)))].slice(0, 10)
+      : [];
+
     const ttlHours = [6, 12, 24, 48].includes(Number(hours)) ? Number(hours) : 24;
     const [created] = await db
       .insert(stories)
@@ -545,9 +725,37 @@ socialRouter.post('/stories', requireAuth, async (req: AuthenticatedRequest, res
         mediaUrl: String(mediaUrl).trim(),
         mediaType: mediaType === 'video' ? 'video' : 'image',
         caption: String(caption || '').trim().slice(0, 300),
+        location: String(location || '').trim().slice(0, 80),
+        hashtags: String(hashtags || '').trim().slice(0, 140),
+        mentions: cleanMentions,
+        musicTitle: musicTitle ? String(musicTitle).trim().slice(0, 120) : null,
+        musicArtist: musicArtist ? String(musicArtist).trim().slice(0, 120) : null,
+        musicPreviewUrl: musicPreviewUrl ? String(musicPreviewUrl).trim() : null,
+        musicCoverUrl: musicCoverUrl ? String(musicCoverUrl).trim() : null,
+        bgStyle: String(bgStyle || '').trim().slice(0, 40),
         expiresAt: new Date(Date.now() + ttlHours * 3600 * 1000),
       })
       .returning();
+
+    if (cleanMentions.length > 0) {
+      const mentionedUsers = await db
+        .select({ id: users.id, username: users.username })
+        .from(users)
+        .where(inArray(users.username, cleanMentions));
+      for (const mu of mentionedUsers) {
+        if (mu.id !== me.id) {
+          await createNotification({
+            recipientId: mu.id,
+            actorId: me.id,
+            type: 'story_reply',
+            entityType: 'story',
+            entityId: created.id,
+            message: `@${me.username} te mencionó en su historia.`,
+          });
+        }
+      }
+    }
+
     res.status(201).json({ story: created });
   } catch (err) {
     console.error('Create story error:', err);
@@ -596,6 +804,215 @@ socialRouter.get('/stories/:id/viewers', requireAuth, async (req: AuthenticatedR
   } catch (err) {
     console.error('Story viewers error:', err);
     res.status(500).json({ error: 'Error al cargar vistas.' });
+  }
+});
+
+socialRouter.post('/stories/:id/like', requireAuth, async (req: AuthenticatedRequest, res) => {
+  try {
+    const me = req.authUser!;
+    const storyId = Number(req.params.id);
+    const [story] = await db.select().from(stories).where(eq(stories.id, storyId)).limit(1);
+    if (!story) return res.status(404).json({ error: 'Historia no encontrada.' });
+
+    const [existingLike] = await db
+      .select()
+      .from(storyLikes)
+      .where(and(eq(storyLikes.storyId, storyId), eq(storyLikes.userId, me.id)))
+      .limit(1);
+
+    let liked = false;
+    if (existingLike) {
+      await db.delete(storyLikes).where(eq(storyLikes.id, existingLike.id));
+      liked = false;
+    } else {
+      await db.insert(storyLikes).values({ storyId, userId: me.id }).onConflictDoNothing();
+      liked = true;
+      if (story.authorId !== me.id) {
+        await createNotification({
+          recipientId: story.authorId,
+          actorId: me.id,
+          type: 'like',
+          entityType: 'story',
+          entityId: story.id,
+          message: `@${me.username} dio me gusta a tu historia.`,
+        });
+      }
+    }
+
+    await db.execute(sql`
+      UPDATE stories
+      SET likes_count = (SELECT COUNT(*)::int FROM story_likes WHERE story_id = ${storyId})
+      WHERE id = ${storyId}
+    `);
+    const [updated] = await db.select({ likesCount: stories.likesCount }).from(stories).where(eq(stories.id, storyId)).limit(1);
+    res.json({ liked, likesCount: updated?.likesCount ?? 0 });
+  } catch (err) {
+    console.error('Story like error:', err);
+    res.status(500).json({ error: 'No se pudo actualizar el me gusta de la historia.' });
+  }
+});
+
+socialRouter.get('/stories/:id/likes', requireAuth, async (req: AuthenticatedRequest, res) => {
+  try {
+    const me = req.authUser!;
+    const storyId = Number(req.params.id);
+    const [story] = await db.select().from(stories).where(eq(stories.id, storyId)).limit(1);
+    if (!story) return res.status(404).json({ error: 'Historia no encontrada.' });
+    const [author] = await db.select().from(users).where(eq(users.id, story.authorId)).limit(1);
+    if (!author || !(await canViewUserContent(me.id, me.role, author))) {
+      return res.status(403).json({ error: 'Sin permiso para ver los me gusta.' });
+    }
+
+    const likes = await db
+      .select()
+      .from(storyLikes)
+      .where(eq(storyLikes.storyId, storyId))
+      .orderBy(desc(storyLikes.createdAt));
+
+    if (likes.length === 0) return res.json({ likes: [] });
+    const likerUsers = await db
+      .select()
+      .from(users)
+      .where(inArray(users.id, likes.map((l) => l.userId)));
+    const userMap = new Map(likerUsers.map((u) => [u.id, toPublicUser(u)]));
+
+    res.json({
+      likes: likes.map((l) => ({
+        createdAt: l.createdAt,
+        user: userMap.get(l.userId) || null,
+      })),
+    });
+  } catch (err) {
+    console.error('Story likes error:', err);
+    res.status(500).json({ error: 'Error al cargar los me gusta.' });
+  }
+});
+
+socialRouter.post('/stories/:id/react', requireAuth, async (req: AuthenticatedRequest, res) => {
+  try {
+    const me = req.authUser!;
+    const storyId = Number(req.params.id);
+    const emoji = String(req.body?.emoji || '').trim().slice(0, 12);
+    if (!emoji) return res.status(400).json({ error: 'Selecciona una reacción.' });
+
+    const [story] = await db.select().from(stories).where(eq(stories.id, storyId)).limit(1);
+    if (!story) return res.status(404).json({ error: 'Historia no encontrada.' });
+    if (story.authorId === me.id) return res.status(400).json({ error: 'No puedes reaccionar a tu propia historia.' });
+
+    const a = Math.min(me.id, story.authorId);
+    const b = Math.max(me.id, story.authorId);
+    let [conv] = await db
+      .select()
+      .from(conversations)
+      .where(and(eq(conversations.userAId, a), eq(conversations.userBId, b)))
+      .limit(1);
+    if (!conv) {
+      [conv] = await db.insert(conversations).values({ userAId: a, userBId: b }).returning();
+    }
+
+    const [msg] = await db
+      .insert(messages)
+      .values({
+        conversationId: conv.id,
+        senderId: me.id,
+        content: `Reaccionó ${emoji} a tu historia`,
+        mediaType: 'text',
+        storyReplyId: story.id,
+      })
+      .returning();
+
+    await db.update(conversations).set({ lastMessageAt: new Date() }).where(eq(conversations.id, conv.id));
+
+    sendToUser(story.authorId, 'message:new', {
+      conversationId: conv.id,
+      message: { ...msg, sender: toPublicUser(me) },
+    });
+
+    await createNotification({
+      recipientId: story.authorId,
+      actorId: me.id,
+      type: 'story_reply',
+      entityType: 'conversation',
+      entityId: conv.id,
+      message: `@${me.username} reaccionó ${emoji} a tu historia.`,
+    });
+
+    res.status(201).json({ ok: true, conversationId: conv.id });
+  } catch (err) {
+    console.error('Story react error:', err);
+    res.status(500).json({ error: 'No se pudo enviar la reacción.' });
+  }
+});
+
+socialRouter.post('/stories/:id/share', requireAuth, async (req: AuthenticatedRequest, res) => {
+  try {
+    const me = req.authUser!;
+    const storyId = Number(req.params.id);
+    const targetUserId = Number(req.body?.targetUserId);
+    if (!targetUserId || targetUserId === me.id) {
+      return res.status(400).json({ error: 'Destinatario inválido.' });
+    }
+
+    const [story] = await db.select().from(stories).where(eq(stories.id, storyId)).limit(1);
+    if (!story) return res.status(404).json({ error: 'Historia no encontrada.' });
+
+    const [storyAuthor] = await db.select().from(users).where(eq(users.id, story.authorId)).limit(1);
+    if (!storyAuthor || !(await canViewUserContent(me.id, me.role, storyAuthor))) {
+      return res.status(403).json({ error: 'No se puede compartir esta historia.' });
+    }
+
+    const blocked = await getBlockedIdsForUser(me.id);
+    if (blocked.has(targetUserId)) {
+      return res.status(403).json({ error: 'No puedes compartir historias con este usuario.' });
+    }
+
+    const [targetUser] = await db.select().from(users).where(eq(users.id, targetUserId)).limit(1);
+    if (!targetUser) return res.status(404).json({ error: 'Usuario destinatario no encontrado.' });
+
+    const a = Math.min(me.id, targetUserId);
+    const b = Math.max(me.id, targetUserId);
+    let [conv] = await db
+      .select()
+      .from(conversations)
+      .where(and(eq(conversations.userAId, a), eq(conversations.userBId, b)))
+      .limit(1);
+    if (!conv) {
+      [conv] = await db.insert(conversations).values({ userAId: a, userBId: b }).returning();
+    }
+
+    const [msg] = await db
+      .insert(messages)
+      .values({
+        conversationId: conv.id,
+        senderId: me.id,
+        content: `Compartió una historia de @${storyAuthor.username}${story.caption ? `: "${story.caption.slice(0, 80)}"` : ''}`,
+        mediaUrl: story.mediaType === 'image' ? story.mediaUrl : null,
+        mediaType: story.mediaType === 'image' ? 'image' : 'text',
+        storyReplyId: story.id,
+      })
+      .returning();
+
+    await db.update(conversations).set({ lastMessageAt: new Date() }).where(eq(conversations.id, conv.id));
+
+    sendToUser(targetUserId, 'message:new', {
+      conversationId: conv.id,
+      message: msg,
+      sender: toPublicUser(me),
+    });
+
+    await createNotification({
+      recipientId: targetUserId,
+      actorId: me.id,
+      type: 'message',
+      entityType: 'conversation',
+      entityId: conv.id,
+      message: `@${me.username} te compartió una historia de @${storyAuthor.username}.`,
+    });
+
+    res.status(201).json({ ok: true, conversationId: conv.id });
+  } catch (err) {
+    console.error('Share story error:', err);
+    res.status(500).json({ error: 'No se pudo compartir la historia.' });
   }
 });
 
@@ -943,21 +1360,69 @@ socialRouter.get('/users/:username', requireAuth, async (req: AuthenticatedReque
       .where(and(eq(posts.authorId, target.id), eq(posts.status, 'published')));
 
     const canView = await canViewUserContent(me.id, me.role, target);
+    const blocked = await getBlockedIdsForUser(me.id);
     let userPosts: any[] = [];
+    let userReposts: any[] = [];
+
     if (canView) {
-      const rawPosts = await db
-        .select()
-        .from(posts)
-        .where(and(eq(posts.authorId, target.id), eq(posts.status, 'published')))
-        .orderBy(desc(posts.createdAt))
-        .limit(60);
+      const [rawPosts, rawTargetReposts] = await Promise.all([
+        db
+          .select()
+          .from(posts)
+          .where(and(eq(posts.authorId, target.id), eq(posts.status, 'published')))
+          .orderBy(desc(posts.createdAt))
+          .limit(60),
+        db
+          .select()
+          .from(reposts)
+          .where(eq(reposts.userId, target.id))
+          .orderBy(desc(reposts.createdAt))
+          .limit(60),
+      ]);
       userPosts = await enrichPosts(rawPosts, me.id);
+
+      if (rawTargetReposts.length > 0) {
+        const repPostIds = [...new Set(rawTargetReposts.map((r) => r.postId))];
+        const repPosts = await db
+          .select()
+          .from(posts)
+          .where(and(eq(posts.status, 'published'), inArray(posts.id, repPostIds)));
+        const repAuthorIds = [...new Set(repPosts.map((p) => p.authorId))];
+        const repAuthorRows = repAuthorIds.length
+          ? await db.select().from(users).where(inArray(users.id, repAuthorIds))
+          : [];
+        const repAuthorMap = new Map(repAuthorRows.map((u) => [u.id, u]));
+        const visibleRepPosts: (typeof posts.$inferSelect)[] = [];
+        for (const p of repPosts) {
+          if (blocked.has(p.authorId)) continue;
+          const aRow = repAuthorMap.get(p.authorId);
+          if (aRow && (await canViewUserContent(me.id, me.role, aRow))) {
+            visibleRepPosts.push(p);
+          }
+        }
+        const enrichedRep = await enrichPosts(visibleRepPosts, me.id);
+        const repMap = new Map(enrichedRep.map((p) => [p.id, p]));
+        const targetPublic = toPublicUser(target);
+        userReposts = rawTargetReposts
+          .map((r) => {
+            const p = repMap.get(r.postId);
+            if (!p) return null;
+            return {
+              ...p,
+              repostedBy: targetPublic,
+              repostedAt: r.createdAt,
+              feedEntryId: `profile-repost-${r.id}`,
+            };
+          })
+          .filter(Boolean);
+      }
     }
 
     res.json({
       profile: target.id === me.id ? toSelfUser(target) : toPublicUser(target),
       stats: {
         postsCount: postsCountRow?.count || 0,
+        repostsCount: userReposts.length,
         followersCount: followersCountRow?.count || 0,
         followingCount: followingCountRow?.count || 0,
       },
@@ -968,6 +1433,7 @@ socialRouter.get('/users/:username', requireAuth, async (req: AuthenticatedReque
         canViewContent: canView,
       },
       posts: userPosts,
+      reposts: userReposts,
     });
   } catch (err) {
     console.error('Get profile error:', err);
@@ -982,6 +1448,7 @@ socialRouter.patch('/users/me', requireAuth, async (req: AuthenticatedRequest, r
       alias,
       bio,
       avatarUrl,
+      coverUrl,
       isPrivate,
       themePreference,
       allowMessagesFrom,
@@ -1001,6 +1468,12 @@ socialRouter.patch('/users/me', requireAuth, async (req: AuthenticatedRequest, r
         return res.status(400).json({ error: 'URL de avatar inválida.' });
       }
       updates.avatarUrl = String(avatarUrl || '').trim();
+    }
+    if (coverUrl !== undefined) {
+      if (coverUrl && !validateSafeMediaUrl(String(coverUrl))) {
+        return res.status(400).json({ error: 'URL de portada inválida.' });
+      }
+      updates.coverUrl = String(coverUrl || '').trim();
     }
     if (typeof isPrivate === 'boolean') updates.isPrivate = isPrivate;
     if (themePreference && ['light', 'dark', 'auto'].includes(String(themePreference))) {

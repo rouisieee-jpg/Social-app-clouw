@@ -3,16 +3,19 @@ import {
   Bookmark,
   Flag,
   Heart,
+  ImagePlus,
   MessageCircle,
   MoreHorizontal,
   Pencil,
+  Repeat2,
   Send,
   Share2,
   Trash2,
 } from 'lucide-react';
-import { apiFetch, formatRelativeTime, resolveMediaUrl } from '../lib/api';
+import { apiFetch, formatRelativeTime, resolveMediaUrl, uploadMediaFile } from '../lib/api';
 import { CommentItem, PostItem, PublicUser } from '../types/clouw';
 import { UserAvatar, VerificationBadge } from './BrandMark';
+import { ConfirmModal } from './ConfirmModal';
 
 export const PostCard: React.FC<{
   post: PostItem;
@@ -21,22 +24,48 @@ export const PostCard: React.FC<{
   onOpenProfile: (username: string) => void;
   onUpdated: (post: PostItem) => void;
   onDeleted: (postId: number) => void;
-}> = ({ post, currentUserId, currentUserRole, onOpenProfile, onUpdated, onDeleted }) => {
+  onRepostToggled?: (postId: number, reposted: boolean, repostsCount: number) => void;
+}> = ({
+  post,
+  currentUserId,
+  currentUserRole,
+  onOpenProfile,
+  onUpdated,
+  onDeleted,
+  onRepostToggled,
+}) => {
   const [showMenu, setShowMenu] = useState(false);
   const [editing, setEditing] = useState(false);
   const [editCaption, setEditCaption] = useState(post.caption);
+  const [editMediaUrl, setEditMediaUrl] = useState(post.mediaUrl);
+  const [editMediaType, setEditMediaType] = useState<'image' | 'video'>(post.mediaType);
+  const [uploadingEditMedia, setUploadingEditMedia] = useState(false);
+  const [savingEdit, setSavingEdit] = useState(false);
+
   const [showComments, setShowComments] = useState(false);
   const [comments, setComments] = useState<CommentItem[]>([]);
   const [loadingComments, setLoadingComments] = useState(false);
   const [commentText, setCommentText] = useState('');
   const [replyTo, setReplyTo] = useState<CommentItem | null>(null);
+  const [commentMenuId, setCommentMenuId] = useState<number | null>(null);
+
+  const [confirmDeletePost, setConfirmDeletePost] = useState(false);
+  const [confirmDeleteComment, setConfirmDeleteComment] = useState<CommentItem | null>(null);
+  const [confirmUnrepost, setConfirmUnrepost] = useState(false);
+  const [deletingBusy, setDeletingBusy] = useState(false);
+
   const [showReportModal, setShowReportModal] = useState(false);
   const [reportReason, setReportReason] = useState('Contenido inapropiado');
   const [reportDetails, setReportDetails] = useState('');
   const [toast, setToast] = useState('');
 
-  const canModify =
-    post.authorId === currentUserId || currentUserRole === 'owner' || currentUserRole === 'admin';
+  const isAdmin = currentUserRole === 'owner' || currentUserRole === 'admin';
+  const canModify = post.authorId === currentUserId || isAdmin;
+  const isRepostCard = Boolean(post.repostedBy);
+  const isEdited =
+    post.updatedAt &&
+    post.createdAt &&
+    new Date(post.updatedAt).getTime() - new Date(post.createdAt).getTime() > 5000;
 
   const triggerToast = (msg: string) => {
     setToast(msg);
@@ -58,6 +87,54 @@ export const PostCard: React.FC<{
       onUpdated({ ...post, isLiked: res.liked, likesCount: res.likesCount });
     } catch {
       onUpdated({ ...post, isLiked: prevLiked, likesCount: prevCount });
+    }
+  };
+
+  const handleToggleRepost = async () => {
+    const prevReposted = Boolean(post.isReposted);
+    const prevCount = post.repostsCount ?? 0;
+    const optimisticReposted = !prevReposted;
+    const optimisticCount = prevReposted ? Math.max(0, prevCount - 1) : prevCount + 1;
+
+    onUpdated({
+      ...post,
+      isReposted: optimisticReposted,
+      repostsCount: optimisticCount,
+    });
+
+    try {
+      const res = await apiFetch<{ reposted: boolean; repostsCount: number }>(
+        `/api/posts/${post.id}/repost`,
+        { method: 'POST' }
+      );
+      onUpdated({
+        ...post,
+        isReposted: res.reposted,
+        repostsCount: res.repostsCount,
+      });
+      onRepostToggled?.(post.id, res.reposted, res.repostsCount);
+      triggerToast(res.reposted ? 'Reposteado en tu perfil' : 'Repost eliminado');
+    } catch (err: any) {
+      onUpdated({ ...post, isReposted: prevReposted, repostsCount: prevCount });
+      triggerToast(err.message || 'No se pudo repostear');
+    }
+  };
+
+  const handleRemoveOwnRepost = async () => {
+    setDeletingBusy(true);
+    try {
+      const res = await apiFetch<{ reposted: boolean; repostsCount: number }>(
+        `/api/posts/${post.id}/repost`,
+        { method: 'DELETE' }
+      );
+      setConfirmUnrepost(false);
+      onUpdated({ ...post, isReposted: false, repostsCount: res.repostsCount });
+      onRepostToggled?.(post.id, false, res.repostsCount);
+      triggerToast('Repost eliminado');
+    } catch (err: any) {
+      triggerToast(err.message || 'No se pudo eliminar el repost');
+    } finally {
+      setDeletingBusy(false);
     }
   };
 
@@ -124,26 +201,73 @@ export const PostCard: React.FC<{
     }
   };
 
+  const handleDeleteComment = async () => {
+    if (!confirmDeleteComment) return;
+    setDeletingBusy(true);
+    try {
+      await apiFetch(`/api/comments/${confirmDeleteComment.id}`, { method: 'DELETE' });
+      setComments((prev) => prev.filter((c) => c.id !== confirmDeleteComment.id));
+      onUpdated({ ...post, commentsCount: Math.max(0, post.commentsCount - 1) });
+      setConfirmDeleteComment(null);
+      triggerToast('Comentario eliminado');
+    } catch (err: any) {
+      triggerToast(err.message || 'No se pudo eliminar el comentario');
+    } finally {
+      setDeletingBusy(false);
+    }
+  };
+
+  const handleEditMediaUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingEditMedia(true);
+    try {
+      const res = await uploadMediaFile(file);
+      setEditMediaUrl(res.url);
+      setEditMediaType(res.mediaType === 'video' ? 'video' : 'image');
+    } catch (err: any) {
+      triggerToast(err.message || 'Error al subir archivo');
+    } finally {
+      setUploadingEditMedia(false);
+    }
+  };
+
   const handleSaveEdit = async () => {
+    setSavingEdit(true);
     try {
       const res = await apiFetch<{ post: PostItem }>(`/api/posts/${post.id}`, {
         method: 'PATCH',
-        body: JSON.stringify({ caption: editCaption }),
+        body: JSON.stringify({
+          caption: editCaption,
+          mediaUrl: editMediaUrl,
+          mediaType: editMediaType,
+        }),
       });
-      onUpdated(res.post);
+      onUpdated({
+        ...res.post,
+        repostedBy: post.repostedBy,
+        repostedAt: post.repostedAt,
+        feedEntryId: post.feedEntryId,
+      });
       setEditing(false);
       triggerToast('Publicación actualizada');
     } catch (err: any) {
       triggerToast(err.message || 'Error al editar');
+    } finally {
+      setSavingEdit(false);
     }
   };
 
   const handleDelete = async () => {
+    setDeletingBusy(true);
     try {
       await apiFetch(`/api/posts/${post.id}`, { method: 'DELETE' });
+      setConfirmDeletePost(false);
       onDeleted(post.id);
     } catch (err: any) {
       triggerToast(err.message || 'No se pudo eliminar');
+    } finally {
+      setDeletingBusy(false);
     }
   };
 
@@ -170,7 +294,44 @@ export const PostCard: React.FC<{
   const author: PublicUser | null = post.author;
 
   return (
-    <article className="border-b border-[#E6E0F4] dark:border-[#242133] pb-6 mb-6">
+    <article
+      className={`mb-6 transition-colors ${
+        isRepostCard
+          ? 'rounded-3xl bg-[#F9F7FE] dark:bg-[#13111B] border border-[#DFD6FA] dark:border-[#2C2740] p-3.5 sm:p-4'
+          : 'border-b border-[#E6E0F4] dark:border-[#242133] pb-6'
+      }`}
+    >
+      {/* Visual Repost Banner */}
+      {post.repostedBy && (
+        <div className="flex items-center justify-between gap-2 mb-3 pb-2 border-b border-[#E6E0F4]/70 dark:border-[#2A253D] text-xs">
+          <button
+            type="button"
+            onClick={() => post.repostedBy && onOpenProfile(post.repostedBy.username)}
+            className="inline-flex items-center gap-1.5 font-semibold text-[#6F5EB5] dark:text-[#BDB0F2] hover:underline min-w-0"
+          >
+            <Repeat2 size={14} className="shrink-0" />
+            <span className="truncate">
+              Reposteado por {post.repostedBy.id === currentUserId ? 'ti' : `@${post.repostedBy.username}`}
+            </span>
+            {post.repostedAt && (
+              <span className="font-normal text-[#68617F] dark:text-[#A29BB8] shrink-0">
+                · {formatRelativeTime(post.repostedAt)}
+              </span>
+            )}
+          </button>
+
+          {post.repostedBy.id === currentUserId && (
+            <button
+              type="button"
+              onClick={() => setConfirmUnrepost(true)}
+              className="text-[11px] font-medium text-[#C84361] hover:underline shrink-0"
+            >
+              Quitar repost
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Header */}
       <div className="flex items-center justify-between px-1 mb-3">
         <button
@@ -194,6 +355,12 @@ export const PostCard: React.FC<{
               <span className="truncate">@{author?.username}</span>
               <span aria-hidden="true">·</span>
               <span>{formatRelativeTime(post.createdAt)}</span>
+              {isEdited && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>Editado</span>
+                </>
+              )}
             </div>
           </div>
         </button>
@@ -202,14 +369,27 @@ export const PostCard: React.FC<{
           <button
             type="button"
             onClick={() => setShowMenu(!showMenu)}
-            className="p-2.5 rounded-full hover:bg-[#F7F5FC] dark:hover:bg-[#1D1B28] text-[#68617F] dark:text-[#A29BB8]"
+            className="p-2.5 rounded-full hover:bg-[#F7F5FC] dark:hover:bg-[#1D1B28] text-[#68617F] dark:text-[#A29BB8] min-h-[40px] min-w-[40px] flex items-center justify-center"
             aria-label="Opciones de publicación"
           >
             <MoreHorizontal size={18} />
           </button>
 
           {showMenu && (
-            <div className="absolute right-0 mt-1 w-48 rounded-2xl bg-white dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] py-1.5 z-20 shadow-lg">
+            <div className="absolute right-0 mt-1 w-52 rounded-2xl bg-white dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] py-1.5 z-20 shadow-lg">
+              {post.isReposted && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowMenu(false);
+                    setConfirmUnrepost(true);
+                  }}
+                  className="w-full px-4 py-2.5 text-left text-xs font-medium flex items-center gap-2 hover:bg-[#F7F5FC] dark:hover:bg-[#242133]"
+                >
+                  <Repeat2 size={14} />
+                  <span>Eliminar mi repost</span>
+                </button>
+              )}
               {canModify && (
                 <>
                   <button
@@ -217,18 +397,20 @@ export const PostCard: React.FC<{
                     onClick={() => {
                       setShowMenu(false);
                       setEditCaption(post.caption);
+                      setEditMediaUrl(post.mediaUrl);
+                      setEditMediaType(post.mediaType);
                       setEditing(true);
                     }}
                     className="w-full px-4 py-2.5 text-left text-xs font-medium flex items-center gap-2 hover:bg-[#F7F5FC] dark:hover:bg-[#242133]"
                   >
                     <Pencil size={14} />
-                    <span>Editar descripción</span>
+                    <span>Editar publicación</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => {
                       setShowMenu(false);
-                      handleDelete();
+                      setConfirmDeletePost(true);
                     }}
                     className="w-full px-4 py-2.5 text-left text-xs font-medium text-[#C84361] flex items-center gap-2 hover:bg-[#FFF1F4] dark:hover:bg-[#2C161E]"
                   >
@@ -253,20 +435,33 @@ export const PostCard: React.FC<{
         </div>
       </div>
 
-      {/* Media */}
+      {/* Media (or Media Editor preview when editing) */}
       <div
-        onDoubleClick={handleToggleLike}
-        className="rounded-3xl overflow-hidden bg-[#F7F5FC] dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#242133]"
+        onDoubleClick={!editing ? handleToggleLike : undefined}
+        className="relative rounded-3xl overflow-hidden bg-[#F7F5FC] dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#242133]"
       >
-        {post.mediaType === 'video' ? (
-          <video src={resolveMediaUrl(post.mediaUrl)} controls playsInline className="w-full max-h-[560px] object-contain bg-black" />
+        {(editing ? editMediaType : post.mediaType) === 'video' ? (
+          <video
+            src={resolveMediaUrl(editing ? editMediaUrl : post.mediaUrl)}
+            controls
+            playsInline
+            className="w-full max-h-[560px] object-contain bg-black"
+          />
         ) : (
           <img
-            src={resolveMediaUrl(post.mediaUrl)}
+            src={resolveMediaUrl(editing ? editMediaUrl : post.mediaUrl)}
             alt={post.caption || `Publicación de ${author?.alias || 'usuario'}`}
             referrerPolicy="no-referrer"
             className="w-full max-h-[580px] object-cover"
           />
+        )}
+
+        {editing && (
+          <label className="absolute bottom-3 right-3 cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-black/70 hover:bg-black/85 text-white text-xs font-semibold backdrop-blur-sm">
+            <ImagePlus size={14} />
+            <span>{uploadingEditMedia ? 'Subiendo...' : 'Cambiar foto o video'}</span>
+            <input type="file" accept="image/*,video/*" onChange={handleEditMediaUpload} className="hidden" />
+          </label>
         )}
       </div>
 
@@ -297,6 +492,20 @@ export const PostCard: React.FC<{
 
           <button
             type="button"
+            onClick={handleToggleRepost}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl transition-colors min-h-[40px] ${
+              post.isReposted
+                ? 'text-[#6F5EB5] dark:text-[#BDB0F2] bg-[#EFEBF9] dark:bg-[#231F33]'
+                : 'text-[#191625] dark:text-[#F4F2FA] hover:bg-[#F7F5FC] dark:hover:bg-[#1D1B28]'
+            }`}
+            title={post.isReposted ? 'Quitar repost' : 'Repostear'}
+          >
+            <Repeat2 size={20} />
+            <span className="text-xs font-semibold tabular-nums">{post.repostsCount ?? 0}</span>
+          </button>
+
+          <button
+            type="button"
             onClick={handleShare}
             className="inline-flex items-center justify-center p-2 rounded-xl hover:bg-[#F7F5FC] dark:hover:bg-[#1D1B28] transition-colors min-h-[40px] min-w-[40px]"
             aria-label="Compartir"
@@ -322,25 +531,27 @@ export const PostCard: React.FC<{
         {editing ? (
           <div className="space-y-2 mt-2">
             <textarea
-              rows={2}
+              rows={3}
               value={editCaption}
               onChange={(e) => setEditCaption(e.target.value)}
-              className="w-full rounded-xl bg-[#F7F5FC] dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2 text-sm"
+              placeholder="Escribe una descripción..."
+              className="w-full rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2 text-sm"
             />
             <div className="flex gap-2 justify-end">
               <button
                 type="button"
                 onClick={() => setEditing(false)}
-                className="px-3 py-1.5 text-xs rounded-lg text-[#68617F]"
+                className="px-3.5 py-2 text-xs rounded-xl text-[#68617F] hover:bg-[#F7F5FC] dark:hover:bg-[#1D1B28]"
               >
                 Cancelar
               </button>
               <button
                 type="button"
+                disabled={savingEdit || uploadingEditMedia}
                 onClick={handleSaveEdit}
-                className="px-3.5 py-1.5 text-xs rounded-lg bg-[#8B7EC8] text-white font-medium"
+                className="px-4 py-2 text-xs rounded-xl bg-[#8B7EC8] text-white font-semibold disabled:opacity-50"
               >
-                Guardar
+                {savingEdit ? 'Guardando...' : 'Guardar cambios'}
               </button>
             </div>
           </div>
@@ -369,43 +580,76 @@ export const PostCard: React.FC<{
             <p className="text-xs text-[#68617F] dark:text-[#A29BB8]">Sé la primera persona en comentar.</p>
           ) : (
             <div className="space-y-2.5 max-h-64 overflow-y-auto pr-1">
-              {comments.map((c) => (
-                <div
-                  key={c.id}
-                  className={`flex items-start gap-2.5 ${c.parentCommentId ? 'ml-7 pl-3 border-l border-[#E6E0F4] dark:border-[#2A2738]' : ''}`}
-                >
-                  <UserAvatar user={c.author} size="xs" />
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-1.5 flex-wrap">
+              {comments.map((c) => {
+                const canDeleteComment = c.authorId === currentUserId || isAdmin;
+                return (
+                  <div
+                    key={c.id}
+                    className={`flex items-start gap-2.5 ${c.parentCommentId ? 'ml-7 pl-3 border-l border-[#E6E0F4] dark:border-[#2A2738]' : ''}`}
+                  >
+                    <UserAvatar user={c.author} size="xs" />
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <button
+                            type="button"
+                            onClick={() => c.author && onOpenProfile(c.author.username)}
+                            className="text-xs font-semibold hover:underline"
+                          >
+                            @{c.author?.username}
+                          </button>
+                          <VerificationBadge
+                            badge={c.author?.verificationBadge}
+                            isVerified={c.author?.isVerified}
+                            isBot={c.author?.isBot}
+                            isOfficial={c.author?.isOfficial}
+                            size={12}
+                          />
+                          <span className="text-[11px] text-[#68617F] dark:text-[#A29BB8]">
+                            {formatRelativeTime(c.createdAt)}
+                          </span>
+                        </div>
+
+                        {canDeleteComment && (
+                          <div className="relative">
+                            <button
+                              type="button"
+                              onClick={() => setCommentMenuId(commentMenuId === c.id ? null : c.id)}
+                              className="p-1 rounded-lg text-[#68617F] hover:bg-[#F7F5FC] dark:hover:bg-[#1E1C2B]"
+                              aria-label="Opciones del comentario"
+                            >
+                              <MoreHorizontal size={14} />
+                            </button>
+                            {commentMenuId === c.id && (
+                              <div className="absolute right-0 mt-1 w-40 rounded-xl bg-white dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] py-1 z-20 shadow-lg">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setCommentMenuId(null);
+                                    setConfirmDeleteComment(c);
+                                  }}
+                                  className="w-full px-3 py-2 text-left text-xs font-medium text-[#C84361] flex items-center gap-1.5 hover:bg-[#FFF1F4] dark:hover:bg-[#2C161E]"
+                                >
+                                  <Trash2 size={13} />
+                                  <span>Eliminar comentario</span>
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                      <p className="text-xs text-[#191625] dark:text-[#E5E0F5] mt-0.5">{c.content}</p>
                       <button
                         type="button"
-                        onClick={() => c.author && onOpenProfile(c.author.username)}
-                        className="text-xs font-semibold hover:underline"
+                        onClick={() => setReplyTo(c)}
+                        className="text-[11px] font-medium text-[#8B7EC8] mt-1"
                       >
-                        @{c.author?.username}
+                        Responder
                       </button>
-                      <VerificationBadge
-                        badge={c.author?.verificationBadge}
-                        isVerified={c.author?.isVerified}
-                        isBot={c.author?.isBot}
-                        isOfficial={c.author?.isOfficial}
-                        size={12}
-                      />
-                      <span className="text-[11px] text-[#68617F] dark:text-[#A29BB8]">
-                        {formatRelativeTime(c.createdAt)}
-                      </span>
                     </div>
-                    <p className="text-xs text-[#191625] dark:text-[#E5E0F5] mt-0.5">{c.content}</p>
-                    <button
-                      type="button"
-                      onClick={() => setReplyTo(c)}
-                      className="text-[11px] font-medium text-[#8B7EC8] mt-1"
-                    >
-                      Responder
-                    </button>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
 
@@ -442,6 +686,37 @@ export const PostCard: React.FC<{
           {toast}
         </div>
       )}
+
+      {/* Confirmations */}
+      <ConfirmModal
+        open={confirmDeletePost}
+        title="Eliminar publicación"
+        message="¿Seguro que deseas eliminar esta publicación permanentemente? Se borrarán también sus comentarios y me gusta."
+        confirmLabel="Sí, eliminar"
+        loading={deletingBusy}
+        onCancel={() => setConfirmDeletePost(false)}
+        onConfirm={handleDelete}
+      />
+
+      <ConfirmModal
+        open={Boolean(confirmDeleteComment)}
+        title="Eliminar comentario"
+        message="¿Deseas eliminar este comentario permanentemente?"
+        confirmLabel="Sí, eliminar"
+        loading={deletingBusy}
+        onCancel={() => setConfirmDeleteComment(null)}
+        onConfirm={handleDeleteComment}
+      />
+
+      <ConfirmModal
+        open={confirmUnrepost}
+        title="Quitar repost"
+        message="¿Quieres quitar esta publicación de tus reposts?"
+        confirmLabel="Quitar repost"
+        loading={deletingBusy}
+        onCancel={() => setConfirmUnrepost(false)}
+        onConfirm={handleRemoveOwnRepost}
+      />
 
       {/* Report Modal */}
       {showReportModal && (

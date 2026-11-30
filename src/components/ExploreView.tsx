@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Film, Search, X } from 'lucide-react';
+import { Film, Hash, Layers, Search, X } from 'lucide-react';
 import { apiFetch, resolveMediaUrl } from '../lib/api';
 import { PostItem, PublicUser, SelfUser } from '../types/clouw';
 import { UserAvatar, VerificationBadge } from './BrandMark';
@@ -8,10 +8,12 @@ import { PostCard } from './PostCard';
 export const ExploreView: React.FC<{
   me: SelfUser;
   onOpenProfile: (username: string) => void;
-}> = ({ me, onOpenProfile }) => {
+  onOpenHashtag?: (tag: string) => void;
+}> = ({ me, onOpenProfile, onOpenHashtag }) => {
   const [query, setQuery] = useState('');
   const [posts, setPosts] = useState<PostItem[]>([]);
   const [recommended, setRecommended] = useState<PublicUser[]>([]);
+  const [trendingTags, setTrendingTags] = useState<{ tag: string; count: number }[]>([]);
   const [searchResults, setSearchResults] = useState<PublicUser[] | null>(null);
   const [selectedPost, setSelectedPost] = useState<PostItem | null>(null);
   const [loading, setLoading] = useState(true);
@@ -19,10 +21,14 @@ export const ExploreView: React.FC<{
 
   useEffect(() => {
     setLoading(true);
-    apiFetch<{ posts: PostItem[]; recommendedUsers: PublicUser[] }>('/api/posts/explore')
-      .then((res) => {
-        setPosts(res.posts);
-        setRecommended(res.recommendedUsers);
+    Promise.all([
+      apiFetch<{ posts: PostItem[]; recommendedUsers: PublicUser[] }>('/api/posts/explore'),
+      apiFetch<{ suggestions: { tag: string; count: number }[] }>('/api/posts/hashtags/suggestions'),
+    ])
+      .then(([exploreRes, tagRes]) => {
+        setPosts(exploreRes.posts || []);
+        setRecommended(exploreRes.recommendedUsers || []);
+        setTrendingTags(tagRes.suggestions || []);
       })
       .catch(() => {})
       .finally(() => setLoading(false));
@@ -117,6 +123,35 @@ export const ExploreView: React.FC<{
         </div>
       ) : (
         <>
+          {/* Trending Hashtags */}
+          {trendingTags.length > 0 && (
+            <section>
+              <div className="flex items-center gap-1.5 mb-2">
+                <Hash size={14} className="text-[#8B7EC8]" />
+                <h3 className="text-xs font-semibold text-[#68617F] dark:text-[#A29BB8]">
+                  Hashtags populares
+                </h3>
+              </div>
+              <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+                {trendingTags.map((t) => (
+                  <button
+                    key={t.tag}
+                    type="button"
+                    onClick={() => onOpenHashtag?.(t.tag)}
+                    className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#F7F5FC] dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#242133] hover:border-[#8B7EC8] text-xs font-medium transition-colors"
+                  >
+                    <span className="text-[#8B7EC8] font-semibold">#{t.tag}</span>
+                    {t.count > 0 && (
+                      <span className="text-[10px] text-[#68617F] dark:text-[#A29BB8] tabular-nums">
+                        {t.count}
+                      </span>
+                    )}
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+
           {/* Recommended Accounts */}
           {recommended.length > 0 && (
             <section>
@@ -202,6 +237,11 @@ export const ExploreView: React.FC<{
                         className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
                       />
                     )}
+                    {p.mediaItems && p.mediaItems.length > 1 && (
+                      <span className="absolute top-2 left-2 p-1 rounded-full bg-black/55 text-white">
+                        <Layers size={12} />
+                      </span>
+                    )}
                   </button>
                 ))}
               </div>
@@ -212,7 +252,7 @@ export const ExploreView: React.FC<{
 
       {/* Selected Post Detail Modal */}
       {selectedPost && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-sm p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-sm p-4 safe-pt safe-pb overflow-y-auto">
           <div className="w-full max-w-lg rounded-3xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] p-5 max-h-[90vh] overflow-y-auto">
             <div className="flex justify-end mb-2">
               <button
@@ -230,6 +270,10 @@ export const ExploreView: React.FC<{
               onOpenProfile={(uname) => {
                 setSelectedPost(null);
                 onOpenProfile(uname);
+              }}
+              onOpenHashtag={(tag) => {
+                setSelectedPost(null);
+                onOpenHashtag?.(tag);
               }}
               onUpdated={(updated) => {
                 setSelectedPost(updated);

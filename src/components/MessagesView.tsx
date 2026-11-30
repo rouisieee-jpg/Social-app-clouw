@@ -9,14 +9,12 @@ import {
   Music,
   Palette,
   Pencil,
-  Play,
   Plus,
   Reply,
   RotateCcw,
   Search,
   Send,
   ShieldAlert,
-  Square,
   Trash2,
   X,
 } from 'lucide-react';
@@ -25,13 +23,13 @@ import {
   ChatThemeConfig,
   ConversationItem,
   MessageItem,
-  MusicTrack,
   NoteItem,
   PublicUser,
   SelfUser,
 } from '../types/clouw';
 import { UserAvatar, VerificationBadge } from './BrandMark';
 import { ConfirmModal } from './ConfirmModal';
+import { formatSec, MusicBadgePlayer, MusicFragmentPicker, MusicSelection } from './MusicFragmentPicker';
 
 const NOTE_BG_PRESETS: Record<string, { label: string; bg: string; defaultText: string }> = {
   lavender: { label: 'Lavanda', bg: 'bg-[#EFEBF9] border-[#D8CFF2]', defaultText: '#2A224A' },
@@ -102,14 +100,10 @@ export const MessagesView: React.FC<{
   const [noteFont, setNoteFont] = useState<'sans' | 'serif' | 'mono' | 'script'>('sans');
   const [noteGif, setNoteGif] = useState('');
   const [noteHours, setNoteHours] = useState(24);
-  const [musicSearchQ, setMusicSearchQ] = useState('');
-  const [musicTracks, setMusicTracks] = useState<MusicTrack[]>([]);
-  const [selectedMusic, setSelectedMusic] = useState<MusicTrack | null>(null);
+  const [noteMusic, setNoteMusic] = useState<MusicSelection | null>(null);
   const [viewingNote, setViewingNote] = useState<NoteItem | null>(null);
   const [noteReplyText, setNoteReplyText] = useState('');
-  const [playingAudioUrl, setPlayingAudioUrl] = useState<string | null>(null);
 
-  const audioRef = useRef<HTMLAudioElement | null>(null);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
@@ -360,32 +354,6 @@ export const MessagesView: React.FC<{
     }
   };
 
-  const handleSearchMusic = async () => {
-    if (!musicSearchQ.trim()) return;
-    try {
-      const res = await apiFetch<{ tracks: MusicTrack[] }>(
-        `/api/music/search?q=${encodeURIComponent(musicSearchQ.trim())}`
-      );
-      setMusicTracks(res.tracks || []);
-    } catch {
-      // Ignore
-    }
-  };
-
-  const togglePlayAudio = (url: string) => {
-    if (!url) return;
-    if (playingAudioUrl === url) {
-      audioRef.current?.pause();
-      setPlayingAudioUrl(null);
-    } else {
-      if (audioRef.current) {
-        audioRef.current.src = url;
-        audioRef.current.play().catch(() => {});
-        setPlayingAudioUrl(url);
-      }
-    }
-  };
-
   const handleCreateNote = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
@@ -397,17 +365,19 @@ export const MessagesView: React.FC<{
           textColor: noteTextColor,
           fontStyle: noteFont,
           gifUrl: noteGif || null,
-          musicTitle: selectedMusic?.title || null,
-          musicArtist: selectedMusic?.artist || null,
-          musicPreviewUrl: selectedMusic?.previewUrl || null,
-          musicCoverUrl: selectedMusic?.coverUrl || null,
+          musicTitle: noteMusic?.musicTitle || null,
+          musicArtist: noteMusic?.musicArtist || null,
+          musicPreviewUrl: noteMusic?.musicPreviewUrl || null,
+          musicCoverUrl: noteMusic?.musicCoverUrl || null,
+          musicStartSec: noteMusic?.musicStartSec ?? 0,
+          musicDurationSec: noteMusic?.musicDurationSec ?? 15,
           hours: noteHours,
         }),
       });
       setShowNoteComposer(false);
       setNoteContent('');
       setNoteGif('');
-      setSelectedMusic(null);
+      setNoteMusic(null);
       loadInbox();
     } catch {
       // Ignore
@@ -459,7 +429,6 @@ export const MessagesView: React.FC<{
 
   return (
     <div className="space-y-4">
-      <audio ref={audioRef} onEnded={() => setPlayingAudioUrl(null)} className="hidden" />
 
       {/* Top Notes Strip (Inbox view) */}
       <div>
@@ -620,7 +589,7 @@ export const MessagesView: React.FC<{
           onClick={() => setMsgMenuId(null)}
         >
           {/* Sticky Fullscreen Chat Header */}
-          <div className="shrink-0 flex items-center justify-between px-4 py-3 border-b border-black/10 dark:border-white/10 backdrop-blur-md bg-inherit/90">
+          <div className="shrink-0 px-4 pb-3 pt-3 safe-pt flex items-center justify-between border-b border-black/10 dark:border-white/10 backdrop-blur-md bg-inherit/90">
             <div className="flex items-center gap-2.5 min-w-0">
               <button
                 type="button"
@@ -961,7 +930,7 @@ export const MessagesView: React.FC<{
           {/* Sticky Bottom Composer */}
           <form
             onSubmit={(e) => handleSendMessage(e)}
-            className="shrink-0 p-3 border-t border-black/10 dark:border-white/10 flex items-center gap-2 backdrop-blur-md bg-inherit/95"
+            className="shrink-0 px-3 pt-3 pb-3 safe-pb-keyboard border-t border-black/10 dark:border-white/10 flex items-center gap-2 backdrop-blur-md bg-inherit/95"
           >
             {!editingMsg && (
               <>
@@ -1143,10 +1112,10 @@ export const MessagesView: React.FC<{
 
       {/* Note Composer Modal */}
       {showNoteComposer && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 safe-pt safe-pb-keyboard overflow-y-auto">
           <form
             onSubmit={handleCreateNote}
-            className="w-full max-w-md rounded-3xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] p-5 space-y-4 max-h-[90vh] overflow-y-auto"
+            className="w-full max-w-md rounded-3xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] p-5 space-y-4 max-h-[88vh] overflow-y-auto"
           >
             <div className="flex items-center justify-between">
               <h3 className="text-base font-semibold">Compartir nota</h3>
@@ -1172,11 +1141,11 @@ export const MessagesView: React.FC<{
               >
                 {noteContent || 'Escribe un pensamiento breve...'}
               </p>
-              {selectedMusic && (
+              {noteMusic && (
                 <div className="inline-flex items-center gap-2 text-xs font-medium opacity-90">
                   <Music size={13} />
                   <span>
-                    {selectedMusic.title} · {selectedMusic.artist}
+                    {noteMusic.musicTitle} · {noteMusic.musicArtist} ({formatSec(noteMusic.musicStartSec)}–{formatSec(noteMusic.musicStartSec + noteMusic.musicDurationSec)})
                   </span>
                 </div>
               )}
@@ -1240,62 +1209,13 @@ export const MessagesView: React.FC<{
               </div>
             </div>
 
-            <div className="space-y-2 pt-2 border-t border-[#E6E0F4] dark:border-[#2A2738]">
-              <p className="text-xs font-semibold flex items-center gap-1.5">
-                <Music size={14} className="text-[#8B7EC8]" />
-                <span>Agregar canción (catálogo musical real)</span>
-              </p>
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={musicSearchQ}
-                  onChange={(e) => setMusicSearchQ(e.target.value)}
-                  placeholder="Buscar canción o artista..."
-                  className="flex-1 rounded-xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2 text-xs"
-                />
-                <button
-                  type="button"
-                  onClick={handleSearchMusic}
-                  className="px-3.5 py-2 rounded-xl bg-[#8B7EC8] text-white text-xs font-medium"
-                >
-                  Buscar
-                </button>
-              </div>
-              {musicTracks.length > 0 && (
-                <div className="max-h-36 overflow-y-auto space-y-1.5">
-                  {musicTracks.map((t) => (
-                    <div
-                      key={t.trackId}
-                      className={`flex items-center justify-between p-2 rounded-xl border text-xs ${
-                        selectedMusic?.trackId === t.trackId
-                          ? 'border-[#8B7EC8] bg-[#EFEBF9] dark:bg-[#242133]'
-                          : 'border-[#E6E0F4] dark:border-[#2A2738]'
-                      }`}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => setSelectedMusic(t)}
-                        className="flex items-center gap-2 text-left min-w-0 flex-1"
-                      >
-                        <img src={t.coverUrl} alt="" className="w-8 h-8 rounded-lg object-cover shrink-0" />
-                        <div className="min-w-0">
-                          <p className="font-semibold truncate">{t.title}</p>
-                          <p className="text-[11px] text-[#68617F] truncate">{t.artist}</p>
-                        </div>
-                      </button>
-                      {t.previewUrl && (
-                        <button
-                          type="button"
-                          onClick={() => togglePlayAudio(t.previewUrl)}
-                          className="p-1.5 text-[#8B7EC8]"
-                        >
-                          {playingAudioUrl === t.previewUrl ? <Square size={14} /> : <Play size={14} />}
-                        </button>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
+            <div className="pt-2 border-t border-[#E6E0F4] dark:border-[#2A2738]">
+              <MusicFragmentPicker
+                value={noteMusic}
+                onChange={setNoteMusic}
+                allowedDurations={[5, 10, 15, 30]}
+                compact
+              />
             </div>
 
             <div className="flex items-center justify-between text-xs">
@@ -1332,7 +1252,7 @@ export const MessagesView: React.FC<{
 
       {/* Note Viewer Modal */}
       {viewingNote && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 safe-pt safe-pb-keyboard">
           <div className="w-full max-w-sm rounded-3xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] p-5 space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
@@ -1372,23 +1292,15 @@ export const MessagesView: React.FC<{
                 <img src={resolveMediaUrl(viewingNote.gifUrl)} alt="GIF" className="mx-auto max-h-40 rounded-xl" />
               )}
               {viewingNote.musicTitle && (
-                <div className="flex items-center justify-center gap-3 pt-1">
-                  {viewingNote.musicCoverUrl && (
-                    <img src={viewingNote.musicCoverUrl} alt="" className="w-10 h-10 rounded-lg object-cover" />
-                  )}
-                  <div className="text-left text-xs">
-                    <p className="font-semibold">{viewingNote.musicTitle}</p>
-                    <p className="opacity-80">{viewingNote.musicArtist}</p>
-                  </div>
-                  {viewingNote.musicPreviewUrl && (
-                    <button
-                      type="button"
-                      onClick={() => togglePlayAudio(viewingNote.musicPreviewUrl!)}
-                      className="p-2 rounded-full bg-black/10"
-                    >
-                      {playingAudioUrl === viewingNote.musicPreviewUrl ? <Square size={14} /> : <Play size={14} />}
-                    </button>
-                  )}
+                <div className="flex justify-center pt-1 text-[#191625] dark:text-[#F4F2FA]">
+                  <MusicBadgePlayer
+                    title={viewingNote.musicTitle}
+                    artist={viewingNote.musicArtist}
+                    previewUrl={viewingNote.musicPreviewUrl}
+                    coverUrl={viewingNote.musicCoverUrl}
+                    startSec={viewingNote.musicStartSec ?? 0}
+                    durationSec={viewingNote.musicDurationSec ?? 15}
+                  />
                 </div>
               )}
             </div>

@@ -11,6 +11,7 @@ import {
   Plus,
   Send,
   Share2,
+  Star,
   Trash2,
   X,
 } from 'lucide-react';
@@ -18,6 +19,7 @@ import { apiFetch, formatRelativeTime, resolveMediaUrl } from '../lib/api';
 import { PublicUser, SelfUser, StoryGroup, StoryItem } from '../types/clouw';
 import { UserAvatar, VerificationBadge } from './BrandMark';
 import { ConfirmModal } from './ConfirmModal';
+import { formatSec } from './MusicFragmentPicker';
 import { StoryEditorModal } from './StoryEditorModal';
 
 const QUICK_REACTIONS = ['❤️', '🔥', '😂', '😮', '👏'];
@@ -130,20 +132,46 @@ export const StoriesSection: React.FC<{
     }
   };
 
-  // Mark story as viewed & reset progress + music
+  // Mark story as viewed & reset progress + music fragment
   useEffect(() => {
     if (!activeStory) return;
     setProgress(0);
     apiFetch(`/api/stories/${activeStory.id}/view`, { method: 'POST' }).catch(() => {});
 
-    if (storyAudioRef.current) {
-      storyAudioRef.current.pause();
+    const audio = storyAudioRef.current;
+    if (audio) {
+      audio.pause();
+      audio.ontimeupdate = null;
       setMusicPlaying(false);
       if (activeStory.musicPreviewUrl) {
-        storyAudioRef.current.src = activeStory.musicPreviewUrl;
-        storyAudioRef.current
+        const startSec = Math.max(0, activeStory.musicStartSec ?? 0);
+        const durSec = Math.max(3, activeStory.musicDurationSec ?? 15);
+        const endSec = Math.min(30, startSec + durSec);
+        audio.src = resolveMediaUrl(activeStory.musicPreviewUrl);
+        audio.onloadedmetadata = () => {
+          try {
+            audio.currentTime = startSec;
+          } catch {
+            // Ignore seek before buffer
+          }
+        };
+        audio.ontimeupdate = () => {
+          if (audio.currentTime >= endSec) {
+            audio.currentTime = startSec;
+          }
+        };
+        audio
           .play()
-          .then(() => setMusicPlaying(true))
+          .then(() => {
+            if (startSec > 0 && Math.abs(audio.currentTime - startSec) > 1.5) {
+              try {
+                audio.currentTime = startSec;
+              } catch {
+                // Ignore
+              }
+            }
+            setMusicPlaying(true);
+          })
           .catch(() => setMusicPlaying(false));
       }
     }
@@ -310,7 +338,14 @@ export const StoriesSection: React.FC<{
               <UserAvatar
                 user={me}
                 size="lg"
-                storyRing={myGroupIndex >= 0 ? 'unviewed' : 'none'}
+                storyRing={
+                  myGroupIndex >= 0
+                    ? storyGroups[myGroupIndex].hasCloseFriends
+                      ? 'close_friends'
+                      : 'unviewed'
+                    : 'none'
+                }
+                storyRingColor={me.closeFriendsRingColor || '#34D399'}
               />
             </button>
             <button
@@ -332,6 +367,11 @@ export const StoriesSection: React.FC<{
           .filter((g) => g.author.id !== me.id)
           .map((group) => {
             const realIndex = storyGroups.findIndex((x) => x.author.id === group.author.id);
+            const ringType = group.hasCloseFriendsUnviewed
+              ? 'close_friends'
+              : group.hasUnviewed
+                ? 'unviewed'
+                : 'viewed';
             return (
               <button
                 key={group.author.id}
@@ -347,7 +387,8 @@ export const StoriesSection: React.FC<{
                 <UserAvatar
                   user={group.author}
                   size="lg"
-                  storyRing={group.hasUnviewed ? 'unviewed' : 'viewed'}
+                  storyRing={ringType}
+                  storyRingColor={group.author.closeFriendsRingColor || '#34D399'}
                 />
                 <span className="text-[11px] font-medium max-w-[70px] truncate">
                   {group.author.alias}
@@ -361,61 +402,68 @@ export const StoriesSection: React.FC<{
       {activeGroup && activeStory && (
         <div className="fixed inset-0 z-50 bg-black flex flex-col items-center justify-center">
           <div className="relative w-full max-w-md h-full sm:h-[92vh] sm:rounded-3xl overflow-hidden bg-[#111018] flex flex-col select-none">
-            {/* Progress Bars */}
+            {/* Top Safe Area Progress & Header Container */}
             <div
-              className={`absolute top-3 left-3 right-3 z-20 flex gap-1.5 transition-opacity ${
+              className={`absolute top-0 inset-x-0 z-20 px-3 pt-3 safe-pt pb-4 bg-gradient-to-b from-black/70 via-black/35 to-transparent space-y-2.5 transition-opacity ${
                 isHoldingPause ? 'opacity-40' : 'opacity-100'
               }`}
             >
-              {activeGroup.stories.map((s, idx) => (
-                <div key={s.id} className="h-1 flex-1 rounded-full bg-white/30 overflow-hidden">
-                  <div
-                    className="h-full bg-white transition-[width] duration-75 ease-linear"
-                    style={{
-                      width:
-                        idx < viewerStoryIdx
-                          ? '100%'
-                          : idx === viewerStoryIdx
-                            ? `${Math.min(100, progress)}%`
-                            : '0%',
-                    }}
-                  />
-                </div>
-              ))}
-            </div>
-
-            {/* Header */}
-            <div
-              className={`absolute top-6 left-3 right-3 z-20 flex items-center justify-between text-white transition-opacity ${
-                isHoldingPause ? 'opacity-40' : 'opacity-100'
-              }`}
-            >
-              <button
-                type="button"
-                onClick={() => {
-                  const uname = activeGroup.author.username;
-                  closeViewer();
-                  onOpenProfile(uname);
-                }}
-                className="flex items-center gap-2.5 text-left min-w-0"
-              >
-                <UserAvatar user={activeGroup.author} size="sm" />
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1">
-                    <span className="text-xs font-semibold truncate">{activeGroup.author.alias}</span>
-                    <VerificationBadge
-                      badge={activeGroup.author.verificationBadge}
-                      isVerified={activeGroup.author.isVerified}
-                      isBot={activeGroup.author.isBot}
-                      isOfficial={activeGroup.author.isOfficial}
-                      size={12}
+              {/* Progress Bars */}
+              <div className="flex gap-1.5">
+                {activeGroup.stories.map((s, idx) => (
+                  <div key={s.id} className="h-1 flex-1 rounded-full bg-white/30 overflow-hidden">
+                    <div
+                      className="h-full bg-white transition-[width] duration-75 ease-linear"
+                      style={{
+                        width:
+                          idx < viewerStoryIdx
+                            ? '100%'
+                            : idx === viewerStoryIdx
+                              ? `${Math.min(100, progress)}%`
+                              : '0%',
+                      }}
                     />
                   </div>
-                  <p className="text-[10px] text-white/75">
-                    {formatRelativeTime(activeStory.createdAt)} · {computeRemainingTime(activeStory.expiresAt)}
-                  </p>
-                </div>
-              </button>
+                ))}
+              </div>
+
+              {/* Header Row */}
+              <div className="flex items-center justify-between text-white">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const uname = activeGroup.author.username;
+                    closeViewer();
+                    onOpenProfile(uname);
+                  }}
+                  className="flex items-center gap-2.5 text-left min-w-0"
+                >
+                  <UserAvatar user={activeGroup.author} size="sm" />
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="text-xs font-semibold truncate">{activeGroup.author.alias}</span>
+                      <VerificationBadge
+                        badge={activeGroup.author.verificationBadge}
+                        isVerified={activeGroup.author.isVerified}
+                        isBot={activeGroup.author.isBot}
+                        isOfficial={activeGroup.author.isOfficial}
+                        size={12}
+                      />
+                      {activeStory.visibility === 'close_friends' && (
+                        <span
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-bold text-[#0B0B10]"
+                          style={{ backgroundColor: activeGroup.author.closeFriendsRingColor || '#34D399' }}
+                        >
+                          <Star size={9} fill="currentColor" />
+                          Mejores Amigos
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[10px] text-white/75">
+                      {formatRelativeTime(activeStory.createdAt)} · {computeRemainingTime(activeStory.expiresAt)}
+                    </p>
+                  </div>
+                </button>
 
               <div className="flex items-center gap-1 shrink-0">
                 {activeStory.musicPreviewUrl && (
@@ -455,6 +503,7 @@ export const StoriesSection: React.FC<{
                 >
                   <X size={18} />
                 </button>
+              </div>
               </div>
             </div>
 
@@ -545,7 +594,7 @@ export const StoriesSection: React.FC<{
                   {activeStory.musicTitle && (
                     <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md text-[11px] text-white font-medium">
                       <Music size={12} className="text-[#C6B9F4]" />
-                      {activeStory.musicTitle} · {activeStory.musicArtist}
+                      {activeStory.musicTitle} · {activeStory.musicArtist} · {formatSec(activeStory.musicStartSec ?? 0)}–{formatSec((activeStory.musicStartSec ?? 0) + (activeStory.musicDurationSec ?? 15))}
                     </span>
                   )}
                   {activeStory.location && (
@@ -578,7 +627,7 @@ export const StoriesSection: React.FC<{
             </div>
 
             {/* Bottom Footer Interactions */}
-            <div className="p-3.5 bg-gradient-to-t from-black/95 via-black/75 to-black/30 text-white space-y-2.5 z-20">
+            <div className="px-3.5 pt-3.5 pb-4 safe-pb-keyboard bg-gradient-to-t from-black/95 via-black/75 to-black/30 text-white space-y-2.5 z-20">
               {activeStory.caption && <p className="text-sm text-center">{activeStory.caption}</p>}
 
               {/* Quick Emoji Reactions (only for other people's stories) */}
@@ -620,14 +669,16 @@ export const StoriesSection: React.FC<{
                         <span className="tabular-nums">{currentLikeState.likesCount}</span>
                       </button>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setShowShareDrawer(true)}
-                      className="p-2.5 rounded-full bg-white/15 hover:bg-white/25"
-                      aria-label="Compartir historia"
-                    >
-                      <Share2 size={15} />
-                    </button>
+                    {activeStory.visibility !== 'close_friends' && (
+                      <button
+                        type="button"
+                        onClick={() => setShowShareDrawer(true)}
+                        className="p-2.5 rounded-full bg-white/15 hover:bg-white/25"
+                        aria-label="Compartir historia"
+                      >
+                        <Share2 size={15} />
+                      </button>
+                    )}
                   </div>
                 ) : (
                   <>
@@ -676,14 +727,16 @@ export const StoriesSection: React.FC<{
                         )}
                       </button>
 
-                      <button
-                        type="button"
-                        onClick={() => setShowShareDrawer(true)}
-                        className="p-2.5 rounded-full bg-white/10 hover:bg-white/20"
-                        aria-label="Compartir historia"
-                      >
-                        <Share2 size={16} />
-                      </button>
+                      {activeStory.visibility !== 'close_friends' && (
+                        <button
+                          type="button"
+                          onClick={() => setShowShareDrawer(true)}
+                          className="p-2.5 rounded-full bg-white/10 hover:bg-white/20"
+                          aria-label="Compartir historia"
+                        >
+                          <Share2 size={16} />
+                        </button>
+                      )}
                     </div>
                   </>
                 )}
@@ -694,7 +747,7 @@ export const StoriesSection: React.FC<{
 
             {/* Viewers Drawer (Owner only) */}
             {viewersList && (
-              <div className="absolute inset-x-0 bottom-0 max-h-[58%] rounded-t-3xl bg-white dark:bg-[#14131C] text-[#191625] dark:text-[#F4F2FA] p-5 overflow-y-auto z-30 shadow-2xl">
+              <div className="absolute inset-x-0 bottom-0 max-h-[58%] rounded-t-3xl bg-white dark:bg-[#14131C] text-[#191625] dark:text-[#F4F2FA] p-5 safe-pb overflow-y-auto z-30 shadow-2xl">
                 <div className="flex items-center justify-between mb-3">
                   <h4 className="text-sm font-semibold">Visto por ({viewersList.length})</h4>
                   <button type="button" onClick={() => setViewersList(null)} className="text-xs font-semibold text-[#8B7EC8]">
@@ -817,6 +870,7 @@ export const StoriesSection: React.FC<{
       {/* Full Visual Story Editor */}
       <StoryEditorModal
         open={showEditor}
+        me={me}
         onClose={() => setShowEditor(false)}
         onPublished={onRefresh}
       />

@@ -2,9 +2,9 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
-  --font-script: "Cormorant Garamond", Georgia, serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-sans: "Plus Jakarta Sans", "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", system-ui, -apple-system, sans-serif;
+  --font-script: "Cormorant Garamond", "Apple Color Emoji", "Noto Color Emoji", Georgia, serif;
+  --font-mono: "JetBrains Mono", "Apple Color Emoji", "Noto Color Emoji", ui-monospace, monospace;
 }
 
 @layer base {
@@ -19,6 +19,7 @@
     --accent-lavender: #8b7ec8;
     --accent-cloud: #68a0e8;
     --accent-rose: #e38da3;
+    --keyboard-offset: 0px;
   }
 
   .dark {
@@ -41,7 +42,20 @@
     font-family: var(--font-sans);
     transition: background-color 200ms ease, color 200ms ease;
     overscroll-behavior-y: contain;
+    -webkit-text-size-adjust: 100%;
   }
+}
+
+.safe-pt {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.safe-pb {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.safe-pb-keyboard {
+  padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--keyboard-offset, 0px));
 }
 
 .font-script {

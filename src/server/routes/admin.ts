@@ -1,31 +1,40 @@
 import crypto from 'crypto';
 import { Router } from 'express';
-import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, or, sql } from 'drizzle-orm';
 import { db } from '../../db/index.ts';
 import {
   adminLogs,
   appSettings,
   botsConfig,
   follows,
+  highlightItems,
+  highlights,
   inviteCodes,
   inviteRequests,
   mailboxMessages,
+  notes,
+  postLikes,
   posts,
   reports,
   stories,
   users,
+  type PostMediaItem,
+  type PostPhotoTag,
 } from '../../db/schema.ts';
 import { isEmailProviderConfigured, sendInviteCodeEmail } from '../email.ts';
 import {
   type AuthenticatedRequest,
   createNotification,
   enrichPosts,
+  extractHashtagsAndMentions,
+  recalculatePostCounts,
   requireAdmin,
   requireAuth,
 } from '../helpers.ts';
 import {
   generateInviteCode,
   hashPassword,
+  sanitizeProfileLinks,
   toPublicUser,
   validateSafeMediaUrl,
 } from '../security.ts';
@@ -559,6 +568,7 @@ adminRouter.patch('/bots/:id', async (req: AuthenticatedRequest, res) => {
       avatarUrl,
       coverUrl,
       bio,
+      links,
       category,
       purpose,
       behavior,
@@ -586,6 +596,7 @@ adminRouter.patch('/bots/:id', async (req: AuthenticatedRequest, res) => {
       userUpdates.alias = cleanAlias;
     }
     if (bio !== undefined) userUpdates.bio = String(bio).trim().slice(0, 300);
+    if (links !== undefined) userUpdates.links = sanitizeProfileLinks(links);
     if (avatarUrl !== undefined) {
       if (avatarUrl && !validateSafeMediaUrl(String(avatarUrl))) {
         return res.status(400).json({ error: 'URL de avatar inválida.' });
@@ -649,6 +660,126 @@ adminRouter.delete('/bots/:id', async (req: AuthenticatedRequest, res) => {
   }
 });
 
+function parseAdminPostMedia(mediaItemsRaw: unknown, fallbackUrl: unknown, fallbackType: unknown): PostMediaItem[] | null {
+  if (Array.isArray(mediaItemsRaw) && mediaItemsRaw.length > 0) {
+    const clean: PostMediaItem[] = [];
+    for (const item of mediaItemsRaw.slice(0, 10)) {
+      if (!item || typeof item !== 'object') continue;
+      const url = String((item as any).url || '').trim();
+      if (!url || !validateSafeMediaUrl(url)) return null;
+      clean.push({
+        url,
+        mediaType: (item as any).mediaType === 'video' ? 'video' : 'image',
+        altText: String((item as any).altText || '').trim().slice(0, 300),
+      });
+    }
+    return clean.length > 0 ? clean : null;
+  }
+  if (fallbackUrl && validateSafeMediaUrl(String(fallbackUrl))) {
+    return [
+      {
+        url: String(fallbackUrl).trim(),
+        mediaType: fallbackType === 'video' ? 'video' : 'image',
+        altText: '',
+      },
+    ];
+  }
+  return null;
+}
+
+function parseAdminPhotoTags(raw: unknown, maxMediaCount: number): PostPhotoTag[] {
+  if (!Array.isArray(raw)) return [];
+  const clean: PostPhotoTag[] = [];
+  for (const t of raw.slice(0, 30)) {
+    if (!t || typeof t !== 'object') continue;
+    const username = String((t as any).username || '').trim().toLowerCase().replace(/^@/, '');
+    if (!/^[a-z0-9_]{3,24}$/.test(username)) continue;
+    const mediaIndex = Math.max(0, Math.min(Math.max(0, maxMediaCount - 1), Math.floor(Number((t as any).mediaIndex || 0))));
+    const x = Math.max(2, Math.min(98, Number((t as any).x ?? 50)));
+    const y = Math.max(2, Math.min(98, Number((t as any).y ?? 50)));
+    if (Number.isNaN(x) || Number.isNaN(y)) continue;
+    clean.push({ mediaIndex, username, x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 });
+  }
+  return clean;
+}
+
+adminRouter.get('/posts/recent', async (req: AuthenticatedRequest, res) => {
+  try {
+    const me = req.authUser!;
+    const raw = await db
+      .select()
+      .from(posts)
+      .where(eq(posts.status, 'published'))
+      .orderBy(desc(posts.createdAt))
+      .limit(35);
+    const enriched = await enrichPosts(raw, me.id);
+    res.json({ posts: enriched });
+  } catch (err) {
+    console.error('Admin recent posts error:', err);
+    res.status(500).json({ error: 'Error al cargar publicaciones recientes.' });
+  }
+});
+
+adminRouter.get('/bots/interactions', async (_req, res) => {
+  try {
+    const [botLikesRows, botFollowRows, logsRows] = await Promise.all([
+      db
+        .select()
+        .from(postLikes)
+        .where(eq(postLikes.isBotInteraction, true))
+        .orderBy(desc(postLikes.createdAt))
+        .limit(40),
+      db
+        .select()
+        .from(follows)
+        .where(eq(follows.isBotInteraction, true))
+        .orderBy(desc(follows.createdAt))
+        .limit(40),
+      db
+        .select()
+        .from(adminLogs)
+        .where(
+          inArray(adminLogs.action, [
+            'bot_follow_managed',
+            'bot_follower_assigned',
+            'bot_like_toggled',
+            'bot_post_created',
+            'bot_story_created',
+            'bot_highlight_created',
+            'bot_note_created',
+          ])
+        )
+        .orderBy(desc(adminLogs.createdAt))
+        .limit(50),
+    ]);
+
+    const userIds = new Set<number>();
+    for (const l of botLikesRows) userIds.add(l.userId);
+    for (const f of botFollowRows) {
+      userIds.add(f.followerId);
+      userIds.add(f.followingId);
+    }
+    const userList = userIds.size ? await db.select().from(users).where(inArray(users.id, [...userIds])) : [];
+    const userMap = new Map(userList.map((u) => [u.id, toPublicUser(u)]));
+
+    res.json({
+      botLikes: botLikesRows.map((l) => ({
+        ...l,
+        bot: userMap.get(l.userId) || null,
+      })),
+      botFollows: botFollowRows.map((f) => ({
+        ...f,
+        follower: userMap.get(f.followerId) || null,
+        following: userMap.get(f.followingId) || null,
+      })),
+      logs: logsRows,
+    });
+  } catch (err) {
+    console.error('Bot interactions log error:', err);
+    res.status(500).json({ error: 'Error al cargar interacciones de bots.' });
+  }
+});
+
 adminRouter.get('/bots/:id/content', async (req: AuthenticatedRequest, res) => {
   try {
     const me = req.authUser!;
@@ -656,13 +787,68 @@ adminRouter.get('/bots/:id/content', async (req: AuthenticatedRequest, res) => {
     const [botUser] = await db.select().from(users).where(and(eq(users.id, botUserId), eq(users.isBot, true))).limit(1);
     if (!botUser) return res.status(404).json({ error: 'Bot no encontrado.' });
 
-    const [botPostsRaw, botStories] = await Promise.all([
+    const [
+      botPostsRaw,
+      botStories,
+      botHighlightsRaw,
+      botNotes,
+      followerRows,
+      followingRows,
+      likedRows,
+      logsRows,
+    ] = await Promise.all([
       db.select().from(posts).where(eq(posts.authorId, botUserId)).orderBy(desc(posts.createdAt)).limit(100),
-      db.select().from(stories).where(eq(stories.authorId, botUserId)).orderBy(desc(stories.createdAt)).limit(40),
+      db.select().from(stories).where(eq(stories.authorId, botUserId)).orderBy(desc(stories.createdAt)).limit(60),
+      db.select().from(highlights).where(eq(highlights.userId, botUserId)).orderBy(desc(highlights.createdAt)).limit(30),
+      db.select().from(notes).where(eq(notes.authorId, botUserId)).orderBy(desc(notes.createdAt)).limit(20),
+      db.select().from(follows).where(and(eq(follows.followingId, botUserId), eq(follows.status, 'accepted'))),
+      db.select().from(follows).where(and(eq(follows.followerId, botUserId), eq(follows.status, 'accepted'))),
+      db.select({ postId: postLikes.postId }).from(postLikes).where(eq(postLikes.userId, botUserId)),
+      db.select().from(adminLogs).where(eq(adminLogs.targetId, String(botUserId))).orderBy(desc(adminLogs.createdAt)).limit(25),
     ]);
 
     const botPosts = await enrichPosts(botPostsRaw, me.id);
-    res.json({ bot: toPublicUser(botUser), posts: botPosts, stories: botStories });
+
+    const hlIds = botHighlightsRaw.map((h) => h.id);
+    const hlItems = hlIds.length
+      ? await db.select().from(highlightItems).where(inArray(highlightItems.highlightId, hlIds)).orderBy(asc(highlightItems.sortOrder))
+      : [];
+    const storyMap = new Map(botStories.map((s) => [s.id, s]));
+
+    const relatedUserIds = [
+      ...new Set([
+        ...followerRows.map((f) => f.followerId),
+        ...followingRows.map((f) => f.followingId),
+      ]),
+    ];
+    const relatedUsers = relatedUserIds.length
+      ? await db.select().from(users).where(inArray(users.id, relatedUserIds))
+      : [];
+    const relMap = new Map(relatedUsers.map((u) => [u.id, toPublicUser(u)]));
+
+    res.json({
+      bot: toPublicUser(botUser),
+      posts: botPosts,
+      stories: botStories,
+      highlights: botHighlightsRaw.map((h) => ({
+        ...h,
+        stories: hlItems
+          .filter((i) => i.highlightId === h.id)
+          .map((i) => storyMap.get(i.storyId))
+          .filter(Boolean),
+      })),
+      notes: botNotes,
+      followers: followerRows.map((f) => ({
+        ...relMap.get(f.followerId),
+        isBotInteraction: f.isBotInteraction,
+      })).filter((u) => Boolean(u.id)),
+      following: followingRows.map((f) => ({
+        ...relMap.get(f.followingId),
+        isBotInteraction: f.isBotInteraction,
+      })).filter((u) => Boolean(u.id)),
+      likedPostIds: likedRows.map((l) => l.postId),
+      botLogs: logsRows,
+    });
   } catch (err) {
     console.error('Bot content error:', err);
     res.status(500).json({ error: 'Error al cargar el contenido del bot.' });
@@ -676,22 +862,84 @@ adminRouter.post('/bots/:id/posts', async (req: AuthenticatedRequest, res) => {
     const [botUser] = await db.select().from(users).where(and(eq(users.id, botUserId), eq(users.isBot, true))).limit(1);
     if (!botUser) return res.status(404).json({ error: 'Bot no encontrado.' });
 
-    const { mediaUrl, mediaType, caption, status } = req.body || {};
-    if (!mediaUrl || !validateSafeMediaUrl(String(mediaUrl))) {
+    const {
+      mediaUrl,
+      mediaType,
+      mediaItems,
+      photoTags,
+      caption,
+      location,
+      hashtags,
+      mentions,
+      visibility,
+      allowComments,
+      allowReposts,
+      musicTitle,
+      musicArtist,
+      musicPreviewUrl,
+      musicCoverUrl,
+      musicStartSec,
+      musicDurationSec,
+      status,
+    } = req.body || {};
+
+    const cleanMedia = parseAdminPostMedia(mediaItems, mediaUrl, mediaType);
+    if (!cleanMedia) {
       return res.status(400).json({ error: 'Imagen o video inválido.' });
     }
+    if (musicPreviewUrl && !validateSafeMediaUrl(String(musicPreviewUrl))) {
+      return res.status(400).json({ error: 'URL de música inválida.' });
+    }
+    if (musicCoverUrl && !validateSafeMediaUrl(String(musicCoverUrl))) {
+      return res.status(400).json({ error: 'URL de portada musical inválida.' });
+    }
+
+    const cleanCaption = String(caption || '').trim().slice(0, 4000);
     const cleanStatus = status === 'draft' ? 'draft' : 'published';
+    const parsed = extractHashtagsAndMentions(cleanCaption, hashtags, mentions);
+    const cleanTags = parseAdminPhotoTags(photoTags, cleanMedia.length);
+    const startSec = Math.max(0, Math.min(25, Math.round(Number(musicStartSec || 0))));
+    const durSec = [5, 10, 15, 30].includes(Number(musicDurationSec)) ? Number(musicDurationSec) : 15;
+
     const [created] = await db
       .insert(posts)
       .values({
         authorId: botUserId,
-        mediaUrl: String(mediaUrl).trim(),
-        mediaType: mediaType === 'video' ? 'video' : 'image',
-        caption: String(caption || '').trim().slice(0, 2200),
+        mediaUrl: cleanMedia[0].url,
+        mediaType: cleanMedia[0].mediaType,
+        mediaItems: cleanMedia,
+        photoTags: cleanTags,
+        caption: cleanCaption,
+        location: String(location || '').trim().slice(0, 80),
+        hashtags: parsed.hashtags,
+        mentions: parsed.mentions,
+        visibility: ['everyone', 'followers', 'close_friends'].includes(String(visibility)) ? String(visibility) : 'everyone',
+        allowComments: allowComments !== false,
+        allowReposts: allowReposts !== false,
+        musicTitle: musicTitle ? String(musicTitle).trim().slice(0, 120) : null,
+        musicArtist: musicArtist ? String(musicArtist).trim().slice(0, 120) : null,
+        musicPreviewUrl: musicPreviewUrl ? String(musicPreviewUrl).trim() : null,
+        musicCoverUrl: musicCoverUrl ? String(musicCoverUrl).trim() : null,
+        musicStartSec: startSec,
+        musicDurationSec: durSec,
         status: cleanStatus,
         isBotGenerated: true,
       })
       .returning();
+
+    if (cleanStatus === 'published' && parsed.mentions.length > 0) {
+      const targets = await db.select({ id: users.id }).from(users).where(inArray(users.username, parsed.mentions));
+      for (const t of targets) {
+        await createNotification({
+          recipientId: t.id,
+          actorId: botUser.id,
+          type: 'mention',
+          entityType: 'post',
+          entityId: created.id,
+          message: `@${botUser.username} te mencionó en una publicación.`,
+        });
+      }
+    }
 
     await logAdminAction(me.id, 'bot_post_created', 'post', String(created.id), `@${botUser.username} (${cleanStatus})`);
     const [enriched] = await enrichPosts([created], me.id);
@@ -709,19 +957,75 @@ adminRouter.patch('/posts/:postId', async (req: AuthenticatedRequest, res) => {
     const [existing] = await db.select().from(posts).where(eq(posts.id, postId)).limit(1);
     if (!existing) return res.status(404).json({ error: 'Publicación no encontrada.' });
 
-    const { caption, mediaUrl, mediaType, status } = req.body || {};
+    const {
+      caption,
+      mediaUrl,
+      mediaType,
+      mediaItems,
+      photoTags,
+      location,
+      hashtags,
+      mentions,
+      visibility,
+      allowComments,
+      allowReposts,
+      musicTitle,
+      musicArtist,
+      musicPreviewUrl,
+      musicCoverUrl,
+      musicStartSec,
+      musicDurationSec,
+      status,
+    } = req.body || {};
     const updates: Partial<typeof posts.$inferInsert> = { updatedAt: new Date() };
-    if (caption !== undefined) updates.caption = String(caption).trim().slice(0, 2200);
-    if (mediaUrl !== undefined) {
-      if (!mediaUrl || !validateSafeMediaUrl(String(mediaUrl))) {
+    const nextCaption = caption !== undefined ? String(caption).trim().slice(0, 4000) : existing.caption;
+    if (caption !== undefined) updates.caption = nextCaption;
+
+    let mediaCount = Array.isArray(existing.mediaItems) && existing.mediaItems.length > 0 ? existing.mediaItems.length : 1;
+    if (mediaItems !== undefined || mediaUrl !== undefined) {
+      const cleanMedia = parseAdminPostMedia(mediaItems, mediaUrl, mediaType);
+      if (!cleanMedia) {
         return res.status(400).json({ error: 'Imagen o video inválido.' });
       }
-      updates.mediaUrl = String(mediaUrl).trim();
-      updates.mediaType = mediaType === 'video' ? 'video' : 'image';
+      updates.mediaUrl = cleanMedia[0].url;
+      updates.mediaType = cleanMedia[0].mediaType;
+      updates.mediaItems = cleanMedia;
+      mediaCount = cleanMedia.length;
     }
+    if (photoTags !== undefined) {
+      updates.photoTags = parseAdminPhotoTags(photoTags, mediaCount);
+    }
+    if (location !== undefined) updates.location = String(location || '').trim().slice(0, 80);
+    if (caption !== undefined || hashtags !== undefined || mentions !== undefined) {
+      const parsed = extractHashtagsAndMentions(nextCaption, hashtags, mentions);
+      updates.hashtags = parsed.hashtags;
+      updates.mentions = parsed.mentions;
+    }
+    if (visibility !== undefined && ['everyone', 'followers', 'close_friends'].includes(String(visibility))) {
+      updates.visibility = String(visibility);
+    }
+    if (typeof allowComments === 'boolean') updates.allowComments = allowComments;
+    if (typeof allowReposts === 'boolean') updates.allowReposts = allowReposts;
     if (status && ['published', 'draft', 'archived'].includes(String(status))) {
       updates.status = String(status);
+      if (existing.status === 'draft' && status === 'published') updates.createdAt = new Date();
     }
+    if (musicPreviewUrl !== undefined) {
+      if (musicPreviewUrl && !validateSafeMediaUrl(String(musicPreviewUrl))) {
+        return res.status(400).json({ error: 'URL de música inválida.' });
+      }
+      updates.musicPreviewUrl = musicPreviewUrl ? String(musicPreviewUrl).trim() : null;
+    }
+    if (musicCoverUrl !== undefined) {
+      if (musicCoverUrl && !validateSafeMediaUrl(String(musicCoverUrl))) {
+        return res.status(400).json({ error: 'URL de portada musical inválida.' });
+      }
+      updates.musicCoverUrl = musicCoverUrl ? String(musicCoverUrl).trim() : null;
+    }
+    if (musicTitle !== undefined) updates.musicTitle = musicTitle ? String(musicTitle).trim().slice(0, 120) : null;
+    if (musicArtist !== undefined) updates.musicArtist = musicArtist ? String(musicArtist).trim().slice(0, 120) : null;
+    if (musicStartSec !== undefined) updates.musicStartSec = Math.max(0, Math.min(25, Math.round(Number(musicStartSec || 0))));
+    if (musicDurationSec !== undefined) updates.musicDurationSec = [5, 10, 15, 30].includes(Number(musicDurationSec)) ? Number(musicDurationSec) : 15;
 
     const [updated] = await db.update(posts).set(updates).where(eq(posts.id, postId)).returning();
     await logAdminAction(me.id, 'admin_post_edited', 'post', String(postId));
@@ -753,11 +1057,40 @@ adminRouter.post('/bots/:id/stories', async (req: AuthenticatedRequest, res) => 
     const [botUser] = await db.select().from(users).where(and(eq(users.id, botUserId), eq(users.isBot, true))).limit(1);
     if (!botUser) return res.status(404).json({ error: 'Bot no encontrado.' });
 
-    const { mediaUrl, mediaType, caption, hours, location, hashtags } = req.body || {};
+    const {
+      mediaUrl,
+      mediaType,
+      caption,
+      hours,
+      location,
+      hashtags,
+      mentions,
+      visibility,
+      musicTitle,
+      musicArtist,
+      musicPreviewUrl,
+      musicCoverUrl,
+      musicStartSec,
+      musicDurationSec,
+      bgStyle,
+    } = req.body || {};
     if (!mediaUrl || !validateSafeMediaUrl(String(mediaUrl))) {
       return res.status(400).json({ error: 'Selecciona una foto o video válido para la historia.' });
     }
+    if (musicPreviewUrl && !validateSafeMediaUrl(String(musicPreviewUrl))) {
+      return res.status(400).json({ error: 'URL de audio inválida.' });
+    }
+    if (musicCoverUrl && !validateSafeMediaUrl(String(musicCoverUrl))) {
+      return res.status(400).json({ error: 'URL de portada inválida.' });
+    }
+
+    const cleanMentions: string[] = Array.isArray(mentions)
+      ? [...new Set(mentions.map((m) => String(m).trim().toLowerCase().replace(/^@/, '')).filter((m) => /^[a-z0-9_]{3,24}$/.test(m)))].slice(0, 10)
+      : [];
+    const startSec = Math.max(0, Math.min(25, Math.round(Number(musicStartSec || 0))));
+    const durSec = [5, 10, 15, 30].includes(Number(musicDurationSec)) ? Number(musicDurationSec) : 15;
     const ttlHours = [6, 12, 24, 48].includes(Number(hours)) ? Number(hours) : 24;
+
     const [created] = await db
       .insert(stories)
       .values({
@@ -767,6 +1100,15 @@ adminRouter.post('/bots/:id/stories', async (req: AuthenticatedRequest, res) => 
         caption: String(caption || '').trim().slice(0, 300),
         location: String(location || '').trim().slice(0, 80),
         hashtags: String(hashtags || '').trim().slice(0, 140),
+        mentions: cleanMentions,
+        visibility: visibility === 'close_friends' ? 'close_friends' : 'followers',
+        musicTitle: musicTitle ? String(musicTitle).trim().slice(0, 120) : null,
+        musicArtist: musicArtist ? String(musicArtist).trim().slice(0, 120) : null,
+        musicPreviewUrl: musicPreviewUrl ? String(musicPreviewUrl).trim() : null,
+        musicCoverUrl: musicCoverUrl ? String(musicCoverUrl).trim() : null,
+        musicStartSec: startSec,
+        musicDurationSec: durSec,
+        bgStyle: String(bgStyle || '').trim().slice(0, 40),
         expiresAt: new Date(Date.now() + ttlHours * 3600 * 1000),
       })
       .returning();
@@ -792,6 +1134,161 @@ adminRouter.delete('/stories/:storyId', async (req: AuthenticatedRequest, res) =
   }
 });
 
+adminRouter.post('/bots/:id/highlights', async (req: AuthenticatedRequest, res) => {
+  try {
+    const me = req.authUser!;
+    const botUserId = Number(req.params.id);
+    const [botUser] = await db.select().from(users).where(and(eq(users.id, botUserId), eq(users.isBot, true))).limit(1);
+    if (!botUser) return res.status(404).json({ error: 'Bot no encontrado.' });
+
+    const {
+      title,
+      coverUrl,
+      storyIds,
+      visibility,
+      musicTitle,
+      musicArtist,
+      musicPreviewUrl,
+      musicCoverUrl,
+      musicStartSec,
+      musicDurationSec,
+    } = req.body || {};
+
+    const cleanTitle = String(title || '').trim().slice(0, 40);
+    if (!cleanTitle) return res.status(400).json({ error: 'El destacado necesita un nombre.' });
+    if (!coverUrl || !validateSafeMediaUrl(String(coverUrl))) {
+      return res.status(400).json({ error: 'Selecciona una portada válida.' });
+    }
+    if (musicPreviewUrl && !validateSafeMediaUrl(String(musicPreviewUrl))) {
+      return res.status(400).json({ error: 'URL de audio inválida.' });
+    }
+
+    const startSec = Math.max(0, Math.min(25, Math.round(Number(musicStartSec || 0))));
+    const durSec = [5, 10, 15, 30].includes(Number(musicDurationSec)) ? Number(musicDurationSec) : 15;
+
+    const [created] = await db
+      .insert(highlights)
+      .values({
+        userId: botUserId,
+        title: cleanTitle,
+        coverUrl: String(coverUrl).trim(),
+        visibility: ['public', 'close_friends', 'custom'].includes(String(visibility)) ? String(visibility) : 'public',
+        musicTitle: musicTitle ? String(musicTitle).trim().slice(0, 120) : null,
+        musicArtist: musicArtist ? String(musicArtist).trim().slice(0, 120) : null,
+        musicPreviewUrl: musicPreviewUrl ? String(musicPreviewUrl).trim() : null,
+        musicCoverUrl: musicCoverUrl ? String(musicCoverUrl).trim() : null,
+        musicStartSec: startSec,
+        musicDurationSec: durSec,
+      })
+      .returning();
+
+    const rawIds: number[] = Array.isArray(storyIds) ? storyIds.map(Number).filter((n) => !Number.isNaN(n)) : [];
+    const ownedRows = rawIds.length
+      ? await db.select({ id: stories.id }).from(stories).where(and(eq(stories.authorId, botUserId), inArray(stories.id, rawIds)))
+      : [];
+    const ownedSet = new Set(ownedRows.map((s) => s.id));
+    const cleanIds = rawIds.filter((id) => ownedSet.has(id));
+    for (let i = 0; i < cleanIds.length; i++) {
+      await db.insert(highlightItems).values({ highlightId: created.id, storyId: cleanIds[i], sortOrder: i }).onConflictDoNothing();
+    }
+
+    await logAdminAction(me.id, 'bot_highlight_created', 'highlight', String(created.id), `@${botUser.username}`);
+    res.status(201).json({ highlight: created });
+  } catch (err) {
+    console.error('Admin bot create highlight error:', err);
+    res.status(500).json({ error: 'No se pudo crear el destacado del bot.' });
+  }
+});
+
+adminRouter.delete('/highlights/:highlightId', async (req: AuthenticatedRequest, res) => {
+  try {
+    const me = req.authUser!;
+    const highlightId = Number(req.params.highlightId);
+    await db.delete(highlights).where(eq(highlights.id, highlightId));
+    await logAdminAction(me.id, 'admin_highlight_deleted', 'highlight', String(highlightId));
+    res.json({ ok: true });
+  } catch (err) {
+    console.error('Admin delete highlight error:', err);
+    res.status(500).json({ error: 'No se pudo eliminar el destacado.' });
+  }
+});
+
+adminRouter.post('/bots/:id/notes', async (req: AuthenticatedRequest, res) => {
+  try {
+    const me = req.authUser!;
+    const botUserId = Number(req.params.id);
+    const [botUser] = await db.select().from(users).where(and(eq(users.id, botUserId), eq(users.isBot, true))).limit(1);
+    if (!botUser) return res.status(404).json({ error: 'Bot no encontrado.' });
+
+    const {
+      content,
+      bgColor,
+      textColor,
+      fontStyle,
+      gifUrl,
+      musicTitle,
+      musicArtist,
+      musicPreviewUrl,
+      musicCoverUrl,
+      musicStartSec,
+      musicDurationSec,
+      hours,
+    } = req.body || {};
+
+    const cleanContent = String(content || '').trim().slice(0, 140);
+    if (!cleanContent && !gifUrl && !musicTitle) {
+      return res.status(400).json({ error: 'Agrega texto, GIF o música a la nota del bot.' });
+    }
+    if (gifUrl && !validateSafeMediaUrl(String(gifUrl))) return res.status(400).json({ error: 'URL de GIF inválida.' });
+    if (musicPreviewUrl && !validateSafeMediaUrl(String(musicPreviewUrl))) return res.status(400).json({ error: 'URL de audio inválida.' });
+    if (musicCoverUrl && !validateSafeMediaUrl(String(musicCoverUrl))) return res.status(400).json({ error: 'URL de portada inválida.' });
+
+    const startSec = Math.max(0, Math.min(25, Math.round(Number(musicStartSec || 0))));
+    const durSec = [5, 10, 15, 30].includes(Number(musicDurationSec)) ? Number(musicDurationSec) : 15;
+    const ttlHours = [1, 6, 12, 24].includes(Number(hours)) ? Number(hours) : 24;
+
+    await db.delete(notes).where(eq(notes.authorId, botUserId));
+
+    const [created] = await db
+      .insert(notes)
+      .values({
+        authorId: botUserId,
+        content: cleanContent,
+        bgColor: String(bgColor || 'lavender').slice(0, 32),
+        textColor: String(textColor || '#1E1B2E').slice(0, 32),
+        fontStyle: ['sans', 'serif', 'mono', 'script'].includes(String(fontStyle)) ? String(fontStyle) : 'sans',
+        gifUrl: gifUrl ? String(gifUrl).trim() : null,
+        musicTitle: musicTitle ? String(musicTitle).trim().slice(0, 120) : null,
+        musicArtist: musicArtist ? String(musicArtist).trim().slice(0, 120) : null,
+        musicPreviewUrl: musicPreviewUrl ? String(musicPreviewUrl).trim() : null,
+        musicCoverUrl: musicCoverUrl ? String(musicCoverUrl).trim() : null,
+        musicStartSec: startSec,
+        musicDurationSec: durSec,
+        expiresAt: new Date(Date.now() + ttlHours * 3600 * 1000),
+      })
+      .returning();
+
+    await logAdminAction(me.id, 'bot_note_created', 'note', String(created.id), `@${botUser.username}`);
+    res.status(201).json({ note: created });
+  } catch (err) {
+    console.error('Admin bot note error:', err);
+    res.status(500).json({ error: 'No se pudo publicar la nota del bot.' });
+  }
+});
+
+adminRouter.delete('/notes/:noteId', async (req: AuthenticatedRequest, res) => {
+  try {
+    const me = req.authUser!;
+    const noteId = Number(req.params.noteId);
+    await db.delete(notes).where(eq(notes.id, noteId));
+    await logAdminAction(me.id, 'admin_note_deleted', 'note', String(noteId));
+    res.json({ ok: true });
+  } catch (err) {
+    console.error('Admin delete note error:', err);
+    res.status(500).json({ error: 'No se pudo eliminar la nota.' });
+  }
+});
+
 adminRouter.post('/bots/:id/generate-draft', async (req: AuthenticatedRequest, res) => {
   try {
     const me = req.authUser!;
@@ -811,7 +1308,8 @@ adminRouter.post('/bots/:id/generate-draft', async (req: AuthenticatedRequest, r
         authorId: botUserId,
         mediaUrl: String(mediaUrl).trim(),
         mediaType: mediaType === 'video' ? 'video' : 'image',
-        caption: String(caption || '').trim().slice(0, 2200),
+        mediaItems: [{ url: String(mediaUrl).trim(), mediaType: mediaType === 'video' ? 'video' : 'image', altText: '' }],
+        caption: String(caption || '').trim().slice(0, 4000),
         status: 'draft',
         isBotGenerated: true,
         scheduledFor: scheduledFor ? new Date(String(scheduledFor)) : null,
@@ -866,17 +1364,102 @@ adminRouter.post('/bots/:id/follow-manage', async (req: AuthenticatedRequest, re
 
     const [bot] = await db.select().from(users).where(and(eq(users.id, botId), eq(users.isBot, true))).limit(1);
     if (!bot) return res.status(404).json({ error: 'Bot no encontrado.' });
+    if (!targetUserId || targetUserId === botId) return res.status(400).json({ error: 'Usuario objetivo inválido.' });
 
     if (action === 'follow') {
-      await db.insert(follows).values({ followerId: botId, followingId: targetUserId, status: 'accepted' }).onConflictDoNothing();
+      await db
+        .insert(follows)
+        .values({ followerId: botId, followingId: targetUserId, status: 'accepted', isBotInteraction: true })
+        .onConflictDoNothing();
     } else if (action === 'unfollow') {
       await db.delete(follows).where(and(eq(follows.followerId, botId), eq(follows.followingId, targetUserId)));
     }
-    await logAdminAction(me.id, 'bot_follow_managed', 'user', String(botId), `${action} -> ${targetUserId}`);
+    await logAdminAction(me.id, 'bot_follow_managed', 'user', String(botId), `Automatizado: @${bot.username} ${action} -> #${targetUserId}`);
     res.json({ ok: true });
   } catch (err) {
     console.error('Bot follow manage error:', err);
     res.status(500).json({ error: 'Error al gestionar seguimiento del bot.' });
+  }
+});
+
+adminRouter.post('/bots/:id/assign-follower', async (req: AuthenticatedRequest, res) => {
+  try {
+    const me = req.authUser!;
+    const botId = Number(req.params.id);
+    const { followerBotId, targetUserId, action } = req.body || {};
+    const [bot] = await db.select().from(users).where(and(eq(users.id, botId), eq(users.isBot, true))).limit(1);
+    if (!bot) return res.status(404).json({ error: 'Bot no encontrado.' });
+
+    const actualFollowerId = followerBotId ? Number(followerBotId) : botId;
+    const actualTargetId = targetUserId ? Number(targetUserId) : botId;
+    if (!actualFollowerId || !actualTargetId || actualFollowerId === actualTargetId) {
+      return res.status(400).json({ error: 'Selección inválida.' });
+    }
+
+    if (action === 'remove') {
+      await db.delete(follows).where(and(eq(follows.followerId, actualFollowerId), eq(follows.followingId, actualTargetId)));
+    } else {
+      await db
+        .insert(follows)
+        .values({ followerId: actualFollowerId, followingId: actualTargetId, status: 'accepted', isBotInteraction: true })
+        .onConflictDoNothing();
+    }
+
+    await logAdminAction(
+      me.id,
+      'bot_follower_assigned',
+      'user',
+      String(actualTargetId),
+      `Automatizado: #${actualFollowerId} ${action === 'remove' ? 'dejó de seguir a' : 'sigue a'} #${actualTargetId}`
+    );
+    res.json({ ok: true });
+  } catch (err) {
+    console.error('Assign bot follower error:', err);
+    res.status(500).json({ error: 'No se pudo actualizar el seguidor automatizado.' });
+  }
+});
+
+adminRouter.post('/bots/:id/likes', async (req: AuthenticatedRequest, res) => {
+  try {
+    const me = req.authUser!;
+    const botId = Number(req.params.id);
+    const postId = Number(req.body?.postId);
+    const [bot] = await db.select().from(users).where(and(eq(users.id, botId), eq(users.isBot, true))).limit(1);
+    if (!bot) return res.status(404).json({ error: 'Bot no encontrado.' });
+    const [post] = await db.select().from(posts).where(eq(posts.id, postId)).limit(1);
+    if (!post) return res.status(404).json({ error: 'Publicación no encontrada.' });
+
+    const [existing] = await db
+      .select()
+      .from(postLikes)
+      .where(and(eq(postLikes.postId, postId), eq(postLikes.userId, botId)))
+      .limit(1);
+
+    let liked = false;
+    if (existing) {
+      await db.delete(postLikes).where(eq(postLikes.id, existing.id));
+      liked = false;
+    } else {
+      await db
+        .insert(postLikes)
+        .values({ postId, userId: botId, isBotInteraction: true })
+        .onConflictDoNothing();
+      liked = true;
+    }
+
+    await recalculatePostCounts(postId);
+    const [updated] = await db.select({ likesCount: posts.likesCount }).from(posts).where(eq(posts.id, postId)).limit(1);
+    await logAdminAction(
+      me.id,
+      'bot_like_toggled',
+      'post',
+      String(postId),
+      `Automatizado: @${bot.username} ${liked ? 'dio me gusta' : 'quitó me gusta'} en post #${postId}`
+    );
+    res.json({ liked, likesCount: updated?.likesCount ?? 0 });
+  } catch (err) {
+    console.error('Bot like error:', err);
+    res.status(500).json({ error: 'No se pudo registrar el me gusta del bot.' });
   }
 });
 

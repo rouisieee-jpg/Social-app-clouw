@@ -509,6 +509,8 @@ messagingRouter.post('/notes', requireAuth, async (req: AuthenticatedRequest, re
       musicArtist,
       musicPreviewUrl,
       musicCoverUrl,
+      musicStartSec,
+      musicDurationSec,
       hours,
     } = req.body || {};
 
@@ -526,6 +528,8 @@ messagingRouter.post('/notes', requireAuth, async (req: AuthenticatedRequest, re
       return res.status(400).json({ error: 'URL de portada inválida.' });
     }
 
+    const startSec = Math.max(0, Math.min(25, Math.round(Number(musicStartSec || 0))));
+    const durSec = [5, 10, 15, 30].includes(Number(musicDurationSec)) ? Number(musicDurationSec) : 15;
     const ttlHours = [1, 6, 12, 24].includes(Number(hours)) ? Number(hours) : 24;
 
     // Replace previous active note for this user
@@ -544,6 +548,8 @@ messagingRouter.post('/notes', requireAuth, async (req: AuthenticatedRequest, re
         musicArtist: musicArtist ? String(musicArtist).trim().slice(0, 120) : null,
         musicPreviewUrl: musicPreviewUrl ? String(musicPreviewUrl).trim() : null,
         musicCoverUrl: musicCoverUrl ? String(musicCoverUrl).trim() : null,
+        musicStartSec: startSec,
+        musicDurationSec: durSec,
         expiresAt: new Date(Date.now() + ttlHours * 3600 * 1000),
       })
       .returning();

@@ -11,6 +11,24 @@ export interface NotificationPrefs {
   invites: boolean;
 }
 
+export interface ProfileLink {
+  label: string;
+  url: string;
+}
+
+export interface PostMediaItem {
+  url: string;
+  mediaType: 'image' | 'video';
+  altText?: string;
+}
+
+export interface PostPhotoTag {
+  mediaIndex: number;
+  username: string;
+  x: number;
+  y: number;
+}
+
 export interface PublicUser {
   id: number;
   uid: string;
@@ -30,6 +48,8 @@ export interface PublicUser {
   isTestAccount: boolean;
   allowMessagesFrom: 'everyone' | 'followers';
   allowNotesReplies: boolean;
+  links?: ProfileLink[];
+  closeFriendsRingColor?: string;
   createdAt: string;
 }
 
@@ -48,7 +68,21 @@ export interface PostItem {
   authorId: number;
   mediaUrl: string;
   mediaType: 'image' | 'video';
+  mediaItems?: PostMediaItem[];
+  photoTags?: PostPhotoTag[];
   caption: string;
+  location?: string;
+  hashtags?: string[];
+  mentions?: string[];
+  visibility?: 'everyone' | 'followers' | 'close_friends';
+  allowComments?: boolean;
+  allowReposts?: boolean;
+  musicTitle?: string | null;
+  musicArtist?: string | null;
+  musicPreviewUrl?: string | null;
+  musicCoverUrl?: string | null;
+  musicStartSec?: number;
+  musicDurationSec?: number;
   status: string;
   isBotGenerated: boolean;
   likesCount: number;
@@ -86,10 +120,13 @@ export interface StoryItem {
   location?: string;
   hashtags?: string;
   mentions?: string[];
+  visibility?: 'followers' | 'close_friends';
   musicTitle?: string | null;
   musicArtist?: string | null;
   musicPreviewUrl?: string | null;
   musicCoverUrl?: string | null;
+  musicStartSec?: number;
+  musicDurationSec?: number;
   bgStyle?: string;
   expiresAt: string;
   createdAt: string;
@@ -101,6 +138,8 @@ export interface StoryGroup {
   author: PublicUser;
   stories: StoryItem[];
   hasUnviewed: boolean;
+  hasCloseFriends?: boolean;
+  hasCloseFriendsUnviewed?: boolean;
 }
 
 export interface HighlightItem {
@@ -108,6 +147,14 @@ export interface HighlightItem {
   userId: number;
   title: string;
   coverUrl: string;
+  visibility?: 'public' | 'close_friends' | 'custom';
+  allowedUserIds?: number[];
+  musicTitle?: string | null;
+  musicArtist?: string | null;
+  musicPreviewUrl?: string | null;
+  musicCoverUrl?: string | null;
+  musicStartSec?: number;
+  musicDurationSec?: number;
   createdAt: string;
   stories: StoryItem[];
 }
@@ -157,6 +204,8 @@ export interface NoteItem {
   musicArtist: string | null;
   musicPreviewUrl: string | null;
   musicCoverUrl: string | null;
+  musicStartSec?: number;
+  musicDurationSec?: number;
   expiresAt: string;
   createdAt: string;
   author: PublicUser | null;
@@ -182,6 +231,8 @@ export interface MusicTrack {
   album: string;
   coverUrl: string;
   previewUrl: string;
+  durationSec?: number;
+  previewDurationSec?: number;
 }
 
 export interface InviteCodeItem {

@@ -14,6 +14,7 @@ import { AdminPanelView } from './components/AdminPanelView';
 import { ClouwLogo, OfflineIndicator, PWAInstallButton, UserAvatar } from './components/BrandMark';
 import { CreatePostModal } from './components/CreatePostModal';
 import { ExploreView } from './components/ExploreView';
+import { HashtagFeedModal } from './components/HashtagFeedModal';
 import { MessagesView } from './components/MessagesView';
 import { PostCard } from './components/PostCard';
 import { ProfileView } from './components/ProfileView';
@@ -21,6 +22,7 @@ import { SettingsAndMailboxModal } from './components/SettingsAndMailboxModal';
 import { StoriesSection } from './components/StoriesSection';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
+import { Keyboard } from '@capacitor/keyboard';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { WelcomeAuth } from './components/WelcomeAuth';
@@ -67,6 +69,8 @@ export default function App() {
 
   // Modals
   const [showCreatePost, setShowCreatePost] = useState(false);
+  const [draftToEdit, setDraftToEdit] = useState<PostItem | null>(null);
+  const [activeHashtag, setActiveHashtag] = useState<string | null>(null);
   const [settingsModal, setSettingsModal] = useState<{ open: boolean; tab: 'settings' | 'mailbox' }>({
     open: false,
     tab: 'settings',
@@ -77,6 +81,45 @@ export default function App() {
   // Real-time WebSocket
   const wsRef = useRef<WebSocket | null>(null);
   const [wsLastEvent, setWsLastEvent] = useState<{ event: string; data: any } | null>(null);
+
+  // Dynamic Keyboard Avoidance (Web visualViewport + Capacitor Keyboard)
+  useEffect(() => {
+    const setKeyboardOffset = (px: number) => {
+      document.documentElement.style.setProperty('--keyboard-offset', `${Math.max(0, Math.round(px))}px`);
+    };
+
+    const handleViewportChange = () => {
+      if (!window.visualViewport) return;
+      const offset = Math.max(0, window.innerHeight - window.visualViewport.height - window.visualViewport.offsetTop);
+      setKeyboardOffset(offset > 48 ? offset : 0);
+    };
+
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', handleViewportChange);
+      window.visualViewport.addEventListener('scroll', handleViewportChange);
+    }
+
+    const listeners: Promise<{ remove: () => Promise<void> }>[] = [];
+    if (Capacitor.isNativePlatform()) {
+      try {
+        listeners.push(Keyboard.addListener('keyboardWillShow', (info) => setKeyboardOffset(info.keyboardHeight)));
+        listeners.push(Keyboard.addListener('keyboardDidShow', (info) => setKeyboardOffset(info.keyboardHeight)));
+        listeners.push(Keyboard.addListener('keyboardWillHide', () => setKeyboardOffset(0)));
+        listeners.push(Keyboard.addListener('keyboardDidHide', () => setKeyboardOffset(0)));
+      } catch {
+        // Ignore on unsupported platforms
+      }
+    }
+
+    return () => {
+      if (window.visualViewport) {
+        window.visualViewport.removeEventListener('resize', handleViewportChange);
+        window.visualViewport.removeEventListener('scroll', handleViewportChange);
+      }
+      listeners.forEach((p) => p.then((h) => h.remove()).catch(() => {}));
+      setKeyboardOffset(0);
+    };
+  }, []);
 
   // Apply Global Theme (BLANCO, NEGRO, AUTOMÁTICO) & Android StatusBar
   useEffect(() => {
@@ -134,7 +177,6 @@ export default function App() {
         setAllowPublicInviteRequests(Boolean(res.allowPublicInviteRequests));
       } catch (err: any) {
         if (!mounted) return;
-        // Preserve session across transient network/offline launches if token + cached user exist
         if (getMemoryToken() && (!err?.status || err.status >= 500)) {
           try {
             const cached = localStorage.getItem('clouw_cached_user');
@@ -176,6 +218,9 @@ export default function App() {
     const backHandle = CapacitorApp.addListener('backButton', ({ canGoBack }) => {
       if (showCreatePost) {
         setShowCreatePost(false);
+        setDraftToEdit(null);
+      } else if (activeHashtag) {
+        setActiveHashtag(null);
       } else if (settingsModal.open) {
         setSettingsModal((prev) => ({ ...prev, open: false }));
       } else if (showNotifications) {
@@ -193,7 +238,7 @@ export default function App() {
       urlHandle.then((h) => h.remove()).catch(() => {});
       backHandle.then((h) => h.remove()).catch(() => {});
     };
-  }, [showCreatePost, settingsModal.open, showNotifications, activeTab]);
+  }, [showCreatePost, activeHashtag, settingsModal.open, showNotifications, activeTab]);
 
   // Load Feed, Stories & Notifications when signed in
   const loadHomeData = async () => {
@@ -312,7 +357,7 @@ export default function App() {
 
   if (booting) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-[#F7F5FC] dark:bg-[#0B0B10]">
+      <div className="min-h-screen flex flex-col items-center justify-center bg-[#F7F5FC] dark:bg-[#0B0B10] safe-pt safe-pb">
         <ClouwLogo size="xl" />
         <p className="mt-2 text-xs tracking-[0.26em] text-[#68617F] dark:text-[#A29BB8] uppercase">
           YOUR WORLD, YOUR SPACE
@@ -339,12 +384,12 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-white dark:bg-[#0B0B10] text-[#191625] dark:text-[#F4F2FA] pb-20 lg:pb-6">
+    <div className="min-h-screen bg-white dark:bg-[#0B0B10] text-[#191625] dark:text-[#F4F2FA] pb-[calc(5rem+env(safe-area-inset-bottom,0px))] lg:pb-8">
       <OfflineIndicator />
 
-      {/* Top Sticky App Bar (Compact for mobile & desktop) */}
-      <header className="sticky top-0 z-30 h-14 bg-white/90 dark:bg-[#0B0B10]/90 backdrop-blur-md border-b border-[#E6E0F4] dark:border-[#242133]">
-        <div className="max-w-6xl mx-auto h-full px-4 flex items-center justify-between gap-4">
+      {/* Top Sticky App Bar with Safe Area Top Inset */}
+      <header className="sticky top-0 z-30 safe-pt bg-white/90 dark:bg-[#0B0B10]/90 backdrop-blur-md border-b border-[#E6E0F4] dark:border-[#242133]">
+        <div className="max-w-6xl mx-auto h-14 px-4 flex items-center justify-between gap-4">
           <button
             type="button"
             onClick={() => setActiveTab('home')}
@@ -426,6 +471,7 @@ export default function App() {
                 type="button"
                 onClick={() => {
                   if (item.id === 'create') {
+                    setDraftToEdit(null);
                     setShowCreatePost(true);
                   } else if (item.id === 'profile') {
                     setViewedUsername(me.username);
@@ -499,7 +545,10 @@ export default function App() {
               {/* Compact Quick Create Bar */}
               <button
                 type="button"
-                onClick={() => setShowCreatePost(true)}
+                onClick={() => {
+                  setDraftToEdit(null);
+                  setShowCreatePost(true);
+                }}
                 className="w-full flex items-center gap-3 rounded-2xl bg-[#F7F5FC] dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#242133] px-4 py-3 text-left hover:border-[#8B7EC8] transition-colors"
               >
                 <UserAvatar user={me} size="sm" />
@@ -539,6 +588,7 @@ export default function App() {
                       currentUserId={me.id}
                       currentUserRole={me.role}
                       onOpenProfile={handleOpenProfile}
+                      onOpenHashtag={(tag) => setActiveHashtag(tag)}
                       onUpdated={(updated) =>
                         setFeedPosts((prev) =>
                           prev.map((x) =>
@@ -567,7 +617,11 @@ export default function App() {
           )}
 
           {activeTab === 'explore' && (
-            <ExploreView me={me} onOpenProfile={handleOpenProfile} />
+            <ExploreView
+              me={me}
+              onOpenProfile={handleOpenProfile}
+              onOpenHashtag={(tag) => setActiveHashtag(tag)}
+            />
           )}
 
           {activeTab === 'messages' && (
@@ -588,86 +642,115 @@ export default function App() {
               onOpenSettings={() => setSettingsModal({ open: true, tab: 'settings' })}
               onStartChat={handleStartChatWithUser}
               onOpenProfile={handleOpenProfile}
+              onOpenHashtag={(tag) => setActiveHashtag(tag)}
+              onEditDraft={(draft) => {
+                setDraftToEdit(draft);
+                setShowCreatePost(true);
+              }}
             />
           )}
 
           {activeTab === 'admin' && isAdmin && (
-            <AdminPanelView me={me} onClose={() => setActiveTab('home')} />
+            <AdminPanelView
+              me={me}
+              onClose={() => setActiveTab('home')}
+              onOpenProfile={handleOpenProfile}
+            />
           )}
         </main>
       </div>
 
-      {/* Mobile Fixed 5-Destination Bottom Navigation Bar */}
+      {/* Mobile Fixed 5-Destination Bottom Navigation Bar with Safe Area Bottom Inset */}
       <nav
         aria-label="Navegación principal"
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 h-16 bg-white/95 dark:bg-[#0B0B10]/95 backdrop-blur-md border-t border-[#E6E0F4] dark:border-[#242133] grid grid-cols-5 items-center"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 safe-pb bg-white/95 dark:bg-[#0B0B10]/95 backdrop-blur-md border-t border-[#E6E0F4] dark:border-[#242133]"
       >
-        <button
-          type="button"
-          onClick={() => setActiveTab('home')}
-          className={`flex flex-col items-center justify-center h-full gap-0.5 ${
-            activeTab === 'home' ? 'text-[#8B7EC8]' : 'text-[#68617F] dark:text-[#A29BB8]'
-          }`}
-        >
-          <Home size={21} strokeWidth={activeTab === 'home' ? 2.4 : 1.9} />
-          <span className="text-[10px] font-medium">Inicio</span>
-        </button>
+        <div className="h-16 grid grid-cols-5 items-center">
+          <button
+            type="button"
+            onClick={() => setActiveTab('home')}
+            className={`flex flex-col items-center justify-center h-full gap-0.5 ${
+              activeTab === 'home' ? 'text-[#8B7EC8]' : 'text-[#68617F] dark:text-[#A29BB8]'
+            }`}
+          >
+            <Home size={21} strokeWidth={activeTab === 'home' ? 2.4 : 1.9} />
+            <span className="text-[10px] font-medium">Inicio</span>
+          </button>
 
-        <button
-          type="button"
-          onClick={() => setActiveTab('explore')}
-          className={`flex flex-col items-center justify-center h-full gap-0.5 ${
-            activeTab === 'explore' ? 'text-[#8B7EC8]' : 'text-[#68617F] dark:text-[#A29BB8]'
-          }`}
-        >
-          <Compass size={21} strokeWidth={activeTab === 'explore' ? 2.4 : 1.9} />
-          <span className="text-[10px] font-medium">Explorar</span>
-        </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('explore')}
+            className={`flex flex-col items-center justify-center h-full gap-0.5 ${
+              activeTab === 'explore' ? 'text-[#8B7EC8]' : 'text-[#68617F] dark:text-[#A29BB8]'
+            }`}
+          >
+            <Compass size={21} strokeWidth={activeTab === 'explore' ? 2.4 : 1.9} />
+            <span className="text-[10px] font-medium">Explorar</span>
+          </button>
 
-        <button
-          type="button"
-          onClick={() => setShowCreatePost(true)}
-          className="flex flex-col items-center justify-center h-full gap-0.5 text-[#8B7EC8]"
-          aria-label="Crear publicación"
-        >
-          <PlusSquare size={24} strokeWidth={2.2} />
-          <span className="text-[10px] font-semibold">Crear</span>
-        </button>
+          <button
+            type="button"
+            onClick={() => {
+              setDraftToEdit(null);
+              setShowCreatePost(true);
+            }}
+            className="flex flex-col items-center justify-center h-full gap-0.5 text-[#8B7EC8]"
+            aria-label="Crear publicación"
+          >
+            <PlusSquare size={24} strokeWidth={2.2} />
+            <span className="text-[10px] font-semibold">Crear</span>
+          </button>
 
-        <button
-          type="button"
-          onClick={() => setActiveTab('messages')}
-          className={`flex flex-col items-center justify-center h-full gap-0.5 ${
-            activeTab === 'messages' ? 'text-[#8B7EC8]' : 'text-[#68617F] dark:text-[#A29BB8]'
-          }`}
-        >
-          <MessageCircle size={21} strokeWidth={activeTab === 'messages' ? 2.4 : 1.9} />
-          <span className="text-[10px] font-medium">Mensajes</span>
-        </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('messages')}
+            className={`flex flex-col items-center justify-center h-full gap-0.5 ${
+              activeTab === 'messages' ? 'text-[#8B7EC8]' : 'text-[#68617F] dark:text-[#A29BB8]'
+            }`}
+          >
+            <MessageCircle size={21} strokeWidth={activeTab === 'messages' ? 2.4 : 1.9} />
+            <span className="text-[10px] font-medium">Mensajes</span>
+          </button>
 
-        <button
-          type="button"
-          onClick={() => {
-            setViewedUsername(me.username);
-            setActiveTab('profile');
-          }}
-          className={`flex flex-col items-center justify-center h-full gap-0.5 ${
-            activeTab === 'profile' ? 'text-[#8B7EC8]' : 'text-[#68617F] dark:text-[#A29BB8]'
-          }`}
-        >
-          <UserAvatar user={me} size="xs" />
-          <span className="text-[10px] font-medium">Perfil</span>
-        </button>
+          <button
+            type="button"
+            onClick={() => {
+              setViewedUsername(me.username);
+              setActiveTab('profile');
+            }}
+            className={`flex flex-col items-center justify-center h-full gap-0.5 ${
+              activeTab === 'profile' ? 'text-[#8B7EC8]' : 'text-[#68617F] dark:text-[#A29BB8]'
+            }`}
+          >
+            <UserAvatar user={me} size="xs" />
+            <span className="text-[10px] font-medium">Perfil</span>
+          </button>
+        </div>
       </nav>
 
       {/* Modals */}
       <CreatePostModal
         open={showCreatePost}
-        onClose={() => setShowCreatePost(false)}
-        onCreated={(post) => {
-          setFeedPosts((prev) => [post, ...prev]);
-          setActiveTab('home');
+        initialDraft={draftToEdit}
+        onClose={() => {
+          setShowCreatePost(false);
+          setDraftToEdit(null);
         }}
+        onCreated={(post) => {
+          if (post.status !== 'draft') {
+            setFeedPosts((prev) => [post, ...prev.filter((x) => x.id !== post.id)]);
+            setActiveTab('home');
+          }
+          setDraftToEdit(null);
+        }}
+      />
+
+      <HashtagFeedModal
+        tag={activeHashtag}
+        me={me}
+        onClose={() => setActiveHashtag(null)}
+        onOpenProfile={handleOpenProfile}
+        onSelectHashtag={(tag) => setActiveHashtag(tag)}
       />
 
       <SettingsAndMailboxModal
@@ -681,7 +764,7 @@ export default function App() {
 
       {/* Real-Time Notifications Drawer */}
       {showNotifications && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-sm p-4 safe-pt safe-pb-keyboard">
           <div className="w-full max-w-md rounded-3xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] p-5 max-h-[82vh] flex flex-col">
             <div className="flex items-center justify-between pb-3 border-b border-[#E6E0F4] dark:border-[#2A2738]">
               <h3 className="text-base font-semibold">Notificaciones</h3>

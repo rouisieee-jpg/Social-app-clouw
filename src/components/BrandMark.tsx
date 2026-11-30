@@ -88,9 +88,10 @@ export const VerificationBadge: React.FC<{
 export const UserAvatar: React.FC<{
   user?: Pick<PublicUser, 'alias' | 'username' | 'avatarUrl'> | null;
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
-  storyRing?: 'unviewed' | 'viewed' | 'none';
+  storyRing?: 'unviewed' | 'viewed' | 'close_friends' | 'none';
+  storyRingColor?: string;
   className?: string;
-}> = ({ user, size = 'md', storyRing = 'none', className = '' }) => {
+}> = ({ user, size = 'md', storyRing = 'none', storyRingColor, className = '' }) => {
   const [imgError, setImgError] = useState(false);
 
   const dims = {
@@ -102,11 +103,13 @@ export const UserAvatar: React.FC<{
   };
 
   const ringClass =
-    storyRing === 'unviewed'
-      ? 'p-[2.5px] bg-gradient-to-tr from-[#8B7EC8] via-[#68A0E8] to-[#F2B8C6]'
-      : storyRing === 'viewed'
-        ? 'p-[2px] bg-[#D6CFE9] dark:bg-[#343047]'
-        : '';
+    storyRing === 'close_friends'
+      ? 'p-[2.5px]'
+      : storyRing === 'unviewed'
+        ? 'p-[2.5px] bg-gradient-to-tr from-[#8B7EC8] via-[#68A0E8] to-[#F2B8C6]'
+        : storyRing === 'viewed'
+          ? 'p-[2px] bg-[#D6CFE9] dark:bg-[#343047]'
+          : '';
 
   const initials = (user?.alias || user?.username || 'C').slice(0, 2).toUpperCase();
   const hasUrl = Boolean(user?.avatarUrl) && !imgError;
@@ -135,7 +138,14 @@ export const UserAvatar: React.FC<{
     return <div className={`inline-flex shrink-0 ${className}`}>{inner}</div>;
   }
 
-  return <div className={`inline-flex rounded-full shrink-0 ${ringClass} ${className}`}>{inner}</div>;
+  return (
+    <div
+      className={`inline-flex rounded-full shrink-0 ${ringClass} ${className}`}
+      style={storyRing === 'close_friends' ? { backgroundColor: storyRingColor || '#34D399' } : undefined}
+    >
+      {inner}
+    </div>
+  );
 };
 
 export const PWAInstallButton: React.FC<{ compact?: boolean }> = ({ compact = false }) => {

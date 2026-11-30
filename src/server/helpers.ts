@@ -2,7 +2,9 @@ import type { NextFunction, Request, Response } from 'express';
 import { and, desc, eq, inArray, or, sql } from 'drizzle-orm';
 import { db } from '../db/index.ts';
 import {
+  adminLogs,
   blocks,
+  closeFriends,
   follows,
   notifications,
   postLikes,
@@ -10,6 +12,8 @@ import {
   reposts,
   savedPosts,
   users,
+  type PostMediaItem,
+  type PostPhotoTag,
 } from '../db/schema.ts';
 import { ensureSeeded } from './seed.ts';
 import {
@@ -102,6 +106,41 @@ export async function getFollowingIds(userId: number): Promise<Set<number>> {
   return new Set(rows.map((r) => r.followingId));
 }
 
+export async function getAuthorsWhoAddedViewerToCloseFriends(viewerId: number): Promise<Set<number>> {
+  const rows = await db
+    .select({ userId: closeFriends.userId })
+    .from(closeFriends)
+    .where(eq(closeFriends.friendUserId, viewerId));
+  return new Set(rows.map((r) => r.userId));
+}
+
+export async function isCloseFriendOf(authorId: number, viewerId: number): Promise<boolean> {
+  if (authorId === viewerId) return true;
+  const [row] = await db
+    .select({ id: closeFriends.id })
+    .from(closeFriends)
+    .where(and(eq(closeFriends.userId, authorId), eq(closeFriends.friendUserId, viewerId)))
+    .limit(1);
+  return Boolean(row);
+}
+
+export async function logModerationCloseFriendsAccess(
+  viewer: { id: number; role: string },
+  targetType: string,
+  targetId: number | string,
+  authorId: number
+) {
+  if ((viewer.role === 'owner' || viewer.role === 'admin') && viewer.id !== authorId) {
+    await db.insert(adminLogs).values({
+      adminUserId: viewer.id,
+      action: 'moderation_close_friends_access',
+      targetType,
+      targetId: String(targetId),
+      details: `Moderación segura de contenido Mejores Amigos del usuario #${authorId}`,
+    });
+  }
+}
+
 export async function canViewUserContent(viewerId: number, viewerRole: string, targetUser: typeof users.$inferSelect): Promise<boolean> {
   if (viewerId === targetUser.id || viewerRole === 'owner' || viewerRole === 'admin') {
     return true;
@@ -134,6 +173,90 @@ export async function canViewUserContent(viewerId: number, viewerRole: string, t
   return Boolean(followRow);
 }
 
+export async function canViewPostByVisibility(params: {
+  viewer: typeof users.$inferSelect;
+  post: typeof posts.$inferSelect;
+  followingIds: Set<number>;
+  closeFriendAuthorIds: Set<number>;
+  logModeration?: boolean;
+}): Promise<boolean> {
+  const { viewer, post, followingIds, closeFriendAuthorIds, logModeration = false } = params;
+  if (post.authorId === viewer.id) return true;
+  const isAdmin = viewer.role === 'owner' || viewer.role === 'admin';
+  const visibility = post.visibility || 'everyone';
+
+  if (visibility === 'close_friends') {
+    if (closeFriendAuthorIds.has(post.authorId)) return true;
+    if (isAdmin) {
+      if (logModeration) {
+        await logModerationCloseFriendsAccess(viewer, 'post', post.id, post.authorId);
+      }
+      return true;
+    }
+    return false;
+  }
+
+  if (visibility === 'followers') {
+    if (followingIds.has(post.authorId) || isAdmin) return true;
+    return false;
+  }
+
+  return true;
+}
+
+export function extractHashtagsAndMentions(
+  caption: string,
+  explicitHashtags?: unknown,
+  explicitMentions?: unknown
+): { hashtags: string[]; mentions: string[] } {
+  const tagSet = new Set<string>();
+  const mentionSet = new Set<string>();
+
+  const tagMatches = caption.match(/#[a-zA-Z0-9_\u00C0-\u024F]{2,40}/g) || [];
+  for (const m of tagMatches) {
+    tagSet.add(m.slice(1).toLowerCase());
+  }
+  if (Array.isArray(explicitHashtags)) {
+    for (const t of explicitHashtags) {
+      const clean = String(t || '').trim().replace(/^#/, '').toLowerCase();
+      if (/^[a-z0-9_\u00C0-\u024F]{2,40}$/i.test(clean)) tagSet.add(clean);
+    }
+  }
+
+  const mentionMatches = caption.match(/@[a-zA-Z0-9_]{3,24}/g) || [];
+  for (const m of mentionMatches) {
+    mentionSet.add(m.slice(1).toLowerCase());
+  }
+  if (Array.isArray(explicitMentions)) {
+    for (const m of explicitMentions) {
+      const clean = String(m || '').trim().replace(/^@/, '').toLowerCase();
+      if (/^[a-z0-9_]{3,24}$/.test(clean)) mentionSet.add(clean);
+    }
+  }
+
+  return {
+    hashtags: [...tagSet].slice(0, 20),
+    mentions: [...mentionSet].slice(0, 20),
+  };
+}
+
+export function normalizePostMediaItems(post: typeof posts.$inferSelect): PostMediaItem[] {
+  if (Array.isArray(post.mediaItems) && post.mediaItems.length > 0) {
+    return post.mediaItems;
+  }
+  return [
+    {
+      url: post.mediaUrl,
+      mediaType: post.mediaType === 'video' ? 'video' : 'image',
+      altText: '',
+    },
+  ];
+}
+
+export function normalizePhotoTags(post: typeof posts.$inferSelect): PostPhotoTag[] {
+  return Array.isArray(post.photoTags) ? post.photoTags : [];
+}
+
 export async function createNotification(params: {
   recipientId: number;
   actorId: number | null;
@@ -157,7 +280,7 @@ export async function createNotification(params: {
   const prefs = recipient.notificationPrefs;
   if (prefs) {
     if (params.type === 'like' && prefs.likes === false) return;
-    if ((params.type === 'comment' || params.type === 'reply') && prefs.comments === false) return;
+    if ((params.type === 'comment' || params.type === 'reply' || params.type === 'mention') && prefs.comments === false) return;
     if ((params.type === 'follow' || params.type === 'follow_request') && prefs.follows === false) return;
     if (params.type === 'message' && prefs.messages === false) return;
     if (params.type === 'story_reply' && prefs.stories === false) return;
@@ -217,6 +340,15 @@ export async function enrichPosts(rawPosts: (typeof posts.$inferSelect)[], viewe
 
   return rawPosts.map((p) => ({
     ...p,
+    mediaItems: normalizePostMediaItems(p),
+    photoTags: normalizePhotoTags(p),
+    hashtags: Array.isArray(p.hashtags) ? p.hashtags : [],
+    mentions: Array.isArray(p.mentions) ? p.mentions : [],
+    visibility: p.visibility || 'everyone',
+    allowComments: p.allowComments !== false,
+    allowReposts: p.allowReposts !== false,
+    musicStartSec: p.musicStartSec ?? 0,
+    musicDurationSec: p.musicDurationSec ?? 15,
     author: authorMap.get(p.authorId) || null,
     isLiked: likedSet.has(p.id),
     isSaved: savedSet.has(p.id),

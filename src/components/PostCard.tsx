@@ -1,27 +1,37 @@
 import React, { useState } from 'react';
 import {
   Bookmark,
+  ChevronLeft,
+  ChevronRight,
   Flag,
   Heart,
-  ImagePlus,
+  Lock,
+  MapPin,
   MessageCircle,
+  MessageSquareOff,
   MoreHorizontal,
   Pencil,
   Repeat2,
   Send,
   Share2,
+  Star,
   Trash2,
+  UserCheck,
+  Users,
 } from 'lucide-react';
-import { apiFetch, formatRelativeTime, resolveMediaUrl, uploadMediaFile } from '../lib/api';
-import { CommentItem, PostItem, PublicUser } from '../types/clouw';
+import { apiFetch, formatRelativeTime, resolveMediaUrl } from '../lib/api';
+import { CommentItem, PostItem, PostMediaItem, PublicUser } from '../types/clouw';
 import { UserAvatar, VerificationBadge } from './BrandMark';
 import { ConfirmModal } from './ConfirmModal';
+import { CreatePostModal } from './CreatePostModal';
+import { MusicBadgePlayer } from './MusicFragmentPicker';
 
 export const PostCard: React.FC<{
   post: PostItem;
   currentUserId: number;
   currentUserRole: string;
   onOpenProfile: (username: string) => void;
+  onOpenHashtag?: (tag: string) => void;
   onUpdated: (post: PostItem) => void;
   onDeleted: (postId: number) => void;
   onRepostToggled?: (postId: number, reposted: boolean, repostsCount: number) => void;
@@ -30,17 +40,17 @@ export const PostCard: React.FC<{
   currentUserId,
   currentUserRole,
   onOpenProfile,
+  onOpenHashtag,
   onUpdated,
   onDeleted,
   onRepostToggled,
 }) => {
   const [showMenu, setShowMenu] = useState(false);
   const [editing, setEditing] = useState(false);
-  const [editCaption, setEditCaption] = useState(post.caption);
-  const [editMediaUrl, setEditMediaUrl] = useState(post.mediaUrl);
-  const [editMediaType, setEditMediaType] = useState<'image' | 'video'>(post.mediaType);
-  const [uploadingEditMedia, setUploadingEditMedia] = useState(false);
-  const [savingEdit, setSavingEdit] = useState(false);
+
+  const [mediaIdx, setMediaIdx] = useState(0);
+  const [showTags, setShowTags] = useState(false);
+  const [showAltText, setShowAltText] = useState(false);
 
   const [showComments, setShowComments] = useState(false);
   const [comments, setComments] = useState<CommentItem[]>([]);
@@ -67,6 +77,17 @@ export const PostCard: React.FC<{
     post.createdAt &&
     new Date(post.updatedAt).getTime() - new Date(post.createdAt).getTime() > 5000;
 
+  const mediaList: PostMediaItem[] =
+    post.mediaItems && post.mediaItems.length > 0
+      ? post.mediaItems
+      : [{ url: post.mediaUrl, mediaType: post.mediaType, altText: '' }];
+  const safeMediaIdx = Math.min(mediaIdx, Math.max(0, mediaList.length - 1));
+  const currentMedia = mediaList[safeMediaIdx] || mediaList[0];
+  const currentPhotoTags = (post.photoTags || []).filter((t) => t.mediaIndex === safeMediaIdx);
+
+  const allowComments = post.allowComments !== false;
+  const allowReposts = post.allowReposts !== false;
+
   const triggerToast = (msg: string) => {
     setToast(msg);
     setTimeout(() => setToast(''), 2400);
@@ -91,6 +112,10 @@ export const PostCard: React.FC<{
   };
 
   const handleToggleRepost = async () => {
+    if (!allowReposts && !post.isReposted) {
+      triggerToast('El autor desactivó los reposts en esta publicación');
+      return;
+    }
     const prevReposted = Boolean(post.isReposted);
     const prevCount = post.repostsCount ?? 0;
     const optimisticReposted = !prevReposted;
@@ -217,47 +242,6 @@ export const PostCard: React.FC<{
     }
   };
 
-  const handleEditMediaUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setUploadingEditMedia(true);
-    try {
-      const res = await uploadMediaFile(file);
-      setEditMediaUrl(res.url);
-      setEditMediaType(res.mediaType === 'video' ? 'video' : 'image');
-    } catch (err: any) {
-      triggerToast(err.message || 'Error al subir archivo');
-    } finally {
-      setUploadingEditMedia(false);
-    }
-  };
-
-  const handleSaveEdit = async () => {
-    setSavingEdit(true);
-    try {
-      const res = await apiFetch<{ post: PostItem }>(`/api/posts/${post.id}`, {
-        method: 'PATCH',
-        body: JSON.stringify({
-          caption: editCaption,
-          mediaUrl: editMediaUrl,
-          mediaType: editMediaType,
-        }),
-      });
-      onUpdated({
-        ...res.post,
-        repostedBy: post.repostedBy,
-        repostedAt: post.repostedAt,
-        feedEntryId: post.feedEntryId,
-      });
-      setEditing(false);
-      triggerToast('Publicación actualizada');
-    } catch (err: any) {
-      triggerToast(err.message || 'Error al editar');
-    } finally {
-      setSavingEdit(false);
-    }
-  };
-
   const handleDelete = async () => {
     setDeletingBusy(true);
     try {
@@ -289,6 +273,39 @@ export const PostCard: React.FC<{
     } catch (err: any) {
       triggerToast(err.message || 'Error al reportar');
     }
+  };
+
+  const renderRichCaption = (text: string) => {
+    const parts = text.split(/(#[a-zA-Z0-9_áéíóúÁÉÍÓÚñÑ]+|@[a-zA-Z0-9_]+)/g);
+    return parts.map((part, idx) => {
+      if (part.startsWith('#') && part.length > 1) {
+        const tag = part.slice(1).toLowerCase();
+        return (
+          <button
+            key={idx}
+            type="button"
+            onClick={() => onOpenHashtag?.(tag)}
+            className="text-[#6F5EB5] dark:text-[#BDB0F2] font-semibold hover:underline"
+          >
+            {part}
+          </button>
+        );
+      }
+      if (part.startsWith('@') && part.length > 1) {
+        const uname = part.slice(1).toLowerCase();
+        return (
+          <button
+            key={idx}
+            type="button"
+            onClick={() => onOpenProfile(uname)}
+            className="text-[#5B8FD9] dark:text-[#93C5FD] font-semibold hover:underline"
+          >
+            {part}
+          </button>
+        );
+      }
+      return <React.Fragment key={idx}>{part}</React.Fragment>;
+    });
   };
 
   const author: PublicUser | null = post.author;
@@ -351,7 +368,7 @@ export const PostCard: React.FC<{
                 category={author?.verificationCategory}
               />
             </div>
-            <div className="flex items-center gap-1.5 text-xs text-[#68617F] dark:text-[#A29BB8]">
+            <div className="flex items-center gap-1.5 text-xs text-[#68617F] dark:text-[#A29BB8] flex-wrap">
               <span className="truncate">@{author?.username}</span>
               <span aria-hidden="true">·</span>
               <span>{formatRelativeTime(post.createdAt)}</span>
@@ -361,7 +378,31 @@ export const PostCard: React.FC<{
                   <span>Editado</span>
                 </>
               )}
+              {post.visibility === 'close_friends' && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span className="inline-flex items-center gap-0.5 text-[#10B981] font-medium">
+                    <Star size={11} fill="currentColor" />
+                    Mejores Amigos
+                  </span>
+                </>
+              )}
+              {post.visibility === 'followers' && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span className="inline-flex items-center gap-0.5 text-[#8B7EC8] font-medium">
+                    <Users size={11} />
+                    Seguidores
+                  </span>
+                </>
+              )}
             </div>
+            {post.location && (
+              <p className="text-[11px] text-[#68617F] dark:text-[#A29BB8] flex items-center gap-1 mt-0.5">
+                <MapPin size={11} className="text-[#8B7EC8] shrink-0" />
+                <span className="truncate">{post.location}</span>
+              </p>
+            )}
           </div>
         </button>
 
@@ -396,9 +437,6 @@ export const PostCard: React.FC<{
                     type="button"
                     onClick={() => {
                       setShowMenu(false);
-                      setEditCaption(post.caption);
-                      setEditMediaUrl(post.mediaUrl);
-                      setEditMediaType(post.mediaType);
                       setEditing(true);
                     }}
                     className="w-full px-4 py-2.5 text-left text-xs font-medium flex items-center gap-2 hover:bg-[#F7F5FC] dark:hover:bg-[#242133]"
@@ -435,35 +473,161 @@ export const PostCard: React.FC<{
         </div>
       </div>
 
-      {/* Media (or Media Editor preview when editing) */}
+      {/* Multi-Media Carousel with Photo Tags & Alt Text */}
       <div
-        onDoubleClick={!editing ? handleToggleLike : undefined}
-        className="relative rounded-3xl overflow-hidden bg-[#F7F5FC] dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#242133]"
+        onClick={() => {
+          if (currentPhotoTags.length > 0) setShowTags((s) => !s);
+        }}
+        onDoubleClick={handleToggleLike}
+        className="relative rounded-3xl overflow-hidden bg-[#F7F5FC] dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#242133] select-none"
       >
-        {(editing ? editMediaType : post.mediaType) === 'video' ? (
+        {currentMedia?.mediaType === 'video' ? (
           <video
-            src={resolveMediaUrl(editing ? editMediaUrl : post.mediaUrl)}
+            src={resolveMediaUrl(currentMedia.url)}
             controls
             playsInline
+            onClick={(e) => e.stopPropagation()}
             className="w-full max-h-[560px] object-contain bg-black"
           />
         ) : (
           <img
-            src={resolveMediaUrl(editing ? editMediaUrl : post.mediaUrl)}
-            alt={post.caption || `Publicación de ${author?.alias || 'usuario'}`}
+            src={resolveMediaUrl(currentMedia?.url)}
+            alt={currentMedia?.altText || post.caption || `Publicación de ${author?.alias || 'usuario'}`}
             referrerPolicy="no-referrer"
             className="w-full max-h-[580px] object-cover"
           />
         )}
 
-        {editing && (
-          <label className="absolute bottom-3 right-3 cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-black/70 hover:bg-black/85 text-white text-xs font-semibold backdrop-blur-sm">
-            <ImagePlus size={14} />
-            <span>{uploadingEditMedia ? 'Subiendo...' : 'Cambiar foto o video'}</span>
-            <input type="file" accept="image/*,video/*" onChange={handleEditMediaUpload} className="hidden" />
-          </label>
+        {/* Carousel Counter & Arrows */}
+        {mediaList.length > 1 && (
+          <>
+            <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-black/60 text-white text-[11px] font-semibold tabular-nums backdrop-blur-sm">
+              {safeMediaIdx + 1} / {mediaList.length}
+            </span>
+            {safeMediaIdx > 0 && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setMediaIdx((i) => Math.max(0, i - 1));
+                  setShowAltText(false);
+                }}
+                className="absolute left-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/55 hover:bg-black/75 text-white flex items-center justify-center backdrop-blur-sm"
+                aria-label="Imagen anterior"
+              >
+                <ChevronLeft size={18} />
+              </button>
+            )}
+            {safeMediaIdx < mediaList.length - 1 && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setMediaIdx((i) => Math.min(mediaList.length - 1, i + 1));
+                  setShowAltText(false);
+                }}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/55 hover:bg-black/75 text-white flex items-center justify-center backdrop-blur-sm"
+                aria-label="Siguiente imagen"
+              >
+                <ChevronRight size={18} />
+              </button>
+            )}
+          </>
+        )}
+
+        {/* Interactive Tagged People Overlay */}
+        {showTags &&
+          currentPhotoTags.map((tag) => (
+            <button
+              key={`${tag.mediaIndex}-${tag.username}`}
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onOpenProfile(tag.username);
+              }}
+              style={{ left: `${tag.x}%`, top: `${tag.y}%` }}
+              className="absolute -translate-x-1/2 -translate-y-1/2 px-2.5 py-1 rounded-xl bg-black/80 hover:bg-[#8B7EC8] text-white text-[11px] font-semibold shadow-lg backdrop-blur-sm transition-colors"
+            >
+              @{tag.username}
+            </button>
+          ))}
+
+        {/* Bottom-left Photo Tags Toggle Button */}
+        {currentPhotoTags.length > 0 && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setShowTags((s) => !s);
+            }}
+            className="absolute bottom-3 left-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/65 text-white text-[11px] font-medium backdrop-blur-sm"
+            aria-label="Ver etiquetas de personas"
+          >
+            <UserCheck size={12} />
+            <span>{currentPhotoTags.length}</span>
+          </button>
+        )}
+
+        {/* Bottom-right ALT Text Badge */}
+        {currentMedia?.altText && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setShowAltText((v) => !v);
+            }}
+            className="absolute bottom-3 right-3 px-2 py-0.5 rounded-lg bg-black/65 text-white text-[10px] font-bold backdrop-blur-sm"
+          >
+            ALT
+          </button>
+        )}
+
+        {showAltText && currentMedia?.altText && (
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="absolute inset-x-3 bottom-11 rounded-2xl bg-black/85 text-white text-xs p-3 backdrop-blur-md"
+          >
+            <p className="font-semibold text-[10px] uppercase tracking-wider text-white/70 mb-0.5">
+              Texto alternativo
+            </p>
+            <p>{currentMedia.altText}</p>
+          </div>
         )}
       </div>
+
+      {/* Carousel Dots */}
+      {mediaList.length > 1 && (
+        <div className="flex items-center justify-center gap-1.5 mt-2.5">
+          {mediaList.map((_, i) => (
+            <button
+              key={i}
+              type="button"
+              onClick={() => {
+                setMediaIdx(i);
+                setShowAltText(false);
+              }}
+              className={`h-1.5 rounded-full transition-all ${
+                i === safeMediaIdx ? 'w-4 bg-[#8B7EC8]' : 'w-1.5 bg-[#D8D1EC] dark:bg-[#2F2B42]'
+              }`}
+              aria-label={`Ir a elemento ${i + 1}`}
+            />
+          ))}
+        </div>
+      )}
+
+      {/* Music Fragment Badge */}
+      {post.musicTitle && (
+        <div className="mt-2.5 px-1">
+          <MusicBadgePlayer
+            title={post.musicTitle}
+            artist={post.musicArtist}
+            previewUrl={post.musicPreviewUrl}
+            coverUrl={post.musicCoverUrl}
+            startSec={post.musicStartSec ?? 0}
+            durationSec={post.musicDurationSec ?? 15}
+          />
+        </div>
+      )}
 
       {/* Actions */}
       <div className="flex items-center justify-between mt-3 px-1">
@@ -486,7 +650,7 @@ export const PostCard: React.FC<{
             onClick={loadComments}
             className="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl hover:bg-[#F7F5FC] dark:hover:bg-[#1D1B28] transition-colors min-h-[40px]"
           >
-            <MessageCircle size={20} />
+            {allowComments ? <MessageCircle size={20} /> : <MessageSquareOff size={19} className="opacity-65" />}
             <span className="text-xs font-semibold tabular-nums">{post.commentsCount}</span>
           </button>
 
@@ -496,9 +660,11 @@ export const PostCard: React.FC<{
             className={`inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl transition-colors min-h-[40px] ${
               post.isReposted
                 ? 'text-[#6F5EB5] dark:text-[#BDB0F2] bg-[#EFEBF9] dark:bg-[#231F33]'
-                : 'text-[#191625] dark:text-[#F4F2FA] hover:bg-[#F7F5FC] dark:hover:bg-[#1D1B28]'
+                : !allowReposts
+                  ? 'opacity-45 cursor-not-allowed'
+                  : 'text-[#191625] dark:text-[#F4F2FA] hover:bg-[#F7F5FC] dark:hover:bg-[#1D1B28]'
             }`}
-            title={post.isReposted ? 'Quitar repost' : 'Repostear'}
+            title={!allowReposts && !post.isReposted ? 'Reposts desactivados' : post.isReposted ? 'Quitar repost' : 'Repostear'}
           >
             <Repeat2 size={20} />
             <span className="text-xs font-semibold tabular-nums">{post.repostsCount ?? 0}</span>
@@ -526,50 +692,23 @@ export const PostCard: React.FC<{
         </button>
       </div>
 
-      {/* Caption or Edit */}
-      <div className="px-1 mt-1.5">
-        {editing ? (
-          <div className="space-y-2 mt-2">
-            <textarea
-              rows={3}
-              value={editCaption}
-              onChange={(e) => setEditCaption(e.target.value)}
-              placeholder="Escribe una descripción..."
-              className="w-full rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2 text-sm"
-            />
-            <div className="flex gap-2 justify-end">
-              <button
-                type="button"
-                onClick={() => setEditing(false)}
-                className="px-3.5 py-2 text-xs rounded-xl text-[#68617F] hover:bg-[#F7F5FC] dark:hover:bg-[#1D1B28]"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                disabled={savingEdit || uploadingEditMedia}
-                onClick={handleSaveEdit}
-                className="px-4 py-2 text-xs rounded-xl bg-[#8B7EC8] text-white font-semibold disabled:opacity-50"
-              >
-                {savingEdit ? 'Guardando...' : 'Guardar cambios'}
-              </button>
-            </div>
-          </div>
-        ) : (
-          post.caption && (
-            <p className="text-sm leading-relaxed">
-              <button
-                type="button"
-                onClick={() => author && onOpenProfile(author.username)}
-                className="font-semibold mr-2 hover:underline"
-              >
-                @{author?.username}
-              </button>
-              <span className="text-[#191625] dark:text-[#EDEAF8] whitespace-pre-line">{post.caption}</span>
-            </p>
-          )
-        )}
-      </div>
+      {/* Caption with Clickable #hashtags and @mentions */}
+      {post.caption && (
+        <div className="px-1 mt-1.5">
+          <p className="text-sm leading-relaxed">
+            <button
+              type="button"
+              onClick={() => author && onOpenProfile(author.username)}
+              className="font-semibold mr-2 hover:underline"
+            >
+              @{author?.username}
+            </button>
+            <span className="text-[#191625] dark:text-[#EDEAF8] whitespace-pre-line">
+              {renderRichCaption(post.caption)}
+            </span>
+          </p>
+        </div>
+      )}
 
       {/* Inline Comments Drawer */}
       {showComments && (
@@ -577,7 +716,9 @@ export const PostCard: React.FC<{
           {loadingComments ? (
             <p className="text-xs text-[#68617F] dark:text-[#A29BB8]">Cargando comentarios...</p>
           ) : comments.length === 0 ? (
-            <p className="text-xs text-[#68617F] dark:text-[#A29BB8]">Sé la primera persona en comentar.</p>
+            <p className="text-xs text-[#68617F] dark:text-[#A29BB8]">
+              {allowComments ? 'Sé la primera persona en comentar.' : 'Sin comentarios.'}
+            </p>
           ) : (
             <div className="space-y-2.5 max-h-64 overflow-y-auto pr-1">
               {comments.map((c) => {
@@ -639,13 +780,15 @@ export const PostCard: React.FC<{
                         )}
                       </div>
                       <p className="text-xs text-[#191625] dark:text-[#E5E0F5] mt-0.5">{c.content}</p>
-                      <button
-                        type="button"
-                        onClick={() => setReplyTo(c)}
-                        className="text-[11px] font-medium text-[#8B7EC8] mt-1"
-                      >
-                        Responder
-                      </button>
+                      {allowComments && (
+                        <button
+                          type="button"
+                          onClick={() => setReplyTo(c)}
+                          className="text-[11px] font-medium text-[#8B7EC8] mt-1"
+                        >
+                          Responder
+                        </button>
+                      )}
                     </div>
                   </div>
                 );
@@ -653,31 +796,39 @@ export const PostCard: React.FC<{
             </div>
           )}
 
-          {replyTo && (
-            <div className="flex items-center justify-between rounded-xl bg-[#F7F5FC] dark:bg-[#191724] px-3 py-1.5 text-xs">
-              <span>Respondiendo a @{replyTo.author?.username}</span>
-              <button type="button" onClick={() => setReplyTo(null)} className="text-[#8B7EC8] font-medium">
-                Cancelar
-              </button>
-            </div>
-          )}
+          {!allowComments ? (
+            <p className="text-xs text-center text-[#68617F] dark:text-[#A29BB8] py-2 rounded-xl bg-[#F7F5FC] dark:bg-[#191724]">
+              Los comentarios están desactivados en esta publicación.
+            </p>
+          ) : (
+            <>
+              {replyTo && (
+                <div className="flex items-center justify-between rounded-xl bg-[#F7F5FC] dark:bg-[#191724] px-3 py-1.5 text-xs">
+                  <span>Respondiendo a @{replyTo.author?.username}</span>
+                  <button type="button" onClick={() => setReplyTo(null)} className="text-[#8B7EC8] font-medium">
+                    Cancelar
+                  </button>
+                </div>
+              )}
 
-          <form onSubmit={handleAddComment} className="flex items-center gap-2">
-            <input
-              type="text"
-              value={commentText}
-              onChange={(e) => setCommentText(e.target.value)}
-              placeholder={replyTo ? `Responder a @${replyTo.author?.username}...` : 'Agrega un comentario...'}
-              className="flex-1 rounded-xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] px-3.5 py-2 text-xs outline-none focus:border-[#8B7EC8] min-h-[40px]"
-            />
-            <button
-              type="submit"
-              className="p-2.5 rounded-xl bg-[#8B7EC8] text-white hover:bg-[#7A6CB8] min-h-[40px] min-w-[40px] flex items-center justify-center"
-              aria-label="Enviar comentario"
-            >
-              <Send size={15} />
-            </button>
-          </form>
+              <form onSubmit={handleAddComment} className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={commentText}
+                  onChange={(e) => setCommentText(e.target.value)}
+                  placeholder={replyTo ? `Responder a @${replyTo.author?.username}...` : 'Agrega un comentario...'}
+                  className="flex-1 rounded-xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] px-3.5 py-2 text-xs outline-none focus:border-[#8B7EC8] min-h-[40px]"
+                />
+                <button
+                  type="submit"
+                  className="p-2.5 rounded-xl bg-[#8B7EC8] text-white hover:bg-[#7A6CB8] min-h-[40px] min-w-[40px] flex items-center justify-center"
+                  aria-label="Enviar comentario"
+                >
+                  <Send size={15} />
+                </button>
+              </form>
+            </>
+          )}
         </div>
       )}
 
@@ -686,6 +837,23 @@ export const PostCard: React.FC<{
           {toast}
         </div>
       )}
+
+      {/* Full Rich Post Editor Modal */}
+      <CreatePostModal
+        open={editing}
+        initialPostToEdit={post}
+        onClose={() => setEditing(false)}
+        onCreated={(updated) => {
+          onUpdated({
+            ...updated,
+            repostedBy: post.repostedBy,
+            repostedAt: post.repostedAt,
+            feedEntryId: post.feedEntryId,
+          });
+          setEditing(false);
+          triggerToast('Publicación actualizada');
+        }}
+      />
 
       {/* Confirmations */}
       <ConfirmModal
@@ -720,7 +888,7 @@ export const PostCard: React.FC<{
 
       {/* Report Modal */}
       {showReportModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-sm p-4 safe-pt safe-pb-keyboard">
           <form
             onSubmit={handleReportSubmit}
             className="w-full max-w-sm rounded-3xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] p-5 space-y-4"

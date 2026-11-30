@@ -4,12 +4,16 @@ import { db } from '../db/index.ts';
 import { appSettings, posts, stories, users } from '../db/schema.ts';
 import { setRuntimeSecret } from './security.ts';
 
+export const CLOSE_FRIENDS_RULE_CLAUSE =
+  '7. Mejores Amigos y moderación de seguridad: Tu lista de Mejores Amigos es privada y nadie más puede verla. Para proteger la seguridad de la comunidad, la administración autorizada de CLOUW puede revisar contenido reportado o de Mejores Amigos únicamente con fines de moderación; cada acceso queda registrado en la auditoría interna.';
+
 export const DEFAULT_CLOUW_RULES = `1. Respeto y autenticidad: Trata a cada miembro de CLOUW con dignidad. No se tolera acoso, discurso de odio, suplantación ni difamación.
 2. Seguridad y privacidad: Nunca compartas información privada de otras personas, contraseñas, correos o ubicaciones sensibles sin consentimiento.
 3. Edad mínima: Debes tener al menos 13 años para crear y mantener una cuenta en CLOUW.
 4. Contenido responsable: Publica contenido original o autorizado. Queda prohibido el spam, la automatización engañosa no identificada y el material ilegal.
 5. Transparencia en cuentas automatizadas: Los bots oficiales están claramente identificados y supervisados por la administración de CLOUW.
-6. Reportes y Buzón CLOUW: Si detectas un problema, usa las herramientas de reporte o el Buzón CLOUW; la modalidad anónima protege tu identidad en el panel, aunque se conservan medidas técnicas contra abuso.`;
+6. Reportes y Buzón CLOUW: Si detectas un problema, usa las herramientas de reporte o el Buzón CLOUW; la modalidad anónima protege tu identidad en el panel, aunque se conservan medidas técnicas contra abuso.
+${CLOSE_FRIENDS_RULE_CLAUSE}`;
 
 let seedPromise: Promise<void> | null = null;
 
@@ -44,6 +48,18 @@ async function runSeed(): Promise<void> {
     .insert(appSettings)
     .values({ key: 'clouw_rules', value: DEFAULT_CLOUW_RULES })
     .onConflictDoNothing();
+
+  const [existingRules] = await db
+    .select()
+    .from(appSettings)
+    .where(eq(appSettings.key, 'clouw_rules'))
+    .limit(1);
+  if (existingRules && !existingRules.value.includes('Mejores Amigos y moderación de seguridad')) {
+    await db
+      .update(appSettings)
+      .set({ value: `${existingRules.value.trim()}\n${CLOSE_FRIENDS_RULE_CLAUSE}`, updatedAt: new Date() })
+      .where(eq(appSettings.key, 'clouw_rules'));
+  }
 
   await db
     .insert(users)

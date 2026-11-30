@@ -1,33 +1,48 @@
 import React, { useEffect, useState } from 'react';
 import {
+  ArrowDown,
+  ArrowUp,
   BadgeCheck,
   Ban,
   Bot,
   Camera,
   Check,
   Copy,
+  Crop,
+  ExternalLink,
   FileText,
+  Heart,
+  History,
   ImagePlus,
   Inbox,
   KeyRound,
+  Layers,
   Link2,
   Mail,
+  Music,
   Pencil,
   Plus,
   RefreshCw,
   ScrollText,
   ShieldCheck,
+  Star,
   Trash2,
   UserCheck,
+  UserMinus,
+  UserPlus,
   Users,
   X,
 } from 'lucide-react';
 import { apiFetch, getPublicShareOrigin, resolveMediaUrl, uploadMediaFile } from '../lib/api';
 import {
+  HighlightItem,
   InviteCodeItem,
   InviteRequestItem,
   MailboxAdminItem,
+  NoteItem,
   PostItem,
+  PostMediaItem,
+  ProfileLink,
   PublicUser,
   SelfUser,
   StoryItem,
@@ -35,13 +50,25 @@ import {
 } from '../types/clouw';
 import { UserAvatar, VerificationBadge } from './BrandMark';
 import { ConfirmModal } from './ConfirmModal';
+import { ImageCropModal } from './ImageCropModal';
+import { MusicBadgePlayer, MusicFragmentPicker, MusicSelection } from './MusicFragmentPicker';
 
 type AdminTab = 'invites' | 'users' | 'bots_official' | 'mailbox_reports' | 'rules_logs';
+type BotWorkspaceTab = 'profile' | 'posts' | 'stories_highlights_notes' | 'social_audit';
+
+const NOTE_COLORS: { id: string; label: string; bg: string; text: string }[] = [
+  { id: 'lavender', label: 'Lavanda', bg: '#EAE6F8', text: '#1E1B2E' },
+  { id: 'sky', label: 'Cielo', bg: '#E3F0FC', text: '#16314F' },
+  { id: 'blush', label: 'Rosa', bg: '#FCE8EE', text: '#4B1829' },
+  { id: 'mint', label: 'Menta', bg: '#E3F7F0', text: '#123A2D' },
+  { id: 'obsidian', label: 'Noche', bg: '#1D1B2A', text: '#F4F2FA' },
+];
 
 export const AdminPanelView: React.FC<{
   me: SelfUser;
   onClose: () => void;
-}> = ({ me, onClose }) => {
+  onOpenProfile?: (username: string) => void;
+}> = ({ me, onClose, onOpenProfile }) => {
   const [tab, setTab] = useState<AdminTab>('invites');
   const [stats, setStats] = useState<any>(null);
   const [emailStatus, setEmailStatus] = useState<{ configured: boolean; provider: string }>({
@@ -87,50 +114,98 @@ export const AdminPanelView: React.FC<{
   const [draftBotId, setDraftBotId] = useState<number | null>(null);
   const [draftMedia, setDraftMedia] = useState('');
   const [draftCaption, setDraftCaption] = useState('');
-  const [editingBot, setEditingBot] = useState<{
-    id: number;
+  // Unified Bot Workspace State
+  const [botWorkspaceTarget, setBotWorkspaceTarget] = useState<PublicUser | null>(null);
+  const [botWorkspaceTab, setBotWorkspaceTab] = useState<BotWorkspaceTab>('profile');
+  const [loadingBotWorkspace, setLoadingBotWorkspace] = useState(false);
+
+  const [botProfileForm, setBotProfileForm] = useState<{
     username: string;
     alias: string;
     bio: string;
     avatarUrl: string;
     coverUrl: string;
+    links: ProfileLink[];
     category: string;
     purpose: string;
     behavior: string;
     autoReplyEnabled: boolean;
     autoReplyTemplate: string;
+    isActive: boolean;
   } | null>(null);
-  const [botFollowTarget, setBotFollowTarget] = useState<{ botId: number; targetUsername: string }>({
-    botId: 0,
-    targetUsername: '',
-  });
+  const [newBotLinkLabel, setNewBotLinkLabel] = useState('');
+  const [newBotLinkUrl, setNewBotLinkUrl] = useState('');
 
-  // Complete Bot Content Manager (Posts & Stories)
-  const [botContentTarget, setBotContentTarget] = useState<PublicUser | null>(null);
-  const [botContentTab, setBotContentTab] = useState<'posts' | 'stories'>('posts');
-  const [botContentPosts, setBotContentPosts] = useState<PostItem[]>([]);
-  const [botContentStories, setBotContentStories] = useState<StoryItem[]>([]);
-  const [loadingBotContent, setLoadingBotContent] = useState(false);
+  const [cropModal, setCropModal] = useState<{
+    open: boolean;
+    mode: 'avatar' | 'cover';
+    target: 'bot_avatar' | 'bot_cover' | 'highlight_cover';
+    file: File | null;
+    url: string;
+  }>({ open: false, mode: 'avatar', target: 'bot_avatar', file: null, url: '' });
 
-  const [botNewPostMedia, setBotNewPostMedia] = useState('');
-  const [botNewPostMediaType, setBotNewPostMediaType] = useState<'image' | 'video'>('image');
-  const [botNewPostCaption, setBotNewPostCaption] = useState('');
-  const [botNewPostStatus, setBotNewPostStatus] = useState<'published' | 'draft'>('published');
+  const [botPosts, setBotPosts] = useState<PostItem[]>([]);
+  const [botStories, setBotStories] = useState<StoryItem[]>([]);
+  const [botHighlights, setBotHighlights] = useState<HighlightItem[]>([]);
+  const [botNotes, setBotNotes] = useState<NoteItem[]>([]);
+  const [botFollowers, setBotFollowers] = useState<(PublicUser & { isBotInteraction?: boolean })[]>([]);
+  const [botFollowing, setBotFollowing] = useState<(PublicUser & { isBotInteraction?: boolean })[]>([]);
+  const [botLikedPostIds, setBotLikedPostIds] = useState<number[]>([]);
+  const [botLogs, setBotLogs] = useState<any[]>([]);
+  const [recentCommunityPosts, setRecentCommunityPosts] = useState<PostItem[]>([]);
+  const [loadingRecentPosts, setLoadingRecentPosts] = useState(false);
+  const [globalBotInteractions, setGlobalBotInteractions] = useState<{ botLikes: any[]; botFollows: any[]; logs: any[] } | null>(null);
 
+  // Bot New Post Form
+  const [botPostMediaItems, setBotPostMediaItems] = useState<PostMediaItem[]>([]);
+  const [botPostCaption, setBotPostCaption] = useState('');
+  const [botPostLocation, setBotPostLocation] = useState('');
+  const [botPostVisibility, setBotPostVisibility] = useState<'everyone' | 'followers' | 'close_friends'>('everyone');
+  const [botPostAllowComments, setBotPostAllowComments] = useState(true);
+  const [botPostAllowReposts, setBotPostAllowReposts] = useState(true);
+  const [botPostStatus, setBotPostStatus] = useState<'published' | 'draft'>('published');
+  const [botPostMusic, setBotPostMusic] = useState<MusicSelection | null>(null);
+
+  // Bot Edit Existing Post Form
   const [editingBotPost, setEditingBotPost] = useState<{
     id: number;
     caption: string;
-    mediaUrl: string;
-    mediaType: 'image' | 'video';
-    status: string;
+    location: string;
+    mediaItems: PostMediaItem[];
+    visibility: 'everyone' | 'followers' | 'close_friends';
+    allowComments: boolean;
+    allowReposts: boolean;
+    status: 'published' | 'draft' | 'archived';
+    music: MusicSelection | null;
   } | null>(null);
 
-  const [botNewStoryMedia, setBotNewStoryMedia] = useState('');
-  const [botNewStoryMediaType, setBotNewStoryMediaType] = useState<'image' | 'video'>('image');
-  const [botNewStoryCaption, setBotNewStoryCaption] = useState('');
-  const [botNewStoryLocation, setBotNewStoryLocation] = useState('');
-  const [botNewStoryHashtags, setBotNewStoryHashtags] = useState('');
-  const [botNewStoryHours, setBotNewStoryHours] = useState(24);
+  // Bot New Story Form
+  const [botStoryMedia, setBotStoryMedia] = useState('');
+  const [botStoryMediaType, setBotStoryMediaType] = useState<'image' | 'video'>('image');
+  const [botStoryCaption, setBotStoryCaption] = useState('');
+  const [botStoryLocation, setBotStoryLocation] = useState('');
+  const [botStoryHashtags, setBotStoryHashtags] = useState('');
+  const [botStoryHours, setBotStoryHours] = useState(24);
+  const [botStoryVisibility, setBotStoryVisibility] = useState<'followers' | 'close_friends'>('followers');
+  const [botStoryMusic, setBotStoryMusic] = useState<MusicSelection | null>(null);
+
+  // Bot New Highlight Form
+  const [botHlTitle, setBotHlTitle] = useState('');
+  const [botHlCover, setBotHlCover] = useState('');
+  const [botHlStoryIds, setBotHlStoryIds] = useState<number[]>([]);
+  const [botHlVisibility, setBotHlVisibility] = useState<'public' | 'close_friends' | 'custom'>('public');
+  const [botHlMusic, setBotHlMusic] = useState<MusicSelection | null>(null);
+
+  // Bot New Note Form
+  const [botNoteContent, setBotNoteContent] = useState('');
+  const [botNoteBg, setBotNoteBg] = useState('lavender');
+  const [botNoteFont, setBotNoteFont] = useState<'sans' | 'serif' | 'mono' | 'script'>('sans');
+  const [botNoteHours, setBotNoteHours] = useState(24);
+  const [botNoteMusic, setBotNoteMusic] = useState<MusicSelection | null>(null);
+
+  // Bot Follow / Follower assign controls
+  const [followTargetUserId, setFollowTargetUserId] = useState<number>(0);
+  const [assignFollowerUserId, setAssignFollowerUserId] = useState<number>(0);
 
   // Confirmations
   const [confirmAction, setConfirmAction] = useState<{
@@ -307,22 +382,84 @@ export const AdminPanelView: React.FC<{
     }
   };
 
-  const openBotContentManager = async (botUser: PublicUser) => {
-    setBotContentTarget(botUser);
-    setBotContentTab('posts');
+  const openBotWorkspace = async (
+    botUser: PublicUser,
+    config?: any,
+    initialTab: BotWorkspaceTab = 'profile'
+  ) => {
+    const matchedConfig = config ?? bots.find((b) => b.user.id === botUser.id)?.config;
+    setBotWorkspaceTarget(botUser);
+    setBotWorkspaceTab(initialTab);
     setEditingBotPost(null);
-    setLoadingBotContent(true);
+    setBotProfileForm({
+      username: botUser.username,
+      alias: botUser.alias,
+      bio: botUser.bio || '',
+      avatarUrl: botUser.avatarUrl || '',
+      coverUrl: botUser.coverUrl || '',
+      links: Array.isArray(botUser.links) ? botUser.links : [],
+      category: matchedConfig?.category || botUser.verificationCategory || '',
+      purpose: matchedConfig?.purpose || '',
+      behavior: matchedConfig?.behavior || '',
+      autoReplyEnabled: Boolean(matchedConfig?.autoReplyEnabled),
+      autoReplyTemplate: matchedConfig?.autoReplyTemplate || '',
+      isActive: matchedConfig?.isActive !== false,
+    });
+    setLoadingBotWorkspace(true);
     try {
-      const res = await apiFetch<{ bot: PublicUser; posts: PostItem[]; stories: StoryItem[] }>(
-        `/api/admin/bots/${botUser.id}/content`
+      const [res, interRes] = await Promise.all([
+        apiFetch<{
+          bot: PublicUser;
+          posts: PostItem[];
+          stories: StoryItem[];
+          highlights: HighlightItem[];
+          notes: NoteItem[];
+          followers: (PublicUser & { isBotInteraction?: boolean })[];
+          following: (PublicUser & { isBotInteraction?: boolean })[];
+          likedPostIds: number[];
+          botLogs: any[];
+        }>(`/api/admin/bots/${botUser.id}/content`),
+        apiFetch<{ botLikes: any[]; botFollows: any[]; logs: any[] }>('/api/admin/bots/interactions').catch(() => null),
+      ]);
+      setBotWorkspaceTarget(res.bot);
+      setBotProfileForm((prev) =>
+        prev
+          ? {
+              ...prev,
+              username: res.bot.username,
+              alias: res.bot.alias,
+              bio: res.bot.bio || '',
+              avatarUrl: res.bot.avatarUrl || '',
+              coverUrl: res.bot.coverUrl || '',
+              links: Array.isArray(res.bot.links) ? res.bot.links : [],
+            }
+          : prev
       );
-      setBotContentTarget(res.bot);
-      setBotContentPosts(res.posts || []);
-      setBotContentStories(res.stories || []);
+      setBotPosts(res.posts || []);
+      setBotStories(res.stories || []);
+      setBotHighlights(res.highlights || []);
+      setBotNotes(res.notes || []);
+      setBotFollowers(res.followers || []);
+      setBotFollowing(res.following || []);
+      setBotLikedPostIds(res.likedPostIds || []);
+      setBotLogs(res.botLogs || []);
+      if (interRes) setGlobalBotInteractions(interRes);
     } catch (err: any) {
-      showError(err.message || 'No se pudo cargar el contenido del bot.');
+      showError(err.message || 'No se pudo cargar el workspace del bot.');
     } finally {
-      setLoadingBotContent(false);
+      setLoadingBotWorkspace(false);
+    }
+  };
+
+  const loadRecentCommunityPosts = async () => {
+    setLoadingRecentPosts(true);
+    try {
+      const res = await apiFetch<{ posts: PostItem[] }>('/api/admin/posts/recent');
+      setRecentCommunityPosts(res.posts || []);
+    } catch (err: any) {
+      showError(err.message || 'No se pudieron cargar las publicaciones recientes.');
+    } finally {
+      setLoadingRecentPosts(false);
     }
   };
 
@@ -673,7 +810,7 @@ export const AdminPanelView: React.FC<{
           </div>
 
           {emailPromptCodeId && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4">
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 safe-pt safe-pb-keyboard">
               <form
                 onSubmit={handleSendCodeEmail}
                 className="w-full max-w-sm rounded-3xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] p-5 space-y-3"
@@ -1057,99 +1194,95 @@ export const AdminPanelView: React.FC<{
             {bots.map(({ user, config }) => (
               <div
                 key={user.id}
-                className="rounded-2xl bg-[#F7F5FC] dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#242133] p-3.5 space-y-2.5 text-xs"
+                className="rounded-2xl bg-[#F7F5FC] dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#242133] overflow-hidden text-xs"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2.5">
-                    <UserAvatar user={user} size="sm" />
-                    <div>
-                      <div className="flex items-center gap-1">
-                        <span className="font-semibold">{user.alias}</span>
-                        <VerificationBadge isBot badge="bot" size={13} />
-                        <span className="text-[#68617F]">@{user.username}</span>
-                      </div>
-                      <p className="text-[11px] text-[#68617F]">
-                        {config?.category} · {config?.purpose} · {config?.isActive ? 'Activo' : 'Desactivado'}
-                      </p>
-                    </div>
+                {user.coverUrl && (
+                  <div className="h-16 w-full relative overflow-hidden">
+                    <img src={resolveMediaUrl(user.coverUrl)} alt="" className="w-full h-full object-cover" />
+                    <div className="absolute inset-0 bg-gradient-to-b from-transparent to-[#F7F5FC] dark:to-[#14131C]" />
                   </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => openBotContentManager(user)}
-                      className="px-2.5 py-1.5 rounded-lg bg-[#8B7EC8] text-white font-medium inline-flex items-center gap-1"
-                    >
-                      <FileText size={12} />
-                      <span>Posts e historias</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setDraftBotId(user.id)}
-                      className="px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] font-medium"
-                    >
-                      Borrador rápido
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setEditingBot({
-                          id: user.id,
-                          username: user.username,
-                          alias: user.alias,
-                          bio: user.bio || '',
-                          avatarUrl: user.avatarUrl || '',
-                          coverUrl: user.coverUrl || '',
-                          category: config?.category || '',
-                          purpose: config?.purpose || '',
-                          behavior: config?.behavior || '',
-                          autoReplyEnabled: Boolean(config?.autoReplyEnabled),
-                          autoReplyTemplate: config?.autoReplyTemplate || '',
-                        })
-                      }
-                      className="px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738]"
-                    >
-                      Editar perfil bot
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setBotFollowTarget({ botId: user.id, targetUsername: '' })}
-                      className="px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738]"
-                    >
-                      Seguidores bot
-                    </button>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        await apiFetch(`/api/admin/bots/${user.id}`, {
-                          method: 'PATCH',
-                          body: JSON.stringify({ isActive: !config?.isActive }),
-                        });
-                        loadAll();
-                      }}
-                      className="px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738]"
-                    >
-                      {config?.isActive ? 'Desactivar' : 'Activar'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setConfirmAction({
-                          title: `Eliminar bot @${user.username}`,
-                          message: 'Se eliminará permanentemente esta cuenta bot y todas sus publicaciones.',
-                          confirmLabel: 'Eliminar bot',
-                          onConfirm: async () => {
-                            await apiFetch(`/api/admin/bots/${user.id}`, { method: 'DELETE' });
-                            setConfirmAction(null);
-                            showNotice(`Bot @${user.username} eliminado.`);
-                            loadAll();
-                          },
-                        })
-                      }
-                      className="p-1.5 rounded-lg bg-[#FFF1F4] text-[#C84361]"
-                      title="Eliminar bot"
-                    >
-                      <Trash2 size={13} />
-                    </button>
+                )}
+                <div className="p-3.5 space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <UserAvatar user={user} size="sm" />
+                      <div>
+                        <div className="flex items-center gap-1">
+                          <span className="font-semibold">{user.alias}</span>
+                          <VerificationBadge isBot badge="bot" size={13} />
+                          <span className="text-[#68617F]">@{user.username}</span>
+                        </div>
+                        <p className="text-[11px] text-[#68617F]">
+                          {config?.category || 'Bot'} · {config?.purpose || 'Automatizado'} ·{' '}
+                          <span className={config?.isActive ? 'text-[#2D8A65] font-medium' : 'text-[#C84361] font-medium'}>
+                            {config?.isActive ? 'Activo' : 'Desactivado'}
+                          </span>
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => openBotWorkspace(user, config, 'profile')}
+                        className="px-3 py-1.5 rounded-xl bg-[#8B7EC8] text-white font-semibold inline-flex items-center gap-1.5"
+                      >
+                        <Bot size={13} />
+                        <span>Administrar bot</span>
+                      </button>
+                      {onOpenProfile && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onClose();
+                            onOpenProfile(user.username);
+                          }}
+                          className="px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] font-medium inline-flex items-center gap-1"
+                        >
+                          <ExternalLink size={12} />
+                          <span>Ver perfil</span>
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setDraftBotId(user.id)}
+                        className="px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] font-medium"
+                      >
+                        Borrador rápido
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await apiFetch(`/api/admin/bots/${user.id}`, {
+                            method: 'PATCH',
+                            body: JSON.stringify({ isActive: !config?.isActive }),
+                          });
+                          loadAll();
+                        }}
+                        className="px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738]"
+                      >
+                        {config?.isActive ? 'Desactivar' : 'Activar'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setConfirmAction({
+                            title: `Eliminar bot @${user.username}`,
+                            message: 'Se eliminará permanentemente esta cuenta bot y todas sus publicaciones.',
+                            confirmLabel: 'Eliminar bot',
+                            onConfirm: async () => {
+                              await apiFetch(`/api/admin/bots/${user.id}`, { method: 'DELETE' });
+                              setConfirmAction(null);
+                              showNotice(`Bot @${user.username} eliminado.`);
+                              loadAll();
+                            },
+                          })
+                        }
+                        className="p-1.5 rounded-xl bg-[#FFF1F4] text-[#C84361]"
+                        title="Eliminar bot"
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1206,7 +1339,7 @@ export const AdminPanelView: React.FC<{
 
           {/* Official Post Modal */}
           {officialPostTarget && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4">
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 safe-pt safe-pb-keyboard">
               <form
                 onSubmit={async (e) => {
                   e.preventDefault();
@@ -1256,307 +1389,555 @@ export const AdminPanelView: React.FC<{
             </div>
           )}
 
-          {/* Edit Bot Full Profile & Config Modal */}
-          {editingBot && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-sm p-4 overflow-y-auto">
-              <form
-                onSubmit={async (e) => {
-                  e.preventDefault();
-                  try {
-                    await apiFetch(`/api/admin/bots/${editingBot.id}`, {
-                      method: 'PATCH',
-                      body: JSON.stringify({
-                        username: editingBot.username,
-                        alias: editingBot.alias,
-                        bio: editingBot.bio,
-                        avatarUrl: editingBot.avatarUrl,
-                        coverUrl: editingBot.coverUrl,
-                        category: editingBot.category,
-                        purpose: editingBot.purpose,
-                        behavior: editingBot.behavior,
-                        autoReplyEnabled: editingBot.autoReplyEnabled,
-                        autoReplyTemplate: editingBot.autoReplyTemplate,
-                      }),
-                    });
-                    setEditingBot(null);
-                    showNotice('Datos y perfil del bot actualizados.');
-                    loadAll();
-                  } catch (err: any) {
-                    showError(err.message);
-                  }
-                }}
-                className="w-full max-w-lg rounded-3xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] p-5 space-y-3 text-xs max-h-[90vh] overflow-y-auto"
-              >
-                <div className="flex items-center justify-between">
-                  <h4 className="text-sm font-semibold">Control completo de cuenta bot</h4>
-                  <button type="button" onClick={() => setEditingBot(null)}>
-                    <X size={16} />
-                  </button>
-                </div>
-
-                {/* Cover + Avatar preview & uploads */}
-                <div className="relative rounded-2xl overflow-hidden bg-gradient-to-r from-[#8B7EC8]/30 via-[#68A0E8]/25 to-[#F2B8C6]/30 h-28">
-                  {editingBot.coverUrl && (
-                    <img src={resolveMediaUrl(editingBot.coverUrl)} alt="Portada" className="w-full h-full object-cover" />
-                  )}
-                  <label className="absolute right-2 bottom-2 px-2.5 py-1 rounded-xl bg-black/60 text-white text-[11px] font-medium cursor-pointer inline-flex items-center gap-1">
-                    <Camera size={12} />
-                    <span>Cambiar portada</span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      onChange={async (e) => {
-                        const f = e.target.files?.[0];
-                        if (!f) return;
-                        const res = await uploadMediaFile(f);
-                        setEditingBot((prev) => (prev ? { ...prev, coverUrl: res.url } : null));
-                      }}
-                    />
-                  </label>
-                </div>
-
-                <div className="flex items-center gap-3">
-                  <UserAvatar user={{ username: editingBot.username, alias: editingBot.alias, avatarUrl: editingBot.avatarUrl }} size="md" />
-                  <label className="px-3 py-2 rounded-xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] cursor-pointer font-medium inline-flex items-center gap-1.5">
-                    <ImagePlus size={13} />
-                    <span>Cambiar foto de perfil</span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      onChange={async (e) => {
-                        const f = e.target.files?.[0];
-                        if (!f) return;
-                        const res = await uploadMediaFile(f);
-                        setEditingBot((prev) => (prev ? { ...prev, avatarUrl: res.url } : null));
-                      }}
-                    />
-                  </label>
-                  {editingBot.coverUrl && (
-                    <button
-                      type="button"
-                      onClick={() => setEditingBot({ ...editingBot, coverUrl: '' })}
-                      className="text-[#C84361] hover:underline"
-                    >
-                      Quitar portada
-                    </button>
-                  )}
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <div>
-                    <label className="block text-[11px] font-semibold mb-1">Alias / @usuario</label>
-                    <input
-                      type="text"
-                      required
-                      value={editingBot.username}
-                      onChange={(e) =>
-                        setEditingBot({
-                          ...editingBot,
-                          username: e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''),
-                        })
-                      }
-                      placeholder="usuario_bot"
-                      className="w-full rounded-xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-semibold mb-1">Nombre visible</label>
-                    <input
-                      type="text"
-                      required
-                      value={editingBot.alias}
-                      onChange={(e) => setEditingBot({ ...editingBot, alias: e.target.value })}
-                      placeholder="Nombre visible"
-                      className="w-full rounded-xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-semibold mb-1">Descripción y biografía</label>
-                  <textarea
-                    rows={2}
-                    value={editingBot.bio}
-                    onChange={(e) => setEditingBot({ ...editingBot, bio: e.target.value })}
-                    placeholder="Descripción y biografía del bot..."
-                    className="w-full rounded-xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] p-2.5"
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <input
-                    type="text"
-                    value={editingBot.category}
-                    onChange={(e) => setEditingBot({ ...editingBot, category: e.target.value })}
-                    placeholder="Categoría"
-                    className="w-full rounded-xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2"
-                  />
-                  <input
-                    type="text"
-                    value={editingBot.purpose}
-                    onChange={(e) => setEditingBot({ ...editingBot, purpose: e.target.value })}
-                    placeholder="Función"
-                    className="w-full rounded-xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2"
-                  />
-                </div>
-
-                <input
-                  type="text"
-                  value={editingBot.behavior}
-                  onChange={(e) => setEditingBot({ ...editingBot, behavior: e.target.value })}
-                  placeholder="Comportamiento"
-                  className="w-full rounded-xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2"
-                />
-                <label className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={editingBot.autoReplyEnabled}
-                    onChange={(e) => setEditingBot({ ...editingBot, autoReplyEnabled: e.target.checked })}
-                  />
-                  <span>Activar respuesta automática en mensajes directos</span>
-                </label>
-                <textarea
-                  rows={2}
-                  value={editingBot.autoReplyTemplate}
-                  onChange={(e) => setEditingBot({ ...editingBot, autoReplyTemplate: e.target.value })}
-                  placeholder="Mensaje de respuesta automática..."
-                  className="w-full rounded-xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] p-2.5"
-                />
-                <button type="submit" className="w-full py-2.5 rounded-xl bg-[#8B7EC8] text-white font-semibold">
-                  Guardar todos los cambios del bot
-                </button>
-              </form>
-            </div>
-          )}
-
-          {/* Complete Bot Content Manager Modal (Create/Edit/Delete Posts & Stories) */}
-          {botContentTarget && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-              <div className="w-full max-w-2xl rounded-3xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] p-5 space-y-4 max-h-[90vh] flex flex-col">
-                <div className="flex items-center justify-between pb-2 border-b border-[#E6E0F4] dark:border-[#242133]">
-                  <div className="flex items-center gap-2.5">
-                    <UserAvatar user={botContentTarget} size="sm" />
-                    <div>
-                      <h4 className="text-sm font-bold">
-                        Contenido de @{botContentTarget.username}
-                      </h4>
-                      <p className="text-[11px] text-[#68617F]">
-                        Administra publicaciones e historias sin salir del panel
+          {/* COMPLETE 4-TAB BOT WORKSPACE MODAL */}
+          {botWorkspaceTarget && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-sm p-2 sm:p-4 safe-pt safe-pb-keyboard">
+              <div className="w-full max-w-3xl rounded-3xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] shadow-2xl max-h-[92vh] flex flex-col overflow-hidden">
+                {/* Workspace Header */}
+                <div className="px-4 sm:px-5 py-3.5 border-b border-[#E6E0F4] dark:border-[#242133] flex flex-wrap items-center justify-between gap-2 shrink-0">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <UserAvatar user={botWorkspaceTarget} size="sm" />
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <h4 className="text-sm font-bold truncate">{botWorkspaceTarget.alias}</h4>
+                        <VerificationBadge isBot badge="bot" size={13} />
+                        <span className="text-xs text-[#68617F] truncate">@{botWorkspaceTarget.username}</span>
+                      </div>
+                      <p className="text-[11px] text-[#68617F] dark:text-[#A29BB8]">
+                        Workspace completo · control total sin cerrar tu sesión
                       </p>
                     </div>
                   </div>
-                  <button type="button" onClick={() => setBotContentTarget(null)}>
-                    <X size={18} />
-                  </button>
+                  <div className="flex items-center gap-2 shrink-0">
+                    {onOpenProfile && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const uname = botWorkspaceTarget.username;
+                          setBotWorkspaceTarget(null);
+                          onClose();
+                          onOpenProfile(uname);
+                        }}
+                        className="px-3 py-1.5 rounded-xl bg-[#8B7EC8] text-white text-xs font-semibold inline-flex items-center gap-1.5"
+                      >
+                        <ExternalLink size={13} />
+                        <span>Entrar a vista del bot</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setBotWorkspaceTarget(null)}
+                      className="p-2 rounded-xl bg-[#F7F5FC] dark:bg-[#191724]"
+                    >
+                      <X size={16} />
+                    </button>
+                  </div>
                 </div>
 
-                <div className="flex gap-2 text-xs">
-                  <button
-                    type="button"
-                    onClick={() => setBotContentTab('posts')}
-                    className={`px-4 py-2 rounded-xl font-semibold ${
-                      botContentTab === 'posts'
-                        ? 'bg-[#8B7EC8] text-white'
-                        : 'bg-[#F7F5FC] dark:bg-[#191724]'
-                    }`}
-                  >
-                    Publicaciones ({botContentPosts.length})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setBotContentTab('stories')}
-                    className={`px-4 py-2 rounded-xl font-semibold ${
-                      botContentTab === 'stories'
-                        ? 'bg-[#8B7EC8] text-white'
-                        : 'bg-[#F7F5FC] dark:bg-[#191724]'
-                    }`}
-                  >
-                    Historias ({botContentStories.length})
-                  </button>
+                {/* Sub-tabs */}
+                <div className="px-4 sm:px-5 py-2.5 border-b border-[#E6E0F4] dark:border-[#242133] flex gap-1.5 overflow-x-auto no-scrollbar shrink-0 text-xs">
+                  {[
+                    { id: 'profile' as const, label: 'Perfil y Portada', icon: Pencil },
+                    { id: 'posts' as const, label: `Posts (${botPosts.length})`, icon: FileText },
+                    {
+                      id: 'stories_highlights_notes' as const,
+                      label: `Historias, Destacados y Notas (${botStories.length})`,
+                      icon: Layers,
+                    },
+                    { id: 'social_audit' as const, label: 'Seguidores, Likes y Auditoría', icon: Heart },
+                  ].map((st) => {
+                    const Icon = st.icon;
+                    return (
+                      <button
+                        key={st.id}
+                        type="button"
+                        onClick={() => {
+                          setBotWorkspaceTab(st.id);
+                          if (st.id === 'social_audit' && recentCommunityPosts.length === 0) {
+                            loadRecentCommunityPosts();
+                          }
+                        }}
+                        className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                          botWorkspaceTab === st.id
+                            ? 'bg-[#8B7EC8] text-white'
+                            : 'bg-[#F7F5FC] dark:bg-[#191724] text-[#68617F] dark:text-[#A29BB8]'
+                        }`}
+                      >
+                        <Icon size={13} />
+                        <span>{st.label}</span>
+                      </button>
+                    );
+                  })}
                 </div>
 
-                <div className="flex-1 overflow-y-auto space-y-4 pr-1 text-xs">
-                  {loadingBotContent ? (
-                    <p className="py-8 text-center text-[#68617F]">Cargando contenido del bot...</p>
-                  ) : botContentTab === 'posts' ? (
-                    <>
-                      {/* Create Post as Bot */}
+                {/* Body */}
+                <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-5 text-xs">
+                  {loadingBotWorkspace ? (
+                    <p className="py-12 text-center text-[#68617F]">Cargando workspace de @{botWorkspaceTarget.username}...</p>
+                  ) : botWorkspaceTab === 'profile' && botProfileForm ? (
+                    <form
+                      onSubmit={async (e) => {
+                        e.preventDefault();
+                        try {
+                          await apiFetch(`/api/admin/bots/${botWorkspaceTarget.id}`, {
+                            method: 'PATCH',
+                            body: JSON.stringify(botProfileForm),
+                          });
+                          showNotice('Perfil y configuración del bot guardados.');
+                          await loadAll();
+                          await openBotWorkspace(botWorkspaceTarget, botProfileForm, 'profile');
+                        } catch (err: any) {
+                          showError(err.message);
+                        }
+                      }}
+                      className="space-y-4"
+                    >
+                      {/* Seamless Cover + Overlapping Avatar Preview */}
+                      <div className="relative pb-8">
+                        <div className="relative h-36 w-full overflow-hidden rounded-2xl bg-gradient-to-br from-[#8B7EC8]/30 via-[#68A0E8]/25 to-[#F2B8C6]/35">
+                          {botProfileForm.coverUrl && (
+                            <img
+                              src={resolveMediaUrl(botProfileForm.coverUrl)}
+                              alt="Portada"
+                              className="w-full h-full object-cover"
+                            />
+                          )}
+                          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-white dark:from-[#14131C] to-transparent" />
+                          <div className="absolute right-2.5 top-2.5 flex items-center gap-1.5">
+                            <label className="px-2.5 py-1.5 rounded-xl bg-black/60 text-white text-[11px] font-semibold cursor-pointer inline-flex items-center gap-1">
+                              <Crop size={12} />
+                              <span>Subir/ajustar portada</span>
+                              <input
+                                type="file"
+                                accept="image/*"
+                                className="hidden"
+                                onChange={(e) => {
+                                  const f = e.target.files?.[0];
+                                  if (!f) return;
+                                  setCropModal({
+                                    open: true,
+                                    mode: 'cover',
+                                    target: 'bot_cover',
+                                    file: f,
+                                    url: '',
+                                  });
+                                  e.target.value = '';
+                                }}
+                              />
+                            </label>
+                            {botProfileForm.coverUrl && (
+                              <button
+                                type="button"
+                                onClick={() => setBotProfileForm({ ...botProfileForm, coverUrl: '' })}
+                                className="px-2.5 py-1.5 rounded-xl bg-black/60 text-[#F6B3C3] text-[11px] font-semibold"
+                              >
+                                Quitar
+                              </button>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="absolute left-4 bottom-0 flex items-end gap-3">
+                          <div className="relative">
+                            <UserAvatar
+                              user={{
+                                username: botProfileForm.username,
+                                alias: botProfileForm.alias,
+                                avatarUrl: botProfileForm.avatarUrl,
+                              }}
+                              size="lg"
+                            />
+                            <label className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-[#8B7EC8] text-white flex items-center justify-center cursor-pointer shadow-md border-2 border-white dark:border-[#14131C]">
+                              <Camera size={13} />
+                              <input
+                                type="file"
+                                accept="image/*"
+                                className="hidden"
+                                onChange={(e) => {
+                                  const f = e.target.files?.[0];
+                                  if (!f) return;
+                                  setCropModal({
+                                    open: true,
+                                    mode: 'avatar',
+                                    target: 'bot_avatar',
+                                    file: f,
+                                    url: '',
+                                  });
+                                  e.target.value = '';
+                                }}
+                              />
+                            </label>
+                          </div>
+                          {botProfileForm.avatarUrl && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setCropModal({
+                                  open: true,
+                                  mode: 'avatar',
+                                  target: 'bot_avatar',
+                                  file: null,
+                                  url: resolveMediaUrl(botProfileForm.avatarUrl),
+                                })
+                              }
+                              className="mb-1 px-2.5 py-1 rounded-xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] text-[11px] font-medium inline-flex items-center gap-1"
+                            >
+                              <Crop size={11} />
+                              <span>Reencuadrar avatar</span>
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-[11px] font-semibold mb-1">@usuario del bot</label>
+                          <input
+                            type="text"
+                            required
+                            value={botProfileForm.username}
+                            onChange={(e) =>
+                              setBotProfileForm({
+                                ...botProfileForm,
+                                username: e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''),
+                              })
+                            }
+                            className="w-full rounded-xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-semibold mb-1">Nombre visible</label>
+                          <input
+                            type="text"
+                            required
+                            value={botProfileForm.alias}
+                            onChange={(e) => setBotProfileForm({ ...botProfileForm, alias: e.target.value })}
+                            className="w-full rounded-xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-semibold mb-1">Biografía (soporta emojis del teclado)</label>
+                        <textarea
+                          rows={3}
+                          value={botProfileForm.bio}
+                          onChange={(e) => setBotProfileForm({ ...botProfileForm, bio: e.target.value })}
+                          placeholder="Descripción y biografía del bot..."
+                          className="w-full rounded-xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] p-3"
+                        />
+                      </div>
+
+                      {/* Profile Links */}
+                      <div className="rounded-2xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] p-3 space-y-2">
+                        <p className="text-[11px] font-semibold">Enlaces del perfil ({botProfileForm.links.length}/5)</p>
+                        {botProfileForm.links.map((lk, idx) => (
+                          <div key={idx} className="flex items-center justify-between gap-2 bg-white dark:bg-[#14131C] px-3 py-1.5 rounded-xl">
+                            <div className="min-w-0 truncate">
+                              <span className="font-semibold">{lk.label}: </span>
+                              <span className="text-[#8B7EC8]">{lk.url}</span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setBotProfileForm({
+                                  ...botProfileForm,
+                                  links: botProfileForm.links.filter((_, i) => i !== idx),
+                                })
+                              }
+                              className="text-[#C84361] shrink-0"
+                            >
+                              <Trash2 size={13} />
+                            </button>
+                          </div>
+                        ))}
+                        {botProfileForm.links.length < 5 && (
+                          <div className="grid grid-cols-1 sm:grid-cols-5 gap-2">
+                            <input
+                              type="text"
+                              value={newBotLinkLabel}
+                              onChange={(e) => setNewBotLinkLabel(e.target.value)}
+                              placeholder="Etiqueta (ej. Portafolio)"
+                              className="sm:col-span-2 rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] px-2.5 py-1.5"
+                            />
+                            <input
+                              type="url"
+                              value={newBotLinkUrl}
+                              onChange={(e) => setNewBotLinkUrl(e.target.value)}
+                              placeholder="https://..."
+                              className="sm:col-span-2 rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] px-2.5 py-1.5"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (!newBotLinkUrl.trim()) return;
+                                setBotProfileForm({
+                                  ...botProfileForm,
+                                  links: [
+                                    ...botProfileForm.links,
+                                    { label: newBotLinkLabel.trim() || 'Enlace', url: newBotLinkUrl.trim() },
+                                  ],
+                                });
+                                setNewBotLinkLabel('');
+                                setNewBotLinkUrl('');
+                              }}
+                              className="rounded-xl bg-[#8B7EC8] text-white font-semibold py-1.5 px-3"
+                            >
+                              Agregar
+                            </button>
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <input
+                          type="text"
+                          value={botProfileForm.category}
+                          onChange={(e) => setBotProfileForm({ ...botProfileForm, category: e.target.value })}
+                          placeholder="Categoría"
+                          className="rounded-xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2"
+                        />
+                        <input
+                          type="text"
+                          value={botProfileForm.purpose}
+                          onChange={(e) => setBotProfileForm({ ...botProfileForm, purpose: e.target.value })}
+                          placeholder="Función"
+                          className="rounded-xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2"
+                        />
+                      </div>
+
+                      <input
+                        type="text"
+                        value={botProfileForm.behavior}
+                        onChange={(e) => setBotProfileForm({ ...botProfileForm, behavior: e.target.value })}
+                        placeholder="Comportamiento"
+                        className="w-full rounded-xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2"
+                      />
+
+                      <div className="flex flex-wrap gap-4">
+                        <label className="flex items-center gap-2 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={botProfileForm.isActive}
+                            onChange={(e) => setBotProfileForm({ ...botProfileForm, isActive: e.target.checked })}
+                          />
+                          <span>Bot activo</span>
+                        </label>
+                        <label className="flex items-center gap-2 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={botProfileForm.autoReplyEnabled}
+                            onChange={(e) => setBotProfileForm({ ...botProfileForm, autoReplyEnabled: e.target.checked })}
+                          />
+                          <span>Activar respuesta automática en mensajes directos</span>
+                        </label>
+                      </div>
+
+                      <textarea
+                        rows={2}
+                        value={botProfileForm.autoReplyTemplate}
+                        onChange={(e) => setBotProfileForm({ ...botProfileForm, autoReplyTemplate: e.target.value })}
+                        placeholder="Mensaje de respuesta automática..."
+                        className="w-full rounded-xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] p-2.5"
+                      />
+
+                      <button type="submit" className="w-full py-2.5 rounded-xl bg-[#8B7EC8] text-white font-semibold">
+                        Guardar perfil y configuración del bot
+                      </button>
+                    </form>
+                  ) : botWorkspaceTab === 'posts' ? (
+                    <div className="space-y-5">
+                      {/* Create Multi-Media Post / Draft as Bot */}
                       <form
                         onSubmit={async (e) => {
                           e.preventDefault();
-                          if (!botNewPostMedia) return;
+                          if (botPostMediaItems.length === 0) return;
                           try {
-                            await apiFetch(`/api/admin/bots/${botContentTarget.id}/posts`, {
+                            await apiFetch(`/api/admin/bots/${botWorkspaceTarget.id}/posts`, {
                               method: 'POST',
                               body: JSON.stringify({
-                                mediaUrl: botNewPostMedia,
-                                mediaType: botNewPostMediaType,
-                                caption: botNewPostCaption,
-                                status: botNewPostStatus,
+                                mediaItems: botPostMediaItems,
+                                caption: botPostCaption,
+                                location: botPostLocation,
+                                visibility: botPostVisibility,
+                                allowComments: botPostAllowComments,
+                                allowReposts: botPostAllowReposts,
+                                status: botPostStatus,
+                                ...(botPostMusic || {}),
                               }),
                             });
-                            setBotNewPostMedia('');
-                            setBotNewPostCaption('');
+                            setBotPostMediaItems([]);
+                            setBotPostCaption('');
+                            setBotPostLocation('');
+                            setBotPostMusic(null);
                             showNotice('Publicación del bot guardada.');
-                            openBotContentManager(botContentTarget);
-                            loadAll();
+                            await loadAll();
+                            await openBotWorkspace(botWorkspaceTarget, undefined, 'posts');
                           } catch (err: any) {
                             showError(err.message);
                           }
                         }}
-                        className="rounded-2xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] p-3.5 space-y-2.5"
+                        className="rounded-2xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] p-3.5 space-y-3"
                       >
-                        <p className="font-semibold">Nueva publicación para @{botContentTarget.username}</p>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <label className="px-3 py-2 rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] cursor-pointer inline-flex items-center gap-1.5">
-                            <ImagePlus size={14} className="text-[#8B7EC8]" />
-                            <span>{botNewPostMedia ? 'Archivo listo' : 'Subir foto o video'}</span>
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="font-semibold">Crear publicación o borrador para @{botWorkspaceTarget.username}</p>
+                          <label className="px-3 py-1.5 rounded-xl bg-[#8B7EC8] text-white cursor-pointer inline-flex items-center gap-1.5 font-semibold">
+                            <ImagePlus size={13} />
+                            <span>Agregar fotos/videos ({botPostMediaItems.length}/10)</span>
                             <input
                               type="file"
                               accept="image/*,video/*"
+                              multiple
                               className="hidden"
                               onChange={async (e) => {
-                                const f = e.target.files?.[0];
-                                if (!f) return;
-                                const res = await uploadMediaFile(f);
-                                setBotNewPostMedia(res.url);
-                                setBotNewPostMediaType(res.mediaType === 'video' ? 'video' : 'image');
+                                const files = Array.from(e.target.files || []).slice(0, 10 - botPostMediaItems.length);
+                                for (const f of files) {
+                                  const res = await uploadMediaFile(f);
+                                  setBotPostMediaItems((prev) => [
+                                    ...prev,
+                                    { url: res.url, mediaType: res.mediaType === 'video' ? 'video' : 'image', altText: '' },
+                                  ]);
+                                }
+                                e.target.value = '';
                               }}
                             />
                           </label>
+                        </div>
+
+                        {botPostMediaItems.length > 0 && (
+                          <div className="space-y-2">
+                            {botPostMediaItems.map((m, idx) => (
+                              <div key={idx} className="flex items-center gap-2.5 bg-white dark:bg-[#14131C] p-2 rounded-xl border border-[#E6E0F4] dark:border-[#2A2738]">
+                                {m.mediaType === 'video' ? (
+                                  <video src={resolveMediaUrl(m.url)} className="w-12 h-12 rounded-lg object-cover bg-black shrink-0" />
+                                ) : (
+                                  <img src={resolveMediaUrl(m.url)} alt="" className="w-12 h-12 rounded-lg object-cover shrink-0" />
+                                )}
+                                <input
+                                  type="text"
+                                  value={m.altText || ''}
+                                  onChange={(e) =>
+                                    setBotPostMediaItems((prev) =>
+                                      prev.map((item, i) => (i === idx ? { ...item, altText: e.target.value } : item))
+                                    )
+                                  }
+                                  placeholder="Texto alternativo (opcional)"
+                                  className="flex-1 rounded-lg bg-[#F7F5FC] dark:bg-[#191724] px-2.5 py-1.5 text-[11px]"
+                                />
+                                <div className="flex items-center gap-1 shrink-0">
+                                  <button
+                                    type="button"
+                                    disabled={idx === 0}
+                                    onClick={() =>
+                                      setBotPostMediaItems((prev) => {
+                                        const arr = [...prev];
+                                        [arr[idx - 1], arr[idx]] = [arr[idx], arr[idx - 1]];
+                                        return arr;
+                                      })
+                                    }
+                                    className="p-1 rounded-lg bg-[#F7F5FC] dark:bg-[#191724] disabled:opacity-40"
+                                  >
+                                    <ArrowUp size={12} />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={idx === botPostMediaItems.length - 1}
+                                    onClick={() =>
+                                      setBotPostMediaItems((prev) => {
+                                        const arr = [...prev];
+                                        [arr[idx + 1], arr[idx]] = [arr[idx], arr[idx + 1]];
+                                        return arr;
+                                      })
+                                    }
+                                    className="p-1 rounded-lg bg-[#F7F5FC] dark:bg-[#191724] disabled:opacity-40"
+                                  >
+                                    <ArrowDown size={12} />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setBotPostMediaItems((prev) => prev.filter((_, i) => i !== idx))}
+                                    className="p-1 rounded-lg bg-[#FFF1F4] text-[#C84361]"
+                                  >
+                                    <X size={12} />
+                                  </button>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                        <textarea
+                          rows={3}
+                          value={botPostCaption}
+                          onChange={(e) => setBotPostCaption(e.target.value)}
+                          placeholder="Descripción (soporta #hashtags, @menciones y emojis)..."
+                          className="w-full rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] p-2.5"
+                        />
+
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                          <input
+                            type="text"
+                            value={botPostLocation}
+                            onChange={(e) => setBotPostLocation(e.target.value)}
+                            placeholder="Ubicación (opcional)"
+                            className="rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2"
+                          />
                           <select
-                            value={botNewPostStatus}
-                            onChange={(e) => setBotNewPostStatus(e.target.value as 'published' | 'draft')}
+                            value={botPostVisibility}
+                            onChange={(e) => setBotPostVisibility(e.target.value as any)}
                             className="rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2"
                           >
-                            <option value="published">Publicar ahora en feed</option>
+                            <option value="everyone">Visible: Todos</option>
+                            <option value="followers">Visible: Seguidores</option>
+                            <option value="close_friends">Visible: Mejores Amigos</option>
+                          </select>
+                          <select
+                            value={botPostStatus}
+                            onChange={(e) => setBotPostStatus(e.target.value as 'published' | 'draft')}
+                            className="rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2"
+                          >
+                            <option value="published">Publicar en feed</option>
                             <option value="draft">Guardar como borrador</option>
                           </select>
                         </div>
-                        <textarea
-                          rows={2}
-                          value={botNewPostCaption}
-                          onChange={(e) => setBotNewPostCaption(e.target.value)}
-                          placeholder="Texto o descripción de la publicación del bot..."
-                          className="w-full rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] p-2.5"
-                        />
+
+                        <div className="flex flex-wrap gap-4">
+                          <label className="flex items-center gap-1.5 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={botPostAllowComments}
+                              onChange={(e) => setBotPostAllowComments(e.target.checked)}
+                            />
+                            <span>Permitir comentarios</span>
+                          </label>
+                          <label className="flex items-center gap-1.5 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={botPostAllowReposts}
+                              onChange={(e) => setBotPostAllowReposts(e.target.checked)}
+                            />
+                            <span>Permitir reposts</span>
+                          </label>
+                        </div>
+
+                        <MusicFragmentPicker value={botPostMusic} onChange={setBotPostMusic} compact />
+
                         <button
                           type="submit"
-                          disabled={!botNewPostMedia}
-                          className="px-4 py-2 rounded-xl bg-[#8B7EC8] text-white font-semibold disabled:opacity-50"
+                          disabled={botPostMediaItems.length === 0}
+                          className="w-full py-2.5 rounded-xl bg-[#8B7EC8] text-white font-semibold disabled:opacity-50"
                         >
-                          {botNewPostStatus === 'published' ? 'Publicar como bot' : 'Guardar borrador'}
+                          {botPostStatus === 'published' ? 'Publicar como bot' : 'Guardar borrador'}
                         </button>
                       </form>
 
-                      {/* Existing Bot Posts */}
-                      {botContentPosts.length === 0 ? (
-                        <p className="text-center py-6 text-[#68617F]">Este bot aún no tiene publicaciones.</p>
-                      ) : (
-                        <div className="space-y-3">
-                          {botContentPosts.map((p) => {
+                      {/* Existing Bot Posts & Drafts */}
+                      <div className="space-y-3">
+                        <h5 className="font-semibold">Publicaciones y borradores existentes ({botPosts.length})</h5>
+                        {botPosts.length === 0 ? (
+                          <p className="text-center py-6 text-[#68617F]">Este bot aún no tiene publicaciones.</p>
+                        ) : (
+                          botPosts.map((p) => {
                             const isEditing = editingBotPost?.id === p.id;
                             return (
                               <div
@@ -1564,15 +1945,11 @@ export const AdminPanelView: React.FC<{
                                 className="rounded-2xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] p-3 space-y-2.5"
                               >
                                 {isEditing && editingBotPost ? (
-                                  <div className="space-y-2.5">
-                                    <div className="flex items-center gap-3">
-                                      {editingBotPost.mediaType === 'video' ? (
-                                        <video src={resolveMediaUrl(editingBotPost.mediaUrl)} className="w-16 h-16 rounded-xl object-cover bg-black" />
-                                      ) : (
-                                        <img src={resolveMediaUrl(editingBotPost.mediaUrl)} alt="" className="w-16 h-16 rounded-xl object-cover" />
-                                      )}
-                                      <label className="px-3 py-1.5 rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] cursor-pointer">
-                                        <span>Cambiar imagen/video</span>
+                                  <div className="space-y-3">
+                                    <div className="flex items-center justify-between">
+                                      <p className="font-semibold">Editando publicación #{p.id}</p>
+                                      <label className="px-2.5 py-1 rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] cursor-pointer text-[11px]">
+                                        <span>+ Agregar medio</span>
                                         <input
                                           type="file"
                                           accept="image/*,video/*"
@@ -1583,18 +1960,105 @@ export const AdminPanelView: React.FC<{
                                             const res = await uploadMediaFile(f);
                                             setEditingBotPost((prev) =>
                                               prev
-                                                ? { ...prev, mediaUrl: res.url, mediaType: res.mediaType === 'video' ? 'video' : 'image' }
+                                                ? {
+                                                    ...prev,
+                                                    mediaItems: [
+                                                      ...prev.mediaItems,
+                                                      { url: res.url, mediaType: res.mediaType === 'video' ? 'video' : 'image', altText: '' },
+                                                    ],
+                                                  }
                                                 : null
                                             );
+                                            e.target.value = '';
                                           }}
                                         />
                                       </label>
+                                    </div>
+                                    <div className="flex gap-2 overflow-x-auto pb-1">
+                                      {editingBotPost.mediaItems.map((m, idx) => (
+                                        <div key={idx} className="relative shrink-0">
+                                          {m.mediaType === 'video' ? (
+                                            <video src={resolveMediaUrl(m.url)} className="w-16 h-16 rounded-xl object-cover bg-black" />
+                                          ) : (
+                                            <img src={resolveMediaUrl(m.url)} alt="" className="w-16 h-16 rounded-xl object-cover" />
+                                          )}
+                                          {editingBotPost.mediaItems.length > 1 && (
+                                            <button
+                                              type="button"
+                                              onClick={() =>
+                                                setEditingBotPost((prev) =>
+                                                  prev
+                                                    ? { ...prev, mediaItems: prev.mediaItems.filter((_, i) => i !== idx) }
+                                                    : null
+                                                )
+                                              }
+                                              className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-[#C84361] text-white flex items-center justify-center"
+                                            >
+                                              <X size={10} />
+                                            </button>
+                                          )}
+                                        </div>
+                                      ))}
                                     </div>
                                     <textarea
                                       rows={3}
                                       value={editingBotPost.caption}
                                       onChange={(e) => setEditingBotPost({ ...editingBotPost, caption: e.target.value })}
                                       className="w-full rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] p-2.5"
+                                    />
+                                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                      <input
+                                        type="text"
+                                        value={editingBotPost.location}
+                                        onChange={(e) => setEditingBotPost({ ...editingBotPost, location: e.target.value })}
+                                        placeholder="Ubicación"
+                                        className="rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-1.5"
+                                      />
+                                      <select
+                                        value={editingBotPost.visibility}
+                                        onChange={(e) => setEditingBotPost({ ...editingBotPost, visibility: e.target.value as any })}
+                                        className="rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-1.5"
+                                      >
+                                        <option value="everyone">Todos</option>
+                                        <option value="followers">Seguidores</option>
+                                        <option value="close_friends">Mejores Amigos</option>
+                                      </select>
+                                      <select
+                                        value={editingBotPost.status}
+                                        onChange={(e) => setEditingBotPost({ ...editingBotPost, status: e.target.value as any })}
+                                        className="rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-1.5"
+                                      >
+                                        <option value="published">Publicado</option>
+                                        <option value="draft">Borrador</option>
+                                        <option value="archived">Archivado</option>
+                                      </select>
+                                    </div>
+                                    <div className="flex flex-wrap gap-4">
+                                      <label className="flex items-center gap-1.5">
+                                        <input
+                                          type="checkbox"
+                                          checked={editingBotPost.allowComments}
+                                          onChange={(e) =>
+                                            setEditingBotPost({ ...editingBotPost, allowComments: e.target.checked })
+                                          }
+                                        />
+                                        <span>Comentarios activos</span>
+                                      </label>
+                                      <label className="flex items-center gap-1.5">
+                                        <input
+                                          type="checkbox"
+                                          checked={editingBotPost.allowReposts}
+                                          onChange={(e) =>
+                                            setEditingBotPost({ ...editingBotPost, allowReposts: e.target.checked })
+                                          }
+                                        />
+                                        <span>Reposts activos</span>
+                                      </label>
+                                    </div>
+                                    <MusicFragmentPicker
+                                      value={editingBotPost.music}
+                                      onChange={(next) => setEditingBotPost({ ...editingBotPost, music: next })}
+                                      compact
                                     />
                                     <div className="flex justify-end gap-2">
                                       <button
@@ -1607,18 +2071,34 @@ export const AdminPanelView: React.FC<{
                                       <button
                                         type="button"
                                         onClick={async () => {
-                                          await apiFetch(`/api/admin/posts/${p.id}`, {
-                                            method: 'PATCH',
-                                            body: JSON.stringify({
-                                              caption: editingBotPost.caption,
-                                              mediaUrl: editingBotPost.mediaUrl,
-                                              mediaType: editingBotPost.mediaType,
-                                            }),
-                                          });
-                                          setEditingBotPost(null);
-                                          showNotice('Publicación del bot actualizada.');
-                                          openBotContentManager(botContentTarget);
-                                          loadAll();
+                                          try {
+                                            await apiFetch(`/api/admin/posts/${p.id}`, {
+                                              method: 'PATCH',
+                                              body: JSON.stringify({
+                                                caption: editingBotPost.caption,
+                                                location: editingBotPost.location,
+                                                mediaItems: editingBotPost.mediaItems,
+                                                visibility: editingBotPost.visibility,
+                                                allowComments: editingBotPost.allowComments,
+                                                allowReposts: editingBotPost.allowReposts,
+                                                status: editingBotPost.status,
+                                                ...(editingBotPost.music
+                                                  ? editingBotPost.music
+                                                  : {
+                                                      musicTitle: null,
+                                                      musicArtist: null,
+                                                      musicPreviewUrl: null,
+                                                      musicCoverUrl: null,
+                                                    }),
+                                              }),
+                                            });
+                                            setEditingBotPost(null);
+                                            showNotice('Publicación del bot actualizada.');
+                                            await loadAll();
+                                            await openBotWorkspace(botWorkspaceTarget, undefined, 'posts');
+                                          } catch (err: any) {
+                                            showError(err.message);
+                                          }
                                         }}
                                         className="px-4 py-1.5 rounded-xl bg-[#8B7EC8] text-white font-semibold"
                                       >
@@ -1628,17 +2108,39 @@ export const AdminPanelView: React.FC<{
                                   </div>
                                 ) : (
                                   <div className="flex items-start justify-between gap-3">
-                                    <div className="flex items-start gap-3 min-w-0">
+                                    <div className="flex items-start gap-3 min-w-0 flex-1">
                                       {p.mediaType === 'video' ? (
                                         <video src={resolveMediaUrl(p.mediaUrl)} className="w-16 h-16 rounded-xl object-cover bg-black shrink-0" />
                                       ) : (
                                         <img src={resolveMediaUrl(p.mediaUrl)} alt="" className="w-16 h-16 rounded-xl object-cover shrink-0" />
                                       )}
-                                      <div className="min-w-0 space-y-1">
-                                        <span className="inline-block px-2 py-0.5 rounded-md bg-[#8B7EC8]/15 text-[#8B7EC8] text-[10px] font-semibold">
-                                          {p.status === 'draft' ? 'Borrador' : 'Publicado'}
-                                        </span>
+                                      <div className="min-w-0 space-y-1 flex-1">
+                                        <div className="flex flex-wrap items-center gap-1.5">
+                                          <span className="px-2 py-0.5 rounded-md bg-[#8B7EC8]/15 text-[#8B7EC8] text-[10px] font-semibold">
+                                            {p.status === 'draft' ? 'Borrador' : p.status === 'archived' ? 'Archivado' : 'Publicado'}
+                                          </span>
+                                          {p.visibility === 'close_friends' && (
+                                            <span className="px-2 py-0.5 rounded-md bg-[#E3F7F0] text-[#126E4D] text-[10px] font-semibold">
+                                              Mejores Amigos
+                                            </span>
+                                          )}
+                                          {Array.isArray(p.mediaItems) && p.mediaItems.length > 1 && (
+                                            <span className="text-[10px] text-[#68617F]">{p.mediaItems.length} archivos</span>
+                                          )}
+                                        </div>
                                         <p className="text-xs break-words">{p.caption || '(Sin texto)'}</p>
+                                        {p.musicTitle && (
+                                          <div className="pt-0.5">
+                                            <MusicBadgePlayer
+                                              title={p.musicTitle}
+                                              artist={p.musicArtist}
+                                              previewUrl={p.musicPreviewUrl}
+                                              coverUrl={p.musicCoverUrl}
+                                              startSec={p.musicStartSec}
+                                              durationSec={p.musicDurationSec}
+                                            />
+                                          </div>
+                                        )}
                                         <p className="text-[11px] text-[#68617F]">
                                           {p.likesCount} me gusta · {p.commentsCount} comentarios · {p.repostsCount} reposts
                                         </p>
@@ -1651,9 +2153,25 @@ export const AdminPanelView: React.FC<{
                                           setEditingBotPost({
                                             id: p.id,
                                             caption: p.caption,
-                                            mediaUrl: p.mediaUrl,
-                                            mediaType: p.mediaType,
-                                            status: p.status,
+                                            location: p.location || '',
+                                            mediaItems:
+                                              Array.isArray(p.mediaItems) && p.mediaItems.length > 0
+                                                ? p.mediaItems
+                                                : [{ url: p.mediaUrl, mediaType: p.mediaType, altText: '' }],
+                                            visibility: p.visibility || 'everyone',
+                                            allowComments: p.allowComments !== false,
+                                            allowReposts: p.allowReposts !== false,
+                                            status: (p.status as any) || 'published',
+                                            music: p.musicTitle
+                                              ? {
+                                                  musicTitle: p.musicTitle,
+                                                  musicArtist: p.musicArtist || '',
+                                                  musicPreviewUrl: p.musicPreviewUrl || '',
+                                                  musicCoverUrl: p.musicCoverUrl || '',
+                                                  musicStartSec: p.musicStartSec || 0,
+                                                  musicDurationSec: p.musicDurationSec || 15,
+                                                }
+                                              : null,
                                           })
                                         }
                                         className="px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] inline-flex items-center gap-1"
@@ -1667,8 +2185,8 @@ export const AdminPanelView: React.FC<{
                                           onClick={async () => {
                                             await apiFetch(`/api/admin/drafts/${p.id}/publish`, { method: 'POST' });
                                             showNotice('Borrador publicado.');
-                                            openBotContentManager(botContentTarget);
-                                            loadAll();
+                                            await loadAll();
+                                            await openBotWorkspace(botWorkspaceTarget, undefined, 'posts');
                                           }}
                                           className="px-2.5 py-1.5 rounded-xl bg-[#8B7EC8] text-white font-semibold"
                                         >
@@ -1686,8 +2204,8 @@ export const AdminPanelView: React.FC<{
                                               await apiFetch(`/api/admin/posts/${p.id}`, { method: 'DELETE' });
                                               setConfirmAction(null);
                                               showNotice('Publicación eliminada.');
-                                              openBotContentManager(botContentTarget);
-                                              loadAll();
+                                              await loadAll();
+                                              await openBotWorkspace(botWorkspaceTarget, undefined, 'posts');
                                             },
                                           })
                                         }
@@ -1701,223 +2219,781 @@ export const AdminPanelView: React.FC<{
                                 )}
                               </div>
                             );
+                          })
+                        )}
+                      </div>
+                    </div>
+                  ) : botWorkspaceTab === 'stories_highlights_notes' ? (
+                    <div className="space-y-6">
+                      {/* 1. STORIES */}
+                      <section className="space-y-3">
+                        <h5 className="font-bold flex items-center gap-1.5">
+                          <Camera size={14} className="text-[#8B7EC8]" />
+                          <span>Historias de @{botWorkspaceTarget.username} ({botStories.length})</span>
+                        </h5>
+                        <form
+                          onSubmit={async (e) => {
+                            e.preventDefault();
+                            if (!botStoryMedia) return;
+                            try {
+                              await apiFetch(`/api/admin/bots/${botWorkspaceTarget.id}/stories`, {
+                                method: 'POST',
+                                body: JSON.stringify({
+                                  mediaUrl: botStoryMedia,
+                                  mediaType: botStoryMediaType,
+                                  caption: botStoryCaption,
+                                  location: botStoryLocation,
+                                  hashtags: botStoryHashtags,
+                                  hours: botStoryHours,
+                                  visibility: botStoryVisibility,
+                                  ...(botStoryMusic || {}),
+                                }),
+                              });
+                              setBotStoryMedia('');
+                              setBotStoryCaption('');
+                              setBotStoryLocation('');
+                              setBotStoryHashtags('');
+                              setBotStoryMusic(null);
+                              showNotice('Historia del bot publicada.');
+                              await openBotWorkspace(botWorkspaceTarget, undefined, 'stories_highlights_notes');
+                            } catch (err: any) {
+                              showError(err.message);
+                            }
+                          }}
+                          className="rounded-2xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] p-3.5 space-y-2.5"
+                        >
+                          <div className="flex flex-wrap items-center gap-2">
+                            <label className="px-3 py-2 rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] cursor-pointer inline-flex items-center gap-1.5">
+                              <ImagePlus size={14} className="text-[#8B7EC8]" />
+                              <span>{botStoryMedia ? 'Archivo listo' : 'Subir foto o video'}</span>
+                              <input
+                                type="file"
+                                accept="image/*,video/*"
+                                className="hidden"
+                                onChange={async (e) => {
+                                  const f = e.target.files?.[0];
+                                  if (!f) return;
+                                  const res = await uploadMediaFile(f);
+                                  setBotStoryMedia(res.url);
+                                  setBotStoryMediaType(res.mediaType === 'video' ? 'video' : 'image');
+                                }}
+                              />
+                            </label>
+                            <select
+                              value={botStoryHours}
+                              onChange={(e) => setBotStoryHours(Number(e.target.value))}
+                              className="rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2"
+                            >
+                              <option value={6}>6 horas</option>
+                              <option value={12}>12 horas</option>
+                              <option value={24}>24 horas</option>
+                              <option value={48}>48 horas</option>
+                            </select>
+                            <select
+                              value={botStoryVisibility}
+                              onChange={(e) => setBotStoryVisibility(e.target.value as any)}
+                              className="rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2"
+                            >
+                              <option value="followers">Todos los seguidores</option>
+                              <option value="close_friends">Solo Mejores Amigos</option>
+                            </select>
+                          </div>
+                          <input
+                            type="text"
+                            value={botStoryCaption}
+                            onChange={(e) => setBotStoryCaption(e.target.value)}
+                            placeholder="Texto en la historia (opcional)"
+                            className="w-full rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2"
+                          />
+                          <div className="grid grid-cols-2 gap-2">
+                            <input
+                              type="text"
+                              value={botStoryLocation}
+                              onChange={(e) => setBotStoryLocation(e.target.value)}
+                              placeholder="Ubicación"
+                              className="rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2"
+                            />
+                            <input
+                              type="text"
+                              value={botStoryHashtags}
+                              onChange={(e) => setBotStoryHashtags(e.target.value)}
+                              placeholder="#etiquetas"
+                              className="rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2"
+                            />
+                          </div>
+                          <MusicFragmentPicker value={botStoryMusic} onChange={setBotStoryMusic} compact />
+                          <button
+                            type="submit"
+                            disabled={!botStoryMedia}
+                            className="px-4 py-2 rounded-xl bg-[#8B7EC8] text-white font-semibold disabled:opacity-50"
+                          >
+                            Publicar historia del bot
+                          </button>
+                        </form>
+
+                        {botStories.length > 0 && (
+                          <div className="space-y-2">
+                            {botStories.map((st) => (
+                              <div
+                                key={st.id}
+                                className="rounded-2xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] p-2.5 flex items-center justify-between gap-3"
+                              >
+                                <div className="flex items-center gap-3 min-w-0">
+                                  {st.mediaType === 'video' ? (
+                                    <video src={resolveMediaUrl(st.mediaUrl)} className="w-11 h-14 rounded-xl object-cover bg-black shrink-0" />
+                                  ) : (
+                                    <img src={resolveMediaUrl(st.mediaUrl)} alt="" className="w-11 h-14 rounded-xl object-cover shrink-0" />
+                                  )}
+                                  <div className="min-w-0 space-y-0.5">
+                                    <p className="font-medium truncate">
+                                      {st.caption || 'Historia visual'}{' '}
+                                      {st.visibility === 'close_friends' && (
+                                        <span className="text-[10px] text-[#126E4D] font-semibold">· Mejores Amigos</span>
+                                      )}
+                                    </p>
+                                    {st.musicTitle && (
+                                      <MusicBadgePlayer
+                                        title={st.musicTitle}
+                                        artist={st.musicArtist}
+                                        previewUrl={st.musicPreviewUrl}
+                                        coverUrl={st.musicCoverUrl}
+                                        startSec={st.musicStartSec}
+                                        durationSec={st.musicDurationSec}
+                                      />
+                                    )}
+                                    <p className="text-[10px] text-[#68617F]">
+                                      Expira: {new Date(st.expiresAt).toLocaleString('es-ES')}
+                                    </p>
+                                  </div>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setConfirmAction({
+                                      title: 'Eliminar historia del bot',
+                                      message: 'Esta historia dejará de mostrarse inmediatamente.',
+                                      confirmLabel: 'Eliminar',
+                                      onConfirm: async () => {
+                                        await apiFetch(`/api/admin/stories/${st.id}`, { method: 'DELETE' });
+                                        setConfirmAction(null);
+                                        showNotice('Historia eliminada.');
+                                        await openBotWorkspace(botWorkspaceTarget, undefined, 'stories_highlights_notes');
+                                      },
+                                    })
+                                  }
+                                  className="px-2.5 py-1.5 rounded-xl bg-[#FFF1F4] text-[#C84361] shrink-0"
+                                >
+                                  Eliminar
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </section>
+
+                      {/* 2. HIGHLIGHTS */}
+                      <section className="space-y-3 pt-4 border-t border-[#E6E0F4] dark:border-[#242133]">
+                        <h5 className="font-bold flex items-center gap-1.5">
+                          <Star size={14} className="text-[#8B7EC8]" />
+                          <span>Historias destacadas ({botHighlights.length})</span>
+                        </h5>
+                        <form
+                          onSubmit={async (e) => {
+                            e.preventDefault();
+                            if (!botHlTitle.trim() || !botHlCover) return;
+                            try {
+                              await apiFetch(`/api/admin/bots/${botWorkspaceTarget.id}/highlights`, {
+                                method: 'POST',
+                                body: JSON.stringify({
+                                  title: botHlTitle,
+                                  coverUrl: botHlCover,
+                                  storyIds: botHlStoryIds,
+                                  visibility: botHlVisibility,
+                                  ...(botHlMusic || {}),
+                                }),
+                              });
+                              setBotHlTitle('');
+                              setBotHlCover('');
+                              setBotHlStoryIds([]);
+                              setBotHlMusic(null);
+                              showNotice('Destacado del bot creado.');
+                              await openBotWorkspace(botWorkspaceTarget, undefined, 'stories_highlights_notes');
+                            } catch (err: any) {
+                              showError(err.message);
+                            }
+                          }}
+                          className="rounded-2xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] p-3.5 space-y-2.5"
+                        >
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <input
+                              type="text"
+                              required
+                              value={botHlTitle}
+                              onChange={(e) => setBotHlTitle(e.target.value)}
+                              placeholder="Nombre del destacado"
+                              className="rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2"
+                            />
+                            <select
+                              value={botHlVisibility}
+                              onChange={(e) => setBotHlVisibility(e.target.value as any)}
+                              className="rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2"
+                            >
+                              <option value="public">Público</option>
+                              <option value="close_friends">Mejores Amigos</option>
+                              <option value="custom">Personalizado</option>
+                            </select>
+                          </div>
+
+                          <div className="flex items-center gap-3">
+                            {botHlCover && (
+                              <img src={resolveMediaUrl(botHlCover)} alt="" className="w-12 h-12 rounded-full object-cover border border-[#8B7EC8]" />
+                            )}
+                            <label className="px-3 py-2 rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] cursor-pointer inline-flex items-center gap-1.5">
+                              <Crop size={13} className="text-[#8B7EC8]" />
+                              <span>{botHlCover ? 'Cambiar portada' : 'Subir y recortar portada'}</span>
+                              <input
+                                type="file"
+                                accept="image/*"
+                                className="hidden"
+                                onChange={(e) => {
+                                  const f = e.target.files?.[0];
+                                  if (!f) return;
+                                  setCropModal({
+                                    open: true,
+                                    mode: 'avatar',
+                                    target: 'highlight_cover',
+                                    file: f,
+                                    url: '',
+                                  });
+                                  e.target.value = '';
+                                }}
+                              />
+                            </label>
+                          </div>
+
+                          {botStories.length > 0 && (
+                            <div className="space-y-1">
+                              <p className="text-[11px] font-semibold">Incluir historias ({botHlStoryIds.length})</p>
+                              <div className="flex gap-2 overflow-x-auto pb-1">
+                                {botStories.map((st) => {
+                                  const picked = botHlStoryIds.includes(st.id);
+                                  return (
+                                    <button
+                                      key={st.id}
+                                      type="button"
+                                      onClick={() =>
+                                        setBotHlStoryIds((prev) =>
+                                          picked ? prev.filter((x) => x !== st.id) : [...prev, st.id]
+                                        )
+                                      }
+                                      className={`relative w-12 h-16 rounded-xl overflow-hidden shrink-0 border-2 ${
+                                        picked ? 'border-[#8B7EC8]' : 'border-transparent opacity-70'
+                                      }`}
+                                    >
+                                      <img src={resolveMediaUrl(st.mediaUrl)} alt="" className="w-full h-full object-cover" />
+                                      {picked && (
+                                        <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-[#8B7EC8] text-white flex items-center justify-center">
+                                          <Check size={10} />
+                                        </span>
+                                      )}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          )}
+
+                          <MusicFragmentPicker value={botHlMusic} onChange={setBotHlMusic} compact />
+
+                          <button
+                            type="submit"
+                            disabled={!botHlTitle.trim() || !botHlCover}
+                            className="px-4 py-2 rounded-xl bg-[#8B7EC8] text-white font-semibold disabled:opacity-50"
+                          >
+                            Crear destacado
+                          </button>
+                        </form>
+
+                        {botHighlights.length > 0 && (
+                          <div className="space-y-2">
+                            {botHighlights.map((hl) => (
+                              <div
+                                key={hl.id}
+                                className="rounded-2xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] p-2.5 flex items-center justify-between gap-3"
+                              >
+                                <div className="flex items-center gap-3 min-w-0">
+                                  <img src={resolveMediaUrl(hl.coverUrl)} alt="" className="w-11 h-11 rounded-full object-cover shrink-0" />
+                                  <div className="min-w-0">
+                                    <p className="font-semibold truncate">{hl.title}</p>
+                                    <p className="text-[10px] text-[#68617F]">
+                                      {hl.stories?.length || 0} historias · {hl.visibility || 'public'}
+                                    </p>
+                                    {hl.musicTitle && (
+                                      <MusicBadgePlayer
+                                        title={hl.musicTitle}
+                                        artist={hl.musicArtist}
+                                        previewUrl={hl.musicPreviewUrl}
+                                        coverUrl={hl.musicCoverUrl}
+                                        startSec={hl.musicStartSec}
+                                        durationSec={hl.musicDurationSec}
+                                      />
+                                    )}
+                                  </div>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    await apiFetch(`/api/admin/highlights/${hl.id}`, { method: 'DELETE' });
+                                    showNotice('Destacado eliminado.');
+                                    await openBotWorkspace(botWorkspaceTarget, undefined, 'stories_highlights_notes');
+                                  }}
+                                  className="px-2.5 py-1.5 rounded-xl bg-[#FFF1F4] text-[#C84361] shrink-0"
+                                >
+                                  Eliminar
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </section>
+
+                      {/* 3. NOTES */}
+                      <section className="space-y-3 pt-4 border-t border-[#E6E0F4] dark:border-[#242133]">
+                        <h5 className="font-bold flex items-center gap-1.5">
+                          <Music size={14} className="text-[#8B7EC8]" />
+                          <span>Nota activa del bot ({botNotes.length})</span>
+                        </h5>
+                        <form
+                          onSubmit={async (e) => {
+                            e.preventDefault();
+                            const preset = NOTE_COLORS.find((c) => c.id === botNoteBg) || NOTE_COLORS[0];
+                            try {
+                              await apiFetch(`/api/admin/bots/${botWorkspaceTarget.id}/notes`, {
+                                method: 'POST',
+                                body: JSON.stringify({
+                                  content: botNoteContent,
+                                  bgColor: botNoteBg,
+                                  textColor: preset.text,
+                                  fontStyle: botNoteFont,
+                                  hours: botNoteHours,
+                                  ...(botNoteMusic || {}),
+                                }),
+                              });
+                              setBotNoteContent('');
+                              setBotNoteMusic(null);
+                              showNotice('Nota del bot publicada.');
+                              await openBotWorkspace(botWorkspaceTarget, undefined, 'stories_highlights_notes');
+                            } catch (err: any) {
+                              showError(err.message);
+                            }
+                          }}
+                          className="rounded-2xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] p-3.5 space-y-2.5"
+                        >
+                          <textarea
+                            rows={2}
+                            maxLength={140}
+                            value={botNoteContent}
+                            onChange={(e) => setBotNoteContent(e.target.value)}
+                            placeholder="Texto breve de la nota (hasta 140 caracteres)..."
+                            className="w-full rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] p-2.5"
+                          />
+                          <div className="flex flex-wrap items-center gap-2">
+                            {NOTE_COLORS.map((c) => (
+                              <button
+                                key={c.id}
+                                type="button"
+                                onClick={() => setBotNoteBg(c.id)}
+                                className={`px-2.5 py-1 rounded-lg border text-[11px] font-medium ${
+                                  botNoteBg === c.id ? 'border-[#8B7EC8] ring-2 ring-[#8B7EC8]/30' : 'border-transparent'
+                                }`}
+                                style={{ backgroundColor: c.bg, color: c.text }}
+                              >
+                                {c.label}
+                              </button>
+                            ))}
+                            <select
+                              value={botNoteFont}
+                              onChange={(e) => setBotNoteFont(e.target.value as any)}
+                              className="rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] px-2.5 py-1.5"
+                            >
+                              <option value="sans">Sans</option>
+                              <option value="serif">Serif</option>
+                              <option value="mono">Mono</option>
+                              <option value="script">Script</option>
+                            </select>
+                            <select
+                              value={botNoteHours}
+                              onChange={(e) => setBotNoteHours(Number(e.target.value))}
+                              className="rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] px-2.5 py-1.5"
+                            >
+                              <option value={1}>1h</option>
+                              <option value={6}>6h</option>
+                              <option value={12}>12h</option>
+                              <option value={24}>24h</option>
+                            </select>
+                          </div>
+                          <MusicFragmentPicker value={botNoteMusic} onChange={setBotNoteMusic} compact />
+                          <button type="submit" className="px-4 py-2 rounded-xl bg-[#8B7EC8] text-white font-semibold">
+                            Publicar nota del bot
+                          </button>
+                        </form>
+
+                        {botNotes.map((n) => (
+                          <div
+                            key={n.id}
+                            className="rounded-2xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] p-3 flex items-center justify-between gap-3"
+                          >
+                            <div className="min-w-0 space-y-1">
+                              <p className="font-medium">{n.content || '(Nota musical)'}</p>
+                              {n.musicTitle && (
+                                <MusicBadgePlayer
+                                  title={n.musicTitle}
+                                  artist={n.musicArtist}
+                                  previewUrl={n.musicPreviewUrl}
+                                  coverUrl={n.musicCoverUrl}
+                                  startSec={n.musicStartSec}
+                                  durationSec={n.musicDurationSec}
+                                />
+                              )}
+                            </div>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                await apiFetch(`/api/admin/notes/${n.id}`, { method: 'DELETE' });
+                                showNotice('Nota del bot eliminada.');
+                                await openBotWorkspace(botWorkspaceTarget, undefined, 'stories_highlights_notes');
+                              }}
+                              className="px-2.5 py-1.5 rounded-xl bg-[#FFF1F4] text-[#C84361] shrink-0"
+                            >
+                              Eliminar
+                            </button>
+                          </div>
+                        ))}
+                      </section>
+                    </div>
+                  ) : (
+                    /* TAB 4: FOLLOWERS, LIKES & AUDIT */
+                    <div className="space-y-6">
+                      {/* Follow & Follower Management */}
+                      <section className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div className="rounded-2xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] p-3.5 space-y-2.5">
+                          <p className="font-bold flex items-center gap-1.5">
+                            <UserPlus size={14} className="text-[#8B7EC8]" />
+                            <span>Hacer que @{botWorkspaceTarget.username} siga a alguien</span>
+                          </p>
+                          <select
+                            value={followTargetUserId}
+                            onChange={(e) => setFollowTargetUserId(Number(e.target.value))}
+                            className="w-full rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2"
+                          >
+                            <option value={0}>Seleccionar cuenta...</option>
+                            {usersList
+                              .filter((u) => u.id !== botWorkspaceTarget.id)
+                              .map((u) => (
+                                <option key={u.id} value={u.id}>
+                                  @{u.username} ({u.alias}) {u.isBot ? '· Bot' : ''}
+                                </option>
+                              ))}
+                          </select>
+                          <div className="flex gap-2">
+                            <button
+                              type="button"
+                              disabled={!followTargetUserId}
+                              onClick={async () => {
+                                await apiFetch(`/api/admin/bots/${botWorkspaceTarget.id}/follow-manage`, {
+                                  method: 'POST',
+                                  body: JSON.stringify({ targetUserId: followTargetUserId, action: 'follow' }),
+                                });
+                                showNotice('Seguimiento automatizado agregado.');
+                                await openBotWorkspace(botWorkspaceTarget, undefined, 'social_audit');
+                              }}
+                              className="flex-1 py-2 rounded-xl bg-[#8B7EC8] text-white font-semibold disabled:opacity-50"
+                            >
+                              Seguir
+                            </button>
+                            <button
+                              type="button"
+                              disabled={!followTargetUserId}
+                              onClick={async () => {
+                                await apiFetch(`/api/admin/bots/${botWorkspaceTarget.id}/follow-manage`, {
+                                  method: 'POST',
+                                  body: JSON.stringify({ targetUserId: followTargetUserId, action: 'unfollow' }),
+                                });
+                                showNotice('Seguimiento retirado.');
+                                await openBotWorkspace(botWorkspaceTarget, undefined, 'social_audit');
+                              }}
+                              className="flex-1 py-2 rounded-xl bg-[#FFF1F4] text-[#C84361] font-semibold disabled:opacity-50"
+                            >
+                              Dejar de seguir
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="rounded-2xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] p-3.5 space-y-2.5">
+                          <p className="font-bold flex items-center gap-1.5">
+                            <Users size={14} className="text-[#8B7EC8]" />
+                            <span>Asignar seguidor a @{botWorkspaceTarget.username}</span>
+                          </p>
+                          <select
+                            value={assignFollowerUserId}
+                            onChange={(e) => setAssignFollowerUserId(Number(e.target.value))}
+                            className="w-full rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2"
+                          >
+                            <option value={0}>Seleccionar bot o cuenta...</option>
+                            {usersList
+                              .filter((u) => u.id !== botWorkspaceTarget.id)
+                              .map((u) => (
+                                <option key={u.id} value={u.id}>
+                                  @{u.username} ({u.alias}) {u.isBot ? '· Bot' : ''}
+                                </option>
+                              ))}
+                          </select>
+                          <div className="flex gap-2">
+                            <button
+                              type="button"
+                              disabled={!assignFollowerUserId}
+                              onClick={async () => {
+                                await apiFetch(`/api/admin/bots/${botWorkspaceTarget.id}/assign-follower`, {
+                                  method: 'POST',
+                                  body: JSON.stringify({
+                                    followerBotId: assignFollowerUserId,
+                                    targetUserId: botWorkspaceTarget.id,
+                                  }),
+                                });
+                                showNotice('Seguidor automatizado asignado.');
+                                await openBotWorkspace(botWorkspaceTarget, undefined, 'social_audit');
+                              }}
+                              className="flex-1 py-2 rounded-xl bg-[#8B7EC8] text-white font-semibold disabled:opacity-50"
+                            >
+                              Asignar seguidor
+                            </button>
+                            <button
+                              type="button"
+                              disabled={!assignFollowerUserId}
+                              onClick={async () => {
+                                await apiFetch(`/api/admin/bots/${botWorkspaceTarget.id}/assign-follower`, {
+                                  method: 'POST',
+                                  body: JSON.stringify({
+                                    followerBotId: assignFollowerUserId,
+                                    targetUserId: botWorkspaceTarget.id,
+                                    action: 'remove',
+                                  }),
+                                });
+                                showNotice('Seguidor retirado.');
+                                await openBotWorkspace(botWorkspaceTarget, undefined, 'social_audit');
+                              }}
+                              className="flex-1 py-2 rounded-xl bg-[#FFF1F4] text-[#C84361] font-semibold disabled:opacity-50"
+                            >
+                              Quitar
+                            </button>
+                          </div>
+                        </div>
+                      </section>
+
+                      {/* Current Followers & Following */}
+                      <section className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div className="rounded-2xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] p-3 space-y-2">
+                          <p className="font-semibold">Seguidores ({botFollowers.length})</p>
+                          {botFollowers.length === 0 ? (
+                            <p className="text-[11px] text-[#68617F]">Sin seguidores aún.</p>
+                          ) : (
+                            <div className="space-y-1.5 max-h-44 overflow-y-auto">
+                              {botFollowers.map((u) => (
+                                <div key={u.id} className="flex items-center justify-between gap-2 bg-white dark:bg-[#14131C] p-2 rounded-xl">
+                                  <div className="flex items-center gap-2 min-w-0">
+                                    <UserAvatar user={u} size="xs" />
+                                    <div className="min-w-0">
+                                      <p className="font-medium truncate">@{u.username}</p>
+                                      {u.isBotInteraction && (
+                                        <span className="text-[10px] text-[#8B7EC8] font-semibold">Automatizado</span>
+                                      )}
+                                    </div>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={async () => {
+                                      await apiFetch(`/api/admin/bots/${botWorkspaceTarget.id}/assign-follower`, {
+                                        method: 'POST',
+                                        body: JSON.stringify({
+                                          followerBotId: u.id,
+                                          targetUserId: botWorkspaceTarget.id,
+                                          action: 'remove',
+                                        }),
+                                      });
+                                      await openBotWorkspace(botWorkspaceTarget, undefined, 'social_audit');
+                                    }}
+                                    className="p-1.5 rounded-lg text-[#C84361] hover:bg-[#FFF1F4]"
+                                    title="Quitar seguidor"
+                                  >
+                                    <UserMinus size={13} />
+                                  </button>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="rounded-2xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] p-3 space-y-2">
+                          <p className="font-semibold">Siguiendo ({botFollowing.length})</p>
+                          {botFollowing.length === 0 ? (
+                            <p className="text-[11px] text-[#68617F]">No sigue a ninguna cuenta aún.</p>
+                          ) : (
+                            <div className="space-y-1.5 max-h-44 overflow-y-auto">
+                              {botFollowing.map((u) => (
+                                <div key={u.id} className="flex items-center justify-between gap-2 bg-white dark:bg-[#14131C] p-2 rounded-xl">
+                                  <div className="flex items-center gap-2 min-w-0">
+                                    <UserAvatar user={u} size="xs" />
+                                    <div className="min-w-0">
+                                      <p className="font-medium truncate">@{u.username}</p>
+                                      {u.isBotInteraction && (
+                                        <span className="text-[10px] text-[#8B7EC8] font-semibold">Automatizado</span>
+                                      )}
+                                    </div>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={async () => {
+                                      await apiFetch(`/api/admin/bots/${botWorkspaceTarget.id}/follow-manage`, {
+                                        method: 'POST',
+                                        body: JSON.stringify({ targetUserId: u.id, action: 'unfollow' }),
+                                      });
+                                      await openBotWorkspace(botWorkspaceTarget, undefined, 'social_audit');
+                                    }}
+                                    className="p-1.5 rounded-lg text-[#C84361] hover:bg-[#FFF1F4]"
+                                    title="Dejar de seguir"
+                                  >
+                                    <UserMinus size={13} />
+                                  </button>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </section>
+
+                      {/* Bot Likes Manager on Community Posts */}
+                      <section className="space-y-2.5 pt-3 border-t border-[#E6E0F4] dark:border-[#242133]">
+                        <div className="flex items-center justify-between">
+                          <h5 className="font-bold flex items-center gap-1.5">
+                            <Heart size={14} className="text-[#C84361]" />
+                            <span>Likes de @{botWorkspaceTarget.username} en publicaciones</span>
+                          </h5>
+                          <button
+                            type="button"
+                            onClick={loadRecentCommunityPosts}
+                            className="px-2.5 py-1 rounded-lg bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] text-[11px]"
+                          >
+                            {loadingRecentPosts ? 'Cargando...' : 'Actualizar lista'}
+                          </button>
+                        </div>
+                        <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+                          {recentCommunityPosts.map((rp) => {
+                            const liked = botLikedPostIds.includes(rp.id);
+                            return (
+                              <div
+                                key={rp.id}
+                                className="rounded-2xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] p-2.5 flex items-center justify-between gap-3"
+                              >
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                  <img src={resolveMediaUrl(rp.mediaUrl)} alt="" className="w-11 h-11 rounded-xl object-cover shrink-0" />
+                                  <div className="min-w-0">
+                                    <p className="font-semibold truncate">
+                                      @{rp.author?.username || 'usuario'} · {rp.likesCount} me gusta
+                                    </p>
+                                    <p className="text-[11px] text-[#68617F] truncate">{rp.caption || '(Sin texto)'}</p>
+                                  </div>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    const res = await apiFetch<{ liked: boolean; likesCount: number }>(
+                                      `/api/admin/bots/${botWorkspaceTarget.id}/likes`,
+                                      { method: 'POST', body: JSON.stringify({ postId: rp.id }) }
+                                    );
+                                    setBotLikedPostIds((prev) =>
+                                      res.liked ? [...new Set([...prev, rp.id])] : prev.filter((id) => id !== rp.id)
+                                    );
+                                    setRecentCommunityPosts((prev) =>
+                                      prev.map((item) =>
+                                        item.id === rp.id ? { ...item, likesCount: res.likesCount } : item
+                                      )
+                                    );
+                                    showNotice(res.liked ? 'Like automatizado registrado.' : 'Like automatizado retirado.');
+                                  }}
+                                  className={`px-3 py-1.5 rounded-xl font-semibold inline-flex items-center gap-1 shrink-0 ${
+                                    liked
+                                      ? 'bg-[#C84361] text-white'
+                                      : 'bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738]'
+                                  }`}
+                                >
+                                  <Heart size={12} fill={liked ? 'currentColor' : 'none'} />
+                                  <span>{liked ? 'Con like' : 'Dar like'}</span>
+                                </button>
+                              </div>
+                            );
                           })}
                         </div>
-                      )}
-                    </>
-                  ) : (
-                    <>
-                      {/* Create Story as Bot */}
-                      <form
-                        onSubmit={async (e) => {
-                          e.preventDefault();
-                          if (!botNewStoryMedia) return;
-                          try {
-                            await apiFetch(`/api/admin/bots/${botContentTarget.id}/stories`, {
-                              method: 'POST',
-                              body: JSON.stringify({
-                                mediaUrl: botNewStoryMedia,
-                                mediaType: botNewStoryMediaType,
-                                caption: botNewStoryCaption,
-                                location: botNewStoryLocation,
-                                hashtags: botNewStoryHashtags,
-                                hours: botNewStoryHours,
-                              }),
-                            });
-                            setBotNewStoryMedia('');
-                            setBotNewStoryCaption('');
-                            setBotNewStoryLocation('');
-                            setBotNewStoryHashtags('');
-                            showNotice('Historia del bot publicada.');
-                            openBotContentManager(botContentTarget);
-                          } catch (err: any) {
-                            showError(err.message);
-                          }
-                        }}
-                        className="rounded-2xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] p-3.5 space-y-2.5"
-                      >
-                        <p className="font-semibold">Publicar historia como @{botContentTarget.username}</p>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <label className="px-3 py-2 rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] cursor-pointer inline-flex items-center gap-1.5">
-                            <ImagePlus size={14} className="text-[#8B7EC8]" />
-                            <span>{botNewStoryMedia ? 'Archivo listo' : 'Subir foto o video'}</span>
-                            <input
-                              type="file"
-                              accept="image/*,video/*"
-                              className="hidden"
-                              onChange={async (e) => {
-                                const f = e.target.files?.[0];
-                                if (!f) return;
-                                const res = await uploadMediaFile(f);
-                                setBotNewStoryMedia(res.url);
-                                setBotNewStoryMediaType(res.mediaType === 'video' ? 'video' : 'image');
-                              }}
-                            />
-                          </label>
-                          <select
-                            value={botNewStoryHours}
-                            onChange={(e) => setBotNewStoryHours(Number(e.target.value))}
-                            className="rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2"
-                          >
-                            <option value={6}>6 horas</option>
-                            <option value={12}>12 horas</option>
-                            <option value={24}>24 horas</option>
-                            <option value={48}>48 horas</option>
-                          </select>
-                        </div>
-                        <input
-                          type="text"
-                          value={botNewStoryCaption}
-                          onChange={(e) => setBotNewStoryCaption(e.target.value)}
-                          placeholder="Texto en la historia (opcional)"
-                          className="w-full rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2"
-                        />
-                        <div className="grid grid-cols-2 gap-2">
-                          <input
-                            type="text"
-                            value={botNewStoryLocation}
-                            onChange={(e) => setBotNewStoryLocation(e.target.value)}
-                            placeholder="Ubicación (opcional)"
-                            className="rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2"
-                          />
-                          <input
-                            type="text"
-                            value={botNewStoryHashtags}
-                            onChange={(e) => setBotNewStoryHashtags(e.target.value)}
-                            placeholder="#etiquetas (opcional)"
-                            className="rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2"
-                          />
-                        </div>
-                        <button
-                          type="submit"
-                          disabled={!botNewStoryMedia}
-                          className="px-4 py-2 rounded-xl bg-[#8B7EC8] text-white font-semibold disabled:opacity-50"
-                        >
-                          Subir historia del bot
-                        </button>
-                      </form>
+                      </section>
 
-                      {/* Existing Bot Stories */}
-                      {botContentStories.length === 0 ? (
-                        <p className="text-center py-6 text-[#68617F]">Este bot no tiene historias recientes.</p>
-                      ) : (
-                        <div className="space-y-2.5">
-                          {botContentStories.map((st) => (
+                      {/* Bot Audit Logs & Global Automated Transparency */}
+                      <section className="space-y-2 pt-3 border-t border-[#E6E0F4] dark:border-[#242133]">
+                        <h5 className="font-bold flex items-center gap-1.5">
+                          <History size={14} className="text-[#8B7EC8]" />
+                          <span>Auditoría y transparencia de interacciones automatizadas</span>
+                        </h5>
+                        <div className="space-y-1.5 max-h-48 overflow-y-auto">
+                          {(botLogs.length > 0 ? botLogs : globalBotInteractions?.logs || []).map((lg) => (
                             <div
-                              key={st.id}
-                              className="rounded-2xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] p-3 flex items-center justify-between gap-3"
+                              key={lg.id}
+                              className="flex items-center justify-between gap-2 py-2 px-3 rounded-xl bg-[#F7F5FC] dark:bg-[#191724] text-[11px]"
                             >
-                              <div className="flex items-center gap-3 min-w-0">
-                                {st.mediaType === 'video' ? (
-                                  <video src={resolveMediaUrl(st.mediaUrl)} className="w-12 h-16 rounded-xl object-cover bg-black shrink-0" />
-                                ) : (
-                                  <img src={resolveMediaUrl(st.mediaUrl)} alt="" className="w-12 h-16 rounded-xl object-cover shrink-0" />
-                                )}
-                                <div className="min-w-0">
-                                  <p className="font-medium truncate">{st.caption || 'Historia visual'}</p>
-                                  <p className="text-[11px] text-[#68617F]">
-                                    Expira: {new Date(st.expiresAt).toLocaleString('es-ES')} · {st.likesCount || 0} me gusta
-                                  </p>
-                                </div>
+                              <div className="min-w-0">
+                                <span className="px-1.5 py-0.5 rounded bg-[#8B7EC8]/15 text-[#8B7EC8] font-semibold mr-1.5">
+                                  Automatizado
+                                </span>
+                                <span className="font-semibold">{lg.action}</span>
+                                {lg.details && <span className="text-[#68617F]"> · {lg.details}</span>}
                               </div>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setConfirmAction({
-                                    title: 'Eliminar historia del bot',
-                                    message: 'Esta historia dejará de mostrarse inmediatamente.',
-                                    confirmLabel: 'Eliminar',
-                                    onConfirm: async () => {
-                                      await apiFetch(`/api/admin/stories/${st.id}`, { method: 'DELETE' });
-                                      setConfirmAction(null);
-                                      showNotice('Historia eliminada.');
-                                      openBotContentManager(botContentTarget);
-                                    },
-                                  })
-                                }
-                                className="px-3 py-1.5 rounded-xl bg-[#FFF1F4] text-[#C84361] shrink-0"
-                              >
-                                Eliminar
-                              </button>
+                              <span className="text-[#68617F] shrink-0">
+                                {new Date(lg.createdAt).toLocaleTimeString('es-ES')}
+                              </span>
                             </div>
                           ))}
+                          {botLogs.length === 0 && (!globalBotInteractions?.logs || globalBotInteractions.logs.length === 0) && (
+                            <p className="text-[11px] text-[#68617F]">Sin registros automatizados recientes.</p>
+                          )}
                         </div>
-                      )}
-                    </>
+                      </section>
+                    </div>
                   )}
                 </div>
               </div>
             </div>
           )}
 
-          {/* Bot Follow Management Modal */}
-          {botFollowTarget.botId > 0 && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4">
-              <div className="w-full max-w-sm rounded-3xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] p-5 space-y-3 text-xs">
-                <div className="flex items-center justify-between">
-                  <h4 className="text-sm font-semibold">Gestionar seguimientos del bot</h4>
-                  <button type="button" onClick={() => setBotFollowTarget({ botId: 0, targetUsername: '' })}>
-                    <X size={16} />
-                  </button>
-                </div>
-                <input
-                  type="text"
-                  value={botFollowTarget.targetUsername}
-                  onChange={(e) => setBotFollowTarget({ ...botFollowTarget, targetUsername: e.target.value })}
-                  placeholder="Nombre de usuario objetivo (sin @)"
-                  className="w-full rounded-xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2"
-                />
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      const target = usersList.find(
-                        (u) => u.username.toLowerCase() === botFollowTarget.targetUsername.trim().replace(/^@/, '').toLowerCase()
-                      );
-                      if (!target) {
-                        showError('Usuario no encontrado en la lista.');
-                        return;
-                      }
-                      await apiFetch(`/api/admin/bots/${botFollowTarget.botId}/follow-manage`, {
-                        method: 'POST',
-                        body: JSON.stringify({ targetUserId: target.id, action: 'follow' }),
-                      });
-                      showNotice(`El bot ahora sigue a @${target.username}.`);
-                      setBotFollowTarget({ botId: 0, targetUsername: '' });
-                    }}
-                    className="flex-1 py-2 rounded-xl bg-[#8B7EC8] text-white font-semibold"
-                  >
-                    Seguir usuario
-                  </button>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      const target = usersList.find(
-                        (u) => u.username.toLowerCase() === botFollowTarget.targetUsername.trim().replace(/^@/, '').toLowerCase()
-                      );
-                      if (!target) {
-                        showError('Usuario no encontrado en la lista.');
-                        return;
-                      }
-                      await apiFetch(`/api/admin/bots/${botFollowTarget.botId}/follow-manage`, {
-                        method: 'POST',
-                        body: JSON.stringify({ targetUserId: target.id, action: 'unfollow' }),
-                      });
-                      showNotice(`El bot dejó de seguir a @${target.username}.`);
-                      setBotFollowTarget({ botId: 0, targetUsername: '' });
-                    }}
-                    className="flex-1 py-2 rounded-xl bg-[#FFF1F4] text-[#C84361] font-semibold"
-                  >
-                    Dejar de seguir
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
+          {/* Image Cropper Modal for Bot Avatar / Cover / Highlight Cover */}
+          <ImageCropModal
+            open={cropModal.open}
+            mode={cropModal.mode}
+            initialFile={cropModal.file}
+            initialUrl={cropModal.url}
+            onClose={() => setCropModal({ open: false, mode: 'avatar', target: 'bot_avatar', file: null, url: '' })}
+            onSaved={(uploadedUrl) => {
+              if (cropModal.target === 'bot_avatar') {
+                setBotProfileForm((prev) => (prev ? { ...prev, avatarUrl: uploadedUrl } : prev));
+              } else if (cropModal.target === 'bot_cover') {
+                setBotProfileForm((prev) => (prev ? { ...prev, coverUrl: uploadedUrl } : prev));
+              } else if (cropModal.target === 'highlight_cover') {
+                setBotHlCover(uploadedUrl);
+              }
+              setCropModal({ open: false, mode: 'avatar', target: 'bot_avatar', file: null, url: '' });
+              showNotice('Imagen recortada lista. Guarda los cambios para aplicarla.');
+            }}
+          />
 
           {/* Bot Draft Modal */}
           {draftBotId && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4">
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 safe-pt safe-pb-keyboard">
               <form
                 onSubmit={handleGenerateBotDraft}
                 className="w-full max-w-md rounded-3xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] p-5 space-y-3"
@@ -2085,7 +3161,7 @@ export const AdminPanelView: React.FC<{
           </section>
 
           {replyTargetId && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4">
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 safe-pt safe-pb-keyboard">
               <form
                 onSubmit={async (e) => {
                   e.preventDefault();

@@ -3,6 +3,7 @@ import { and, asc, desc, eq, gt, ilike, inArray, ne, notInArray, or, sql } from 
 import { db } from '../../db/index.ts';
 import {
   blocks,
+  closeFriends,
   comments,
   conversations,
   follows,
@@ -18,18 +19,25 @@ import {
   storyLikes,
   storyViews,
   users,
+  type PostMediaItem,
+  type PostPhotoTag,
 } from '../../db/schema.ts';
 import {
   type AuthenticatedRequest,
+  canViewPostByVisibility,
   canViewUserContent,
   createNotification,
   enrichPosts,
+  extractHashtagsAndMentions,
+  getAuthorsWhoAddedViewerToCloseFriends,
   getBlockedIdsForUser,
   getFollowingIds,
+  isCloseFriendOf,
+  logModerationCloseFriendsAccess,
   recalculatePostCounts,
   requireAuth,
 } from '../helpers.ts';
-import { toPublicUser, toSelfUser, validateSafeMediaUrl } from '../security.ts';
+import { sanitizeHexColor, sanitizeProfileLinks, toPublicUser, toSelfUser, validateSafeMediaUrl } from '../security.ts';
 import { sendToUser } from '../ws.ts';
 
 export const socialRouter = Router();
@@ -45,14 +53,18 @@ socialRouter.get('/music/search', requireAuth, async (req, res) => {
       return res.status(502).json({ error: 'No se pudo consultar el catálogo musical.' });
     }
     const data = (await response.json()) as any;
-    const tracks = (data.results || []).map((t: any) => ({
-      trackId: t.trackId,
-      title: t.trackName,
-      artist: t.artistName,
-      album: t.collectionName,
-      coverUrl: (t.artworkUrl100 || '').replace('100x100', '300x300'),
-      previewUrl: t.previewUrl || '',
-    }));
+    const tracks = (data.results || [])
+      .filter((t: any) => Boolean(t.previewUrl))
+      .map((t: any) => ({
+        trackId: t.trackId,
+        title: t.trackName,
+        artist: t.artistName,
+        album: t.collectionName,
+        coverUrl: (t.artworkUrl100 || '').replace('100x100', '300x300'),
+        previewUrl: t.previewUrl || '',
+        durationSec: t.trackTimeMillis ? Math.round(Number(t.trackTimeMillis) / 1000) : 30,
+        previewDurationSec: 30,
+      }));
     res.json({ tracks });
   } catch (err) {
     console.error('Music search error:', err);
@@ -103,12 +115,184 @@ socialRouter.get('/gifs/search', requireAuth, async (req, res) => {
   }
 });
 
-// --- Feed, Explore & Saved Posts ---
+// --- Close Friends (Private One-Way List & Ring Color) ---
+socialRouter.get('/close-friends', requireAuth, async (req: AuthenticatedRequest, res) => {
+  try {
+    const me = req.authUser!;
+    const rows = await db
+      .select()
+      .from(closeFriends)
+      .where(eq(closeFriends.userId, me.id))
+      .orderBy(desc(closeFriends.createdAt));
+    if (rows.length === 0) {
+      return res.json({
+        users: [],
+        ringColor: me.closeFriendsRingColor || '#34D399',
+      });
+    }
+    const friendUsers = await db
+      .select()
+      .from(users)
+      .where(inArray(users.id, rows.map((r) => r.friendUserId)));
+    const map = new Map(friendUsers.map((u) => [u.id, toPublicUser(u)]));
+    res.json({
+      users: rows.map((r) => map.get(r.friendUserId)).filter(Boolean),
+      ringColor: me.closeFriendsRingColor || '#34D399',
+    });
+  } catch (err) {
+    console.error('Close friends list error:', err);
+    res.status(500).json({ error: 'No se pudo cargar tu lista de Mejores Amigos.' });
+  }
+});
+
+socialRouter.put('/close-friends/ring-color', requireAuth, async (req: AuthenticatedRequest, res) => {
+  try {
+    const me = req.authUser!;
+    const cleanColor = sanitizeHexColor(req.body?.color, me.closeFriendsRingColor || '#34D399');
+    const [updated] = await db
+      .update(users)
+      .set({ closeFriendsRingColor: cleanColor })
+      .where(eq(users.id, me.id))
+      .returning();
+    res.json({ ringColor: updated.closeFriendsRingColor, user: toSelfUser(updated) });
+  } catch (err) {
+    console.error('Close friends ring color error:', err);
+    res.status(500).json({ error: 'No se pudo guardar el color del anillo.' });
+  }
+});
+
+socialRouter.post('/close-friends/:userId', requireAuth, async (req: AuthenticatedRequest, res) => {
+  try {
+    const me = req.authUser!;
+    const targetId = Number(req.params.userId);
+    if (!targetId || targetId === me.id) {
+      return res.status(400).json({ error: 'Usuario inválido.' });
+    }
+    const blocked = await getBlockedIdsForUser(me.id);
+    if (blocked.has(targetId)) {
+      return res.status(403).json({ error: 'No puedes agregar un usuario bloqueado.' });
+    }
+    const [target] = await db.select().from(users).where(and(eq(users.id, targetId), eq(users.accountStatus, 'active'))).limit(1);
+    if (!target) return res.status(404).json({ error: 'Usuario no encontrado.' });
+
+    await db
+      .insert(closeFriends)
+      .values({ userId: me.id, friendUserId: targetId })
+      .onConflictDoNothing();
+    res.status(201).json({ ok: true, user: toPublicUser(target) });
+  } catch (err) {
+    console.error('Add close friend error:', err);
+    res.status(500).json({ error: 'No se pudo agregar a Mejores Amigos.' });
+  }
+});
+
+socialRouter.delete('/close-friends/:userId', requireAuth, async (req: AuthenticatedRequest, res) => {
+  try {
+    const me = req.authUser!;
+    const targetId = Number(req.params.userId);
+    await db
+      .delete(closeFriends)
+      .where(and(eq(closeFriends.userId, me.id), eq(closeFriends.friendUserId, targetId)));
+    res.json({ ok: true });
+  } catch (err) {
+    console.error('Remove close friend error:', err);
+    res.status(500).json({ error: 'No se pudo quitar de Mejores Amigos.' });
+  }
+});
+
+// Helper to parse & validate post payload (used on create & edit)
+function parseMediaItemsInput(mediaItemsRaw: unknown, fallbackUrl: unknown, fallbackType: unknown): PostMediaItem[] | null {
+  if (Array.isArray(mediaItemsRaw) && mediaItemsRaw.length > 0) {
+    const clean: PostMediaItem[] = [];
+    for (const item of mediaItemsRaw.slice(0, 10)) {
+      if (!item || typeof item !== 'object') continue;
+      const url = String((item as any).url || '').trim();
+      if (!url || !validateSafeMediaUrl(url)) return null;
+      const mediaType = (item as any).mediaType === 'video' ? 'video' : 'image';
+      const altText = String((item as any).altText || '').trim().slice(0, 300);
+      clean.push({ url, mediaType, altText });
+    }
+    return clean.length > 0 ? clean : null;
+  }
+  if (fallbackUrl && validateSafeMediaUrl(String(fallbackUrl))) {
+    return [
+      {
+        url: String(fallbackUrl).trim(),
+        mediaType: fallbackType === 'video' ? 'video' : 'image',
+        altText: '',
+      },
+    ];
+  }
+  return null;
+}
+
+function parsePhotoTagsInput(raw: unknown, maxMediaCount: number): PostPhotoTag[] {
+  if (!Array.isArray(raw)) return [];
+  const clean: PostPhotoTag[] = [];
+  for (const t of raw.slice(0, 30)) {
+    if (!t || typeof t !== 'object') continue;
+    const username = String((t as any).username || '').trim().toLowerCase().replace(/^@/, '');
+    if (!/^[a-z0-9_]{3,24}$/.test(username)) continue;
+    const mediaIndex = Math.max(0, Math.min(Math.max(0, maxMediaCount - 1), Math.floor(Number((t as any).mediaIndex || 0))));
+    const x = Math.max(2, Math.min(98, Number((t as any).x ?? 50)));
+    const y = Math.max(2, Math.min(98, Number((t as any).y ?? 50)));
+    if (Number.isNaN(x) || Number.isNaN(y)) continue;
+    clean.push({ mediaIndex, username, x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 });
+  }
+  return clean;
+}
+
+async function notifyMentionedAndTaggedUsers(params: {
+  actor: typeof users.$inferSelect;
+  postId: number;
+  mentions: string[];
+  photoTags: PostPhotoTag[];
+  alreadyNotifiedUsernames?: Set<string>;
+}) {
+  const { actor, postId, mentions, photoTags, alreadyNotifiedUsernames = new Set() } = params;
+  const blocked = await getBlockedIdsForUser(actor.id);
+  const tagUsernames = new Set(photoTags.map((t) => t.username));
+  const allNames = [...new Set([...mentions, ...tagUsernames])].filter((u) => !alreadyNotifiedUsernames.has(u));
+  if (allNames.length === 0) return;
+
+  const targetRows = await db
+    .select({ id: users.id, username: users.username })
+    .from(users)
+    .where(and(eq(users.accountStatus, 'active'), inArray(users.username, allNames)));
+
+  for (const target of targetRows) {
+    if (target.id === actor.id || blocked.has(target.id)) continue;
+    const isTagged = tagUsernames.has(target.username);
+    const isMentioned = mentions.includes(target.username);
+    if (isTagged) {
+      await createNotification({
+        recipientId: target.id,
+        actorId: actor.id,
+        type: 'mention',
+        entityType: 'post',
+        entityId: postId,
+        message: `@${actor.username} te etiquetó en una publicación.`,
+      });
+    } else if (isMentioned) {
+      await createNotification({
+        recipientId: target.id,
+        actorId: actor.id,
+        type: 'mention',
+        entityType: 'post',
+        entityId: postId,
+        message: `@${actor.username} te mencionó en una publicación.`,
+      });
+    }
+  }
+}
+
+// --- Feed, Explore, Drafts, Hashtags & Saved Posts ---
 socialRouter.get('/posts/feed', requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
     const me = req.authUser!;
     const blocked = await getBlockedIdsForUser(me.id);
     const following = await getFollowingIds(me.id);
+    const closeFriendAuthorIds = await getAuthorsWhoAddedViewerToCloseFriends(me.id);
 
     const officialUsers = await db.select({ id: users.id }).from(users).where(eq(users.isOfficial, true));
     const allowedAuthorIds = new Set<number>([me.id, ...following, ...officialUsers.map((o) => o.id)]);
@@ -122,7 +306,7 @@ socialRouter.get('/posts/feed', requireAuth, async (req: AuthenticatedRequest, r
             .from(posts)
             .where(and(eq(posts.status, 'published'), inArray(posts.authorId, allowedList)))
             .orderBy(desc(posts.createdAt))
-            .limit(45)
+            .limit(60)
         : Promise.resolve([]),
       allowedList.length
         ? db
@@ -133,6 +317,21 @@ socialRouter.get('/posts/feed', requireAuth, async (req: AuthenticatedRequest, r
             .limit(45)
         : Promise.resolve([]),
     ]);
+
+    const visibleOriginals: (typeof posts.$inferSelect)[] = [];
+    for (const p of rawOriginals) {
+      if (
+        await canViewPostByVisibility({
+          viewer: me,
+          post: p,
+          followingIds: following,
+          closeFriendAuthorIds,
+          logModeration: false,
+        })
+      ) {
+        visibleOriginals.push(p);
+      }
+    }
 
     const repostPostIds = [...new Set(rawReposts.map((r) => r.postId))];
     const repostTargetPosts = repostPostIds.length
@@ -153,7 +352,16 @@ socialRouter.get('/posts/feed', requireAuth, async (req: AuthenticatedRequest, r
       if (blocked.has(p.authorId)) continue;
       const authorRow = targetAuthorMap.get(p.authorId);
       if (!authorRow) continue;
-      if (await canViewUserContent(me.id, me.role, authorRow)) {
+      if (
+        (await canViewUserContent(me.id, me.role, authorRow)) &&
+        (await canViewPostByVisibility({
+          viewer: me,
+          post: p,
+          followingIds: following,
+          closeFriendAuthorIds,
+          logModeration: false,
+        }))
+      ) {
         visibleRepostPosts.push(p);
       }
     }
@@ -165,14 +373,14 @@ socialRouter.get('/posts/feed', requireAuth, async (req: AuthenticatedRequest, r
     const reposterMap = new Map(reposterRows.map((u) => [u.id, toPublicUser(u)]));
 
     const uniquePostsMap = new Map<number, typeof posts.$inferSelect>();
-    for (const p of rawOriginals) uniquePostsMap.set(p.id, p);
+    for (const p of visibleOriginals) uniquePostsMap.set(p.id, p);
     for (const p of visibleRepostPosts) uniquePostsMap.set(p.id, p);
 
     const enrichedList = await enrichPosts([...uniquePostsMap.values()], me.id);
     const enrichedMap = new Map(enrichedList.map((p) => [p.id, p]));
 
     const feedEntries: any[] = [];
-    for (const p of rawOriginals) {
+    for (const p of visibleOriginals) {
       const ep = enrichedMap.get(p.id);
       if (ep) {
         feedEntries.push({
@@ -226,7 +434,13 @@ socialRouter.get('/posts/explore', requireAuth, async (req: AuthenticatedRequest
       ? await db
           .select()
           .from(posts)
-          .where(and(eq(posts.status, 'published'), inArray(posts.authorId, visiblePublicIds)))
+          .where(
+            and(
+              eq(posts.status, 'published'),
+              eq(posts.visibility, 'everyone'),
+              inArray(posts.authorId, visiblePublicIds)
+            )
+          )
           .orderBy(desc(posts.likesCount), desc(posts.createdAt))
           .limit(60)
       : [];
@@ -242,6 +456,115 @@ socialRouter.get('/posts/explore', requireAuth, async (req: AuthenticatedRequest
   } catch (err) {
     console.error('Explore error:', err);
     res.status(500).json({ error: 'No se pudo cargar Explorar.' });
+  }
+});
+
+socialRouter.get('/posts/drafts/mine', requireAuth, async (req: AuthenticatedRequest, res) => {
+  try {
+    const me = req.authUser!;
+    const rawDrafts = await db
+      .select()
+      .from(posts)
+      .where(and(eq(posts.authorId, me.id), eq(posts.status, 'draft')))
+      .orderBy(desc(posts.updatedAt))
+      .limit(50);
+    const enriched = await enrichPosts(rawDrafts, me.id);
+    res.json({ drafts: enriched });
+  } catch (err) {
+    console.error('Drafts error:', err);
+    res.status(500).json({ error: 'No se pudieron cargar tus borradores.' });
+  }
+});
+
+socialRouter.get('/posts/hashtags/suggestions', requireAuth, async (req: AuthenticatedRequest, res) => {
+  try {
+    const q = String(req.query.q || '').trim().replace(/^#/, '').toLowerCase();
+    const recentPosts = await db
+      .select({ hashtags: posts.hashtags })
+      .from(posts)
+      .where(and(eq(posts.status, 'published'), eq(posts.visibility, 'everyone')))
+      .orderBy(desc(posts.createdAt))
+      .limit(200);
+
+    const counts = new Map<string, number>();
+    for (const row of recentPosts) {
+      if (!Array.isArray(row.hashtags)) continue;
+      for (const rawTag of row.hashtags) {
+        const tag = String(rawTag || '').trim().toLowerCase();
+        if (!tag) continue;
+        counts.set(tag, (counts.get(tag) || 0) + 1);
+      }
+    }
+
+    const defaults = ['clouw', 'fotografia', 'musica', 'arte', 'vida', 'aesthetic', 'noche', 'ciudad', 'cafe'];
+    for (const d of defaults) {
+      if (!counts.has(d)) counts.set(d, 0);
+    }
+
+    const filtered = [...counts.entries()]
+      .filter(([tag]) => (!q ? true : tag.includes(q)))
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .slice(0, 12)
+      .map(([tag, count]) => ({ tag, count }));
+
+    res.json({ hashtags: filtered });
+  } catch (err) {
+    console.error('Hashtag suggestions error:', err);
+    res.status(500).json({ error: 'No se pudieron cargar sugerencias de hashtags.' });
+  }
+});
+
+socialRouter.get('/posts/hashtag/:tag', requireAuth, async (req: AuthenticatedRequest, res) => {
+  try {
+    const me = req.authUser!;
+    const cleanTag = String(req.params.tag || '').trim().replace(/^#/, '').toLowerCase();
+    if (!cleanTag) return res.json({ tag: cleanTag, posts: [] });
+
+    const blocked = await getBlockedIdsForUser(me.id);
+    const following = await getFollowingIds(me.id);
+    const closeFriendAuthorIds = await getAuthorsWhoAddedViewerToCloseFriends(me.id);
+
+    const candidatePosts = await db
+      .select()
+      .from(posts)
+      .where(eq(posts.status, 'published'))
+      .orderBy(desc(posts.createdAt))
+      .limit(200);
+
+    const matching = candidatePosts.filter((p) => {
+      if (blocked.has(p.authorId)) return false;
+      const tags = Array.isArray(p.hashtags) ? p.hashtags.map((t) => String(t).toLowerCase()) : [];
+      if (tags.includes(cleanTag)) return true;
+      return p.caption.toLowerCase().includes(`#${cleanTag}`);
+    });
+
+    const authorIds = [...new Set(matching.map((p) => p.authorId))];
+    const authorRows = authorIds.length ? await db.select().from(users).where(inArray(users.id, authorIds)) : [];
+    const authorMap = new Map(authorRows.map((u) => [u.id, u]));
+
+    const visible: (typeof posts.$inferSelect)[] = [];
+    for (const p of matching) {
+      const authorRow = authorMap.get(p.authorId);
+      if (!authorRow) continue;
+      if (
+        (await canViewUserContent(me.id, me.role, authorRow)) &&
+        (await canViewPostByVisibility({
+          viewer: me,
+          post: p,
+          followingIds: following,
+          closeFriendAuthorIds,
+          logModeration: false,
+        }))
+      ) {
+        visible.push(p);
+      }
+    }
+
+    const enriched = await enrichPosts(visible.slice(0, 60), me.id);
+    res.json({ tag: cleanTag, posts: enriched });
+  } catch (err) {
+    console.error('Hashtag feed error:', err);
+    res.status(500).json({ error: 'No se pudo cargar el hashtag.' });
   }
 });
 
@@ -262,7 +585,26 @@ socialRouter.get('/posts/saved', requireAuth, async (req: AuthenticatedRequest, 
       .where(and(eq(posts.status, 'published'), inArray(posts.id, ids)))
       .orderBy(desc(posts.createdAt));
 
-    const enriched = await enrichPosts(raw, me.id);
+    const following = await getFollowingIds(me.id);
+    const closeFriendAuthorIds = await getAuthorsWhoAddedViewerToCloseFriends(me.id);
+    const blocked = await getBlockedIdsForUser(me.id);
+    const visible: (typeof posts.$inferSelect)[] = [];
+    for (const p of raw) {
+      if (blocked.has(p.authorId)) continue;
+      if (
+        await canViewPostByVisibility({
+          viewer: me,
+          post: p,
+          followingIds: following,
+          closeFriendAuthorIds,
+          logModeration: false,
+        })
+      ) {
+        visible.push(p);
+      }
+    }
+
+    const enriched = await enrichPosts(visible, me.id);
     res.json({ posts: enriched });
   } catch (err) {
     console.error('Saved posts error:', err);
@@ -273,23 +615,82 @@ socialRouter.get('/posts/saved', requireAuth, async (req: AuthenticatedRequest, 
 socialRouter.post('/posts', requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
     const me = req.authUser!;
-    const { mediaUrl, mediaType, caption } = req.body || {};
-    if (!mediaUrl || !validateSafeMediaUrl(String(mediaUrl))) {
-      return res.status(400).json({ error: 'Debes proporcionar una imagen o video válido.' });
+    const {
+      mediaUrl,
+      mediaType,
+      mediaItems,
+      photoTags,
+      caption,
+      location,
+      hashtags,
+      mentions,
+      visibility,
+      allowComments,
+      allowReposts,
+      musicTitle,
+      musicArtist,
+      musicPreviewUrl,
+      musicCoverUrl,
+      musicStartSec,
+      musicDurationSec,
+      status,
+    } = req.body || {};
+
+    const cleanMedia = parseMediaItemsInput(mediaItems, mediaUrl, mediaType);
+    if (!cleanMedia) {
+      return res.status(400).json({ error: 'Debes proporcionar al menos una imagen o video válido.' });
     }
-    const cleanType = mediaType === 'video' ? 'video' : 'image';
-    const cleanCaption = String(caption || '').trim().slice(0, 2200);
+    if (musicPreviewUrl && !validateSafeMediaUrl(String(musicPreviewUrl))) {
+      return res.status(400).json({ error: 'URL de música inválida.' });
+    }
+    if (musicCoverUrl && !validateSafeMediaUrl(String(musicCoverUrl))) {
+      return res.status(400).json({ error: 'URL de portada musical inválida.' });
+    }
+
+    const cleanCaption = String(caption || '').trim().slice(0, 4000);
+    const cleanLocation = String(location || '').trim().slice(0, 80);
+    const cleanVisibility = ['everyone', 'followers', 'close_friends'].includes(String(visibility))
+      ? String(visibility)
+      : 'everyone';
+    const cleanStatus = status === 'draft' ? 'draft' : 'published';
+    const parsed = extractHashtagsAndMentions(cleanCaption, hashtags, mentions);
+    const cleanPhotoTags = parsePhotoTagsInput(photoTags, cleanMedia.length);
+    const startSec = Math.max(0, Math.min(25, Math.round(Number(musicStartSec || 0))));
+    const durSec = [5, 10, 15, 30].includes(Number(musicDurationSec)) ? Number(musicDurationSec) : 15;
 
     const [created] = await db
       .insert(posts)
       .values({
         authorId: me.id,
-        mediaUrl: String(mediaUrl).trim(),
-        mediaType: cleanType,
+        mediaUrl: cleanMedia[0].url,
+        mediaType: cleanMedia[0].mediaType,
+        mediaItems: cleanMedia,
+        photoTags: cleanPhotoTags,
         caption: cleanCaption,
-        status: 'published',
+        location: cleanLocation,
+        hashtags: parsed.hashtags,
+        mentions: parsed.mentions,
+        visibility: cleanVisibility,
+        allowComments: allowComments !== false,
+        allowReposts: allowReposts !== false,
+        musicTitle: musicTitle ? String(musicTitle).trim().slice(0, 120) : null,
+        musicArtist: musicArtist ? String(musicArtist).trim().slice(0, 120) : null,
+        musicPreviewUrl: musicPreviewUrl ? String(musicPreviewUrl).trim() : null,
+        musicCoverUrl: musicCoverUrl ? String(musicCoverUrl).trim() : null,
+        musicStartSec: startSec,
+        musicDurationSec: durSec,
+        status: cleanStatus,
       })
       .returning();
+
+    if (cleanStatus === 'published') {
+      await notifyMentionedAndTaggedUsers({
+        actor: me,
+        postId: created.id,
+        mentions: parsed.mentions,
+        photoTags: cleanPhotoTags,
+      });
+    }
 
     const [enriched] = await enrichPosts([created], me.id);
     res.status(201).json({ post: enriched });
@@ -309,19 +710,90 @@ socialRouter.patch('/posts/:id', requireAuth, async (req: AuthenticatedRequest, 
       return res.status(403).json({ error: 'No tienes permiso para editar esta publicación.' });
     }
 
-    const { caption, mediaUrl, mediaType } = req.body || {};
+    const {
+      caption,
+      mediaUrl,
+      mediaType,
+      mediaItems,
+      photoTags,
+      location,
+      hashtags,
+      mentions,
+      visibility,
+      allowComments,
+      allowReposts,
+      musicTitle,
+      musicArtist,
+      musicPreviewUrl,
+      musicCoverUrl,
+      musicStartSec,
+      musicDurationSec,
+      status,
+    } = req.body || {};
+
     const updates: Partial<typeof posts.$inferInsert> = {
       updatedAt: new Date(),
     };
+
+    const nextCaption = caption !== undefined ? String(caption).trim().slice(0, 4000) : existing.caption;
     if (caption !== undefined) {
-      updates.caption = String(caption).trim().slice(0, 2200);
+      updates.caption = nextCaption;
     }
-    if (mediaUrl !== undefined) {
-      if (!mediaUrl || !validateSafeMediaUrl(String(mediaUrl))) {
+
+    let mediaCount = Array.isArray(existing.mediaItems) && existing.mediaItems.length > 0 ? existing.mediaItems.length : 1;
+    if (mediaItems !== undefined || mediaUrl !== undefined) {
+      const cleanMedia = parseMediaItemsInput(mediaItems, mediaUrl, mediaType);
+      if (!cleanMedia) {
         return res.status(400).json({ error: 'Imagen o video inválido.' });
       }
-      updates.mediaUrl = String(mediaUrl).trim();
-      updates.mediaType = mediaType === 'video' ? 'video' : 'image';
+      updates.mediaUrl = cleanMedia[0].url;
+      updates.mediaType = cleanMedia[0].mediaType;
+      updates.mediaItems = cleanMedia;
+      mediaCount = cleanMedia.length;
+    }
+
+    if (photoTags !== undefined) {
+      updates.photoTags = parsePhotoTagsInput(photoTags, mediaCount);
+    }
+    if (location !== undefined) {
+      updates.location = String(location || '').trim().slice(0, 80);
+    }
+    if (caption !== undefined || hashtags !== undefined || mentions !== undefined) {
+      const parsed = extractHashtagsAndMentions(nextCaption, hashtags, mentions);
+      updates.hashtags = parsed.hashtags;
+      updates.mentions = parsed.mentions;
+    }
+    if (visibility !== undefined && ['everyone', 'followers', 'close_friends'].includes(String(visibility))) {
+      updates.visibility = String(visibility);
+    }
+    if (typeof allowComments === 'boolean') updates.allowComments = allowComments;
+    if (typeof allowReposts === 'boolean') updates.allowReposts = allowReposts;
+    if (status !== undefined && ['published', 'draft'].includes(String(status))) {
+      updates.status = String(status);
+      if (existing.status === 'draft' && status === 'published') {
+        updates.createdAt = new Date();
+      }
+    }
+
+    if (musicPreviewUrl !== undefined) {
+      if (musicPreviewUrl && !validateSafeMediaUrl(String(musicPreviewUrl))) {
+        return res.status(400).json({ error: 'URL de música inválida.' });
+      }
+      updates.musicPreviewUrl = musicPreviewUrl ? String(musicPreviewUrl).trim() : null;
+    }
+    if (musicCoverUrl !== undefined) {
+      if (musicCoverUrl && !validateSafeMediaUrl(String(musicCoverUrl))) {
+        return res.status(400).json({ error: 'URL de portada musical inválida.' });
+      }
+      updates.musicCoverUrl = musicCoverUrl ? String(musicCoverUrl).trim() : null;
+    }
+    if (musicTitle !== undefined) updates.musicTitle = musicTitle ? String(musicTitle).trim().slice(0, 120) : null;
+    if (musicArtist !== undefined) updates.musicArtist = musicArtist ? String(musicArtist).trim().slice(0, 120) : null;
+    if (musicStartSec !== undefined) {
+      updates.musicStartSec = Math.max(0, Math.min(25, Math.round(Number(musicStartSec || 0))));
+    }
+    if (musicDurationSec !== undefined) {
+      updates.musicDurationSec = [5, 10, 15, 30].includes(Number(musicDurationSec)) ? Number(musicDurationSec) : 15;
     }
 
     const [updated] = await db
@@ -329,6 +801,18 @@ socialRouter.patch('/posts/:id', requireAuth, async (req: AuthenticatedRequest, 
       .set(updates)
       .where(eq(posts.id, postId))
       .returning();
+
+    if (updated.status === 'published') {
+      const wasDraft = existing.status === 'draft';
+      const oldMentions = wasDraft ? new Set<string>() : new Set([...(existing.mentions || []), ...(existing.photoTags || []).map((t) => t.username)]);
+      await notifyMentionedAndTaggedUsers({
+        actor: me,
+        postId: updated.id,
+        mentions: updated.mentions || [],
+        photoTags: updated.photoTags || [],
+        alreadyNotifiedUsernames: oldMentions,
+      });
+    }
 
     const [enriched] = await enrichPosts([updated], me.id);
     res.json({ post: enriched });
@@ -375,6 +859,9 @@ socialRouter.post('/posts/:id/repost', requireAuth, async (req: AuthenticatedReq
       await db.delete(reposts).where(eq(reposts.id, existingRepost.id));
       reposted = false;
     } else {
+      if (post.allowReposts === false || post.visibility === 'close_friends') {
+        return res.status(403).json({ error: 'Esta publicación no permite reposts.' });
+      }
       await db.insert(reposts).values({ postId, userId: me.id }).onConflictDoNothing();
       reposted = true;
       await createNotification({
@@ -514,6 +1001,9 @@ socialRouter.post('/posts/:id/comments', requireAuth, async (req: AuthenticatedR
 
     const [post] = await db.select().from(posts).where(eq(posts.id, postId)).limit(1);
     if (!post) return res.status(404).json({ error: 'Publicación no encontrada.' });
+    if (post.allowComments === false) {
+      return res.status(403).json({ error: 'Los comentarios están desactivados en esta publicación.' });
+    }
 
     let validParentId: number | null = null;
     let parentAuthorId: number | null = null;
@@ -596,17 +1086,26 @@ socialRouter.delete('/comments/:id', requireAuth, async (req: AuthenticatedReque
 socialRouter.get('/stories', requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
     const me = req.authUser!;
+    const isAdmin = me.role === 'owner' || me.role === 'admin';
     const blocked = await getBlockedIdsForUser(me.id);
     const following = await getFollowingIds(me.id);
+    const closeFriendAuthorIds = await getAuthorsWhoAddedViewerToCloseFriends(me.id);
     const officialUsers = await db.select({ id: users.id }).from(users).where(eq(users.isOfficial, true));
-    const allowedIds = new Set<number>([me.id, ...following, ...officialUsers.map((o) => o.id)]);
+    const allowedIds = new Set<number>([me.id, ...following, ...closeFriendAuthorIds, ...officialUsers.map((o) => o.id)]);
     for (const b of blocked) allowedIds.delete(b);
 
-    const activeStories = await db
+    const activeStoriesRaw = await db
       .select()
       .from(stories)
       .where(and(gt(stories.expiresAt, new Date()), inArray(stories.authorId, [...allowedIds])))
       .orderBy(asc(stories.createdAt));
+
+    const activeStories = activeStoriesRaw.filter((s) => {
+      if (s.visibility !== 'close_friends') return true;
+      if (s.authorId === me.id) return true;
+      if (closeFriendAuthorIds.has(s.authorId)) return true;
+      return isAdmin;
+    });
 
     if (activeStories.length === 0) return res.json({ storyGroups: [] });
 
@@ -638,17 +1137,41 @@ socialRouter.get('/stories', requireAuth, async (req: AuthenticatedRequest, res)
     const likedSet = new Set(myLikes.map((l) => l.storyId));
     const countMap = new Map(allViewCounts.map((v) => [v.storyId, v.count]));
 
-    const grouped = new Map<number, { author: any; stories: any[]; hasUnviewed: boolean }>();
+    const grouped = new Map<
+      number,
+      {
+        author: any;
+        stories: any[];
+        hasUnviewed: boolean;
+        hasCloseFriends: boolean;
+        hasCloseFriendsUnviewed: boolean;
+      }
+    >();
     for (const s of activeStories) {
       const author = authorMap.get(s.authorId);
       if (!author) continue;
       if (!grouped.has(s.authorId)) {
-        grouped.set(s.authorId, { author, stories: [], hasUnviewed: false });
+        grouped.set(s.authorId, {
+          author,
+          stories: [],
+          hasUnviewed: false,
+          hasCloseFriends: false,
+          hasCloseFriendsUnviewed: false,
+        });
       }
+      const g = grouped.get(s.authorId)!;
       const viewed = viewedSet.has(s.id);
-      if (!viewed) grouped.get(s.authorId)!.hasUnviewed = true;
-      grouped.get(s.authorId)!.stories.push({
+      const isCf = s.visibility === 'close_friends';
+      if (!viewed) g.hasUnviewed = true;
+      if (isCf) {
+        g.hasCloseFriends = true;
+        if (!viewed) g.hasCloseFriendsUnviewed = true;
+      }
+      g.stories.push({
         ...s,
+        visibility: s.visibility || 'followers',
+        musicStartSec: s.musicStartSec ?? 0,
+        musicDurationSec: s.musicDurationSec ?? 15,
         viewed,
         isLiked: likedSet.has(s.id),
         viewsCount: countMap.get(s.id) || 0,
@@ -696,10 +1219,13 @@ socialRouter.post('/stories', requireAuth, async (req: AuthenticatedRequest, res
       location,
       hashtags,
       mentions,
+      visibility,
       musicTitle,
       musicArtist,
       musicPreviewUrl,
       musicCoverUrl,
+      musicStartSec,
+      musicDurationSec,
       bgStyle,
     } = req.body || {};
 
@@ -717,7 +1243,11 @@ socialRouter.post('/stories', requireAuth, async (req: AuthenticatedRequest, res
       ? [...new Set(mentions.map((m) => String(m).trim().toLowerCase().replace(/^@/, '')).filter((m) => /^[a-z0-9_]{3,24}$/.test(m)))].slice(0, 10)
       : [];
 
+    const cleanVisibility = visibility === 'close_friends' ? 'close_friends' : 'followers';
+    const startSec = Math.max(0, Math.min(25, Math.round(Number(musicStartSec || 0))));
+    const durSec = [5, 10, 15, 30].includes(Number(musicDurationSec)) ? Number(musicDurationSec) : 15;
     const ttlHours = [6, 12, 24, 48].includes(Number(hours)) ? Number(hours) : 24;
+
     const [created] = await db
       .insert(stories)
       .values({
@@ -728,10 +1258,13 @@ socialRouter.post('/stories', requireAuth, async (req: AuthenticatedRequest, res
         location: String(location || '').trim().slice(0, 80),
         hashtags: String(hashtags || '').trim().slice(0, 140),
         mentions: cleanMentions,
+        visibility: cleanVisibility,
         musicTitle: musicTitle ? String(musicTitle).trim().slice(0, 120) : null,
         musicArtist: musicArtist ? String(musicArtist).trim().slice(0, 120) : null,
         musicPreviewUrl: musicPreviewUrl ? String(musicPreviewUrl).trim() : null,
         musicCoverUrl: musicCoverUrl ? String(musicCoverUrl).trim() : null,
+        musicStartSec: startSec,
+        musicDurationSec: durSec,
         bgStyle: String(bgStyle || '').trim().slice(0, 40),
         expiresAt: new Date(Date.now() + ttlHours * 3600 * 1000),
       })
@@ -767,6 +1300,15 @@ socialRouter.post('/stories/:id/view', requireAuth, async (req: AuthenticatedReq
   try {
     const me = req.authUser!;
     const storyId = Number(req.params.id);
+    const [story] = await db.select().from(stories).where(eq(stories.id, storyId)).limit(1);
+    if (story && story.visibility === 'close_friends' && story.authorId !== me.id) {
+      const cf = await isCloseFriendOf(story.authorId, me.id);
+      if (!cf && (me.role === 'owner' || me.role === 'admin')) {
+        await logModerationCloseFriendsAccess(me, 'story', story.id, story.authorId);
+      } else if (!cf) {
+        return res.status(403).json({ error: 'Historia exclusiva de Mejores Amigos.' });
+      }
+    }
     await db.insert(storyViews).values({ storyId, viewerId: me.id }).onConflictDoNothing();
     res.json({ ok: true });
   } catch (err) {
@@ -955,6 +1497,9 @@ socialRouter.post('/stories/:id/share', requireAuth, async (req: AuthenticatedRe
 
     const [story] = await db.select().from(stories).where(eq(stories.id, storyId)).limit(1);
     if (!story) return res.status(404).json({ error: 'Historia no encontrada.' });
+    if (story.visibility === 'close_friends') {
+      return res.status(403).json({ error: 'Las historias de Mejores Amigos son privadas y no se pueden reenviar.' });
+    }
 
     const [storyAuthor] = await db.select().from(users).where(eq(users.id, story.authorId)).limit(1);
     if (!storyAuthor || !(await canViewUserContent(me.id, me.role, storyAuthor))) {
@@ -1093,6 +1638,7 @@ socialRouter.delete('/stories/:id', requireAuth, async (req: AuthenticatedReques
 socialRouter.get('/users/:username/highlights', requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
     const me = req.authUser!;
+    const isAdmin = me.role === 'owner' || me.role === 'admin';
     const [target] = await db
       .select()
       .from(users)
@@ -1110,7 +1656,33 @@ socialRouter.get('/users/:username/highlights', requireAuth, async (req: Authent
 
     if (hlRows.length === 0) return res.json({ highlights: [] });
 
-    const hlIds = hlRows.map((h) => h.id);
+    const isCf = target.id === me.id ? true : await isCloseFriendOf(target.id, me.id);
+    const visibleHlRows = [];
+    for (const h of hlRows) {
+      const vis = h.visibility || 'public';
+      if (target.id === me.id || vis === 'public') {
+        visibleHlRows.push(h);
+      } else if (vis === 'close_friends') {
+        if (isCf) {
+          visibleHlRows.push(h);
+        } else if (isAdmin) {
+          await logModerationCloseFriendsAccess(me, 'highlight', h.id, target.id);
+          visibleHlRows.push(h);
+        }
+      } else if (vis === 'custom') {
+        const list = Array.isArray(h.allowedUserIds) ? h.allowedUserIds : [];
+        if (list.includes(me.id)) {
+          visibleHlRows.push(h);
+        } else if (isAdmin) {
+          await logModerationCloseFriendsAccess(me, 'highlight', h.id, target.id);
+          visibleHlRows.push(h);
+        }
+      }
+    }
+
+    if (visibleHlRows.length === 0) return res.json({ highlights: [] });
+
+    const hlIds = visibleHlRows.map((h) => h.id);
     const items = await db
       .select()
       .from(highlightItems)
@@ -1122,12 +1694,22 @@ socialRouter.get('/users/:username/highlights', requireAuth, async (req: Authent
     const storyMap = new Map(storyRows.map((s) => [s.id, s]));
 
     res.json({
-      highlights: hlRows.map((h) => ({
+      highlights: visibleHlRows.map((h) => ({
         ...h,
+        visibility: h.visibility || 'public',
+        allowedUserIds: Array.isArray(h.allowedUserIds) ? h.allowedUserIds : [],
+        musicStartSec: h.musicStartSec ?? 0,
+        musicDurationSec: h.musicDurationSec ?? 15,
         stories: items
           .filter((i) => i.highlightId === h.id)
           .map((i) => storyMap.get(i.storyId))
-          .filter(Boolean),
+          .filter((s): s is typeof stories.$inferSelect => {
+            if (!s) return false;
+            if (s.visibility === 'close_friends' && target.id !== me.id && !isCf && !isAdmin) {
+              return false;
+            }
+            return true;
+          }),
       })),
     });
   } catch (err) {
@@ -1139,12 +1721,39 @@ socialRouter.get('/users/:username/highlights', requireAuth, async (req: Authent
 socialRouter.post('/highlights', requireAuth, async (req: AuthenticatedRequest, res) => {
   try {
     const me = req.authUser!;
-    const { title, coverUrl, storyIds } = req.body || {};
+    const {
+      title,
+      coverUrl,
+      storyIds,
+      visibility,
+      allowedUserIds,
+      musicTitle,
+      musicArtist,
+      musicPreviewUrl,
+      musicCoverUrl,
+      musicStartSec,
+      musicDurationSec,
+    } = req.body || {};
     const cleanTitle = String(title || '').trim().slice(0, 40);
     if (!cleanTitle) return res.status(400).json({ error: 'El destacado necesita un nombre.' });
     if (!coverUrl || !validateSafeMediaUrl(String(coverUrl))) {
       return res.status(400).json({ error: 'Selecciona una imagen de portada válida.' });
     }
+    if (musicPreviewUrl && !validateSafeMediaUrl(String(musicPreviewUrl))) {
+      return res.status(400).json({ error: 'URL de audio inválida.' });
+    }
+    if (musicCoverUrl && !validateSafeMediaUrl(String(musicCoverUrl))) {
+      return res.status(400).json({ error: 'URL de portada musical inválida.' });
+    }
+
+    const cleanVisibility = ['public', 'close_friends', 'custom'].includes(String(visibility))
+      ? String(visibility)
+      : 'public';
+    const cleanAllowedIds = Array.isArray(allowedUserIds)
+      ? [...new Set(allowedUserIds.map(Number).filter((n) => Number.isInteger(n) && n > 0))].slice(0, 200)
+      : [];
+    const startSec = Math.max(0, Math.min(25, Math.round(Number(musicStartSec || 0))));
+    const durSec = [5, 10, 15, 30].includes(Number(musicDurationSec)) ? Number(musicDurationSec) : 15;
 
     const [created] = await db
       .insert(highlights)
@@ -1152,6 +1761,14 @@ socialRouter.post('/highlights', requireAuth, async (req: AuthenticatedRequest, 
         userId: me.id,
         title: cleanTitle,
         coverUrl: String(coverUrl).trim(),
+        visibility: cleanVisibility,
+        allowedUserIds: cleanAllowedIds,
+        musicTitle: musicTitle ? String(musicTitle).trim().slice(0, 120) : null,
+        musicArtist: musicArtist ? String(musicArtist).trim().slice(0, 120) : null,
+        musicPreviewUrl: musicPreviewUrl ? String(musicPreviewUrl).trim() : null,
+        musicCoverUrl: musicCoverUrl ? String(musicCoverUrl).trim() : null,
+        musicStartSec: startSec,
+        musicDurationSec: durSec,
       })
       .returning();
 
@@ -1185,13 +1802,53 @@ socialRouter.patch('/highlights/:id', requireAuth, async (req: AuthenticatedRequ
     const hlId = Number(req.params.id);
     const [existing] = await db.select().from(highlights).where(eq(highlights.id, hlId)).limit(1);
     if (!existing) return res.status(404).json({ error: 'Destacado no encontrado.' });
-    if (existing.userId !== me.id) return res.status(403).json({ error: 'Sin permiso.' });
+    if (existing.userId !== me.id && me.role !== 'owner' && me.role !== 'admin') {
+      return res.status(403).json({ error: 'Sin permiso.' });
+    }
 
-    const { title, coverUrl, storyIds } = req.body || {};
+    const {
+      title,
+      coverUrl,
+      storyIds,
+      visibility,
+      allowedUserIds,
+      musicTitle,
+      musicArtist,
+      musicPreviewUrl,
+      musicCoverUrl,
+      musicStartSec,
+      musicDurationSec,
+    } = req.body || {};
     const updates: Partial<typeof highlights.$inferInsert> = {};
     if (title !== undefined) updates.title = String(title).trim().slice(0, 40) || existing.title;
     if (coverUrl !== undefined && validateSafeMediaUrl(String(coverUrl))) {
       updates.coverUrl = String(coverUrl).trim();
+    }
+    if (visibility !== undefined && ['public', 'close_friends', 'custom'].includes(String(visibility))) {
+      updates.visibility = String(visibility);
+    }
+    if (Array.isArray(allowedUserIds)) {
+      updates.allowedUserIds = [...new Set(allowedUserIds.map(Number).filter((n) => Number.isInteger(n) && n > 0))].slice(0, 200);
+    }
+    if (musicPreviewUrl !== undefined) {
+      if (musicPreviewUrl && !validateSafeMediaUrl(String(musicPreviewUrl))) {
+        return res.status(400).json({ error: 'URL de audio inválida.' });
+      }
+      updates.musicPreviewUrl = musicPreviewUrl ? String(musicPreviewUrl).trim() : null;
+    }
+    if (musicCoverUrl !== undefined) {
+      if (musicCoverUrl && !validateSafeMediaUrl(String(musicCoverUrl))) {
+        return res.status(400).json({ error: 'URL de portada musical inválida.' });
+      }
+      updates.musicCoverUrl = musicCoverUrl ? String(musicCoverUrl).trim() : null;
+    }
+    if (musicTitle !== undefined) updates.musicTitle = musicTitle ? String(musicTitle).trim().slice(0, 120) : null;
+    if (musicArtist !== undefined) updates.musicArtist = musicArtist ? String(musicArtist).trim().slice(0, 120) : null;
+    if (musicStartSec !== undefined) {
+      updates.musicStartSec = Math.max(0, Math.min(25, Math.round(Number(musicStartSec || 0))));
+    }
+    if (musicDurationSec !== undefined) {
+      updates.musicDurationSec = [5, 10, 15, 30].includes(Number(musicDurationSec)) ? Number(musicDurationSec) : 15;
     }
 
     const [updated] = await db.update(highlights).set(updates).where(eq(highlights.id, hlId)).returning();
@@ -1203,7 +1860,7 @@ socialRouter.patch('/highlights/:id', requireAuth, async (req: AuthenticatedRequ
         ? await db
             .select({ id: stories.id })
             .from(stories)
-            .where(and(eq(stories.authorId, me.id), inArray(stories.id, rawIds)))
+            .where(and(eq(stories.authorId, existing.userId), inArray(stories.id, rawIds)))
         : [];
       const ownedSet = new Set(ownedRows.map((s) => s.id));
       const cleanIds = rawIds.filter((id) => ownedSet.has(id));
@@ -1228,7 +1885,9 @@ socialRouter.delete('/highlights/:id', requireAuth, async (req: AuthenticatedReq
     const hlId = Number(req.params.id);
     const [existing] = await db.select().from(highlights).where(eq(highlights.id, hlId)).limit(1);
     if (!existing) return res.status(404).json({ error: 'Destacado no encontrado.' });
-    if (existing.userId !== me.id) return res.status(403).json({ error: 'Sin permiso.' });
+    if (existing.userId !== me.id && me.role !== 'owner' && me.role !== 'admin') {
+      return res.status(403).json({ error: 'Sin permiso.' });
+    }
     await db.delete(highlights).where(eq(highlights.id, hlId));
     res.json({ ok: true });
   } catch (err) {
@@ -1361,6 +2020,8 @@ socialRouter.get('/users/:username', requireAuth, async (req: AuthenticatedReque
 
     const canView = await canViewUserContent(me.id, me.role, target);
     const blocked = await getBlockedIdsForUser(me.id);
+    const following = await getFollowingIds(me.id);
+    const closeFriendAuthorIds = await getAuthorsWhoAddedViewerToCloseFriends(me.id);
     let userPosts: any[] = [];
     let userReposts: any[] = [];
 
@@ -1379,7 +2040,21 @@ socialRouter.get('/users/:username', requireAuth, async (req: AuthenticatedReque
           .orderBy(desc(reposts.createdAt))
           .limit(60),
       ]);
-      userPosts = await enrichPosts(rawPosts, me.id);
+      const visibleRawPosts: (typeof posts.$inferSelect)[] = [];
+      for (const p of rawPosts) {
+        if (
+          await canViewPostByVisibility({
+            viewer: me,
+            post: p,
+            followingIds: following,
+            closeFriendAuthorIds,
+            logModeration: true,
+          })
+        ) {
+          visibleRawPosts.push(p);
+        }
+      }
+      userPosts = await enrichPosts(visibleRawPosts, me.id);
 
       if (rawTargetReposts.length > 0) {
         const repPostIds = [...new Set(rawTargetReposts.map((r) => r.postId))];
@@ -1396,7 +2071,17 @@ socialRouter.get('/users/:username', requireAuth, async (req: AuthenticatedReque
         for (const p of repPosts) {
           if (blocked.has(p.authorId)) continue;
           const aRow = repAuthorMap.get(p.authorId);
-          if (aRow && (await canViewUserContent(me.id, me.role, aRow))) {
+          if (
+            aRow &&
+            (await canViewUserContent(me.id, me.role, aRow)) &&
+            (await canViewPostByVisibility({
+              viewer: me,
+              post: p,
+              followingIds: following,
+              closeFriendAuthorIds,
+              logModeration: false,
+            }))
+          ) {
             visibleRepPosts.push(p);
           }
         }
@@ -1449,6 +2134,8 @@ socialRouter.patch('/users/me', requireAuth, async (req: AuthenticatedRequest, r
       bio,
       avatarUrl,
       coverUrl,
+      links,
+      closeFriendsRingColor,
       isPrivate,
       themePreference,
       allowMessagesFrom,
@@ -1474,6 +2161,12 @@ socialRouter.patch('/users/me', requireAuth, async (req: AuthenticatedRequest, r
         return res.status(400).json({ error: 'URL de portada inválida.' });
       }
       updates.coverUrl = String(coverUrl || '').trim();
+    }
+    if (links !== undefined) {
+      updates.links = sanitizeProfileLinks(links);
+    }
+    if (closeFriendsRingColor !== undefined) {
+      updates.closeFriendsRingColor = sanitizeHexColor(closeFriendsRingColor, me.closeFriendsRingColor || '#34D399');
     }
     if (typeof isPrivate === 'boolean') updates.isPrivate = isPrivate;
     if (themePreference && ['light', 'dark', 'auto'].includes(String(themePreference))) {

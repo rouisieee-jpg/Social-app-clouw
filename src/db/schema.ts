@@ -20,6 +20,24 @@ export interface NotificationPrefs {
   invites: boolean;
 }
 
+export interface ProfileLink {
+  label: string;
+  url: string;
+}
+
+export interface PostMediaItem {
+  url: string;
+  mediaType: 'image' | 'video';
+  altText?: string;
+}
+
+export interface PostPhotoTag {
+  mediaIndex: number;
+  username: string;
+  x: number;
+  y: number;
+}
+
 export const defaultNotificationPrefs: NotificationPrefs = {
   likes: true,
   comments: true,
@@ -57,6 +75,8 @@ export const users = pgTable('users', {
   inviteCodeUsed: text('invite_code_used'),
   acceptedRulesAt: timestamp('accepted_rules_at'),
   notificationPrefs: jsonb('notification_prefs').$type<NotificationPrefs>().default(defaultNotificationPrefs).notNull(),
+  links: jsonb('links').$type<ProfileLink[]>().default([]).notNull(),
+  closeFriendsRingColor: text('close_friends_ring_color').default('#34D399').notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
 
@@ -98,7 +118,21 @@ export const posts = pgTable('posts', {
   authorId: integer('author_id').references(() => users.id, { onDelete: 'cascade' }).notNull(),
   mediaUrl: text('media_url').notNull(),
   mediaType: text('media_type').default('image').notNull(), // 'image' | 'video'
+  mediaItems: jsonb('media_items').$type<PostMediaItem[]>().default([]).notNull(),
+  photoTags: jsonb('photo_tags').$type<PostPhotoTag[]>().default([]).notNull(),
   caption: text('caption').default('').notNull(),
+  location: text('location').default('').notNull(),
+  hashtags: jsonb('hashtags').$type<string[]>().default([]).notNull(),
+  mentions: jsonb('mentions').$type<string[]>().default([]).notNull(),
+  visibility: text('visibility').default('everyone').notNull(), // 'everyone' | 'followers' | 'close_friends'
+  allowComments: boolean('allow_comments').default(true).notNull(),
+  allowReposts: boolean('allow_reposts').default(true).notNull(),
+  musicTitle: text('music_title'),
+  musicArtist: text('music_artist'),
+  musicPreviewUrl: text('music_preview_url'),
+  musicCoverUrl: text('music_cover_url'),
+  musicStartSec: integer('music_start_sec').default(0).notNull(),
+  musicDurationSec: integer('music_duration_sec').default(15).notNull(),
   status: text('status').default('published').notNull(), // 'published' | 'draft' | 'scheduled' | 'archived'
   scheduledFor: timestamp('scheduled_for'),
   isBotGenerated: boolean('is_bot_generated').default(false).notNull(),
@@ -126,6 +160,7 @@ export const postLikes = pgTable(
     id: serial('id').primaryKey(),
     postId: integer('post_id').references(() => posts.id, { onDelete: 'cascade' }).notNull(),
     userId: integer('user_id').references(() => users.id, { onDelete: 'cascade' }).notNull(),
+    isBotInteraction: boolean('is_bot_interaction').default(false).notNull(),
     createdAt: timestamp('created_at').defaultNow().notNull(),
   },
   (table) => [uniqueIndex('post_likes_unique_idx').on(table.postId, table.userId)]
@@ -158,6 +193,7 @@ export const follows = pgTable(
     followerId: integer('follower_id').references(() => users.id, { onDelete: 'cascade' }).notNull(),
     followingId: integer('following_id').references(() => users.id, { onDelete: 'cascade' }).notNull(),
     status: text('status').default('accepted').notNull(), // 'accepted' | 'pending'
+    isBotInteraction: boolean('is_bot_interaction').default(false).notNull(),
     createdAt: timestamp('created_at').defaultNow().notNull(),
   },
   (table) => [uniqueIndex('follows_unique_idx').on(table.followerId, table.followingId)]
@@ -184,10 +220,13 @@ export const stories = pgTable('stories', {
   location: text('location').default('').notNull(),
   hashtags: text('hashtags').default('').notNull(),
   mentions: jsonb('mentions').$type<string[]>().default([]).notNull(),
+  visibility: text('visibility').default('followers').notNull(), // 'followers' | 'close_friends'
   musicTitle: text('music_title'),
   musicArtist: text('music_artist'),
   musicPreviewUrl: text('music_preview_url'),
   musicCoverUrl: text('music_cover_url'),
+  musicStartSec: integer('music_start_sec').default(0).notNull(),
+  musicDurationSec: integer('music_duration_sec').default(15).notNull(),
   bgStyle: text('bg_style').default('').notNull(),
   expiresAt: timestamp('expires_at').notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
@@ -220,6 +259,14 @@ export const highlights = pgTable('highlights', {
   userId: integer('user_id').references(() => users.id, { onDelete: 'cascade' }).notNull(),
   title: text('title').notNull(),
   coverUrl: text('cover_url').notNull(),
+  visibility: text('visibility').default('public').notNull(), // 'public' | 'close_friends' | 'custom'
+  allowedUserIds: jsonb('allowed_user_ids').$type<number[]>().default([]).notNull(),
+  musicTitle: text('music_title'),
+  musicArtist: text('music_artist'),
+  musicPreviewUrl: text('music_preview_url'),
+  musicCoverUrl: text('music_cover_url'),
+  musicStartSec: integer('music_start_sec').default(0).notNull(),
+  musicDurationSec: integer('music_duration_sec').default(15).notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
 
@@ -290,9 +337,22 @@ export const notes = pgTable('notes', {
   musicArtist: text('music_artist'),
   musicPreviewUrl: text('music_preview_url'),
   musicCoverUrl: text('music_cover_url'),
+  musicStartSec: integer('music_start_sec').default(0).notNull(),
+  musicDurationSec: integer('music_duration_sec').default(15).notNull(),
   expiresAt: timestamp('expires_at').notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
+
+export const closeFriends = pgTable(
+  'close_friends',
+  {
+    id: serial('id').primaryKey(),
+    userId: integer('user_id').references(() => users.id, { onDelete: 'cascade' }).notNull(),
+    friendUserId: integer('friend_user_id').references(() => users.id, { onDelete: 'cascade' }).notNull(),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [uniqueIndex('close_friends_unique_idx').on(table.userId, table.friendUserId)]
+);
 
 export const notifications = pgTable('notifications', {
   id: serial('id').primaryKey(),

@@ -16,6 +16,10 @@
 			"overlaysWebView": false,
 			"style": "DARK",
 			"backgroundColor": "#FFFFFF"
+		},
+		"Keyboard": {
+			"resize": "native",
+			"resizeOnFullScreen": true
 		}
 	},
 	"android": {

@@ -14,19 +14,19 @@ import {
   MapPin,
   Music,
   Palette,
-  Play,
   Plus,
   RotateCw,
   Sliders,
   Smile,
-  Square,
+  Star,
   Trash2,
   Type,
   Undo2,
   X,
 } from 'lucide-react';
 import { apiFetch, resolveMediaUrl, uploadMediaFile } from '../lib/api';
-import { MusicTrack, PublicUser } from '../types/clouw';
+import { PublicUser, SelfUser } from '../types/clouw';
+import { formatSec, MusicFragmentPicker, MusicSelection } from './MusicFragmentPicker';
 
 type EditorTab = 'media' | 'bg' | 'adjust' | 'text' | 'stickers' | 'draw' | 'details';
 
@@ -83,12 +83,14 @@ const STICKERS = ['✨', '💜', '☁️', '🌙', '🔥', '🫶', '🦋', '🎧
 
 export const StoryEditorModal: React.FC<{
   open: boolean;
+  me?: SelfUser;
   onClose: () => void;
   onPublished: () => void;
-}> = ({ open, onClose, onPublished }) => {
+}> = ({ open, me, onClose, onPublished }) => {
   const [activeTab, setActiveTab] = useState<EditorTab>('media');
   const [previewMode, setPreviewMode] = useState(false);
   const [hours, setHours] = useState(24);
+  const [visibility, setVisibility] = useState<'followers' | 'close_friends'>('followers');
 
   // Media state
   const [mediaKind, setMediaKind] = useState<'none' | 'image' | 'video'>('none');
@@ -131,11 +133,7 @@ export const StoryEditorModal: React.FC<{
   const [mentions, setMentions] = useState<string[]>([]);
   const [mentionQuery, setMentionQuery] = useState('');
   const [mentionResults, setMentionResults] = useState<PublicUser[]>([]);
-  const [musicQuery, setMusicQuery] = useState('');
-  const [musicTracks, setMusicTracks] = useState<MusicTrack[]>([]);
-  const [selectedMusic, setSelectedMusic] = useState<MusicTrack | null>(null);
-  const [playingPreviewUrl, setPlayingPreviewUrl] = useState<string | null>(null);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [musicSelection, setMusicSelection] = useState<MusicSelection | null>(null);
 
   const [publishing, setPublishing] = useState(false);
   const [error, setError] = useState('');
@@ -153,6 +151,7 @@ export const StoryEditorModal: React.FC<{
     setActiveTab('media');
     setPreviewMode(false);
     setHours(24);
+    setVisibility('followers');
     setMediaKind('none');
     setImageDataUrl('');
     setVideoUrl('');
@@ -175,16 +174,13 @@ export const StoryEditorModal: React.FC<{
     setLocation('');
     setHashtags('');
     setMentions([]);
-    setSelectedMusic(null);
-    setMusicTracks([]);
+    setMusicSelection(null);
     setError('');
   };
 
   useEffect(() => {
     if (!open) {
       stopCamera();
-      audioRef.current?.pause();
-      setPlayingPreviewUrl(null);
     }
   }, [open]);
 
@@ -527,7 +523,7 @@ export const StoryEditorModal: React.FC<{
       stickerLayers.length === 0 &&
       strokes.length === 0 &&
       !customBgColor &&
-      !selectedMusic &&
+      !musicSelection &&
       !location
     ) {
       setError('Agrega una foto, video, texto, sticker o dibujo antes de publicar.');
@@ -555,13 +551,16 @@ export const StoryEditorModal: React.FC<{
           mediaType: finalMediaType,
           caption: finalMediaType === 'video' ? captionSummary : '',
           hours,
+          visibility,
           location: location.trim(),
           hashtags: hashtags.trim(),
           mentions,
-          musicTitle: selectedMusic?.title || null,
-          musicArtist: selectedMusic?.artist || null,
-          musicPreviewUrl: selectedMusic?.previewUrl || null,
-          musicCoverUrl: selectedMusic?.coverUrl || null,
+          musicTitle: musicSelection?.musicTitle || null,
+          musicArtist: musicSelection?.musicArtist || null,
+          musicPreviewUrl: musicSelection?.musicPreviewUrl || null,
+          musicCoverUrl: musicSelection?.musicCoverUrl || null,
+          musicStartSec: musicSelection?.musicStartSec ?? 0,
+          musicDurationSec: musicSelection?.musicDurationSec ?? 15,
           bgStyle: customBgColor || bgPresetId,
         }),
       });
@@ -578,25 +577,40 @@ export const StoryEditorModal: React.FC<{
 
   if (!open) return null;
 
+  const cfRingColor = me?.closeFriendsRingColor || '#34D399';
+
   return (
     <div className="fixed inset-0 z-[60] bg-[#0B0A12] text-white flex flex-col">
-      <audio ref={audioRef} onEnded={() => setPlayingPreviewUrl(null)} className="hidden" />
-
       {/* Top Action Bar */}
-      <div className="shrink-0 px-4 py-3 flex items-center justify-between border-b border-white/10">
+      <div className="shrink-0 px-4 pb-3 pt-3 safe-pt flex items-center justify-between gap-2 border-b border-white/10">
         <button
           type="button"
           onClick={() => {
             resetEditor();
             onClose();
           }}
-          className="p-2 rounded-full bg-white/10 hover:bg-white/20"
+          className="p-2 rounded-full bg-white/10 hover:bg-white/20 shrink-0"
           aria-label="Cerrar editor"
         >
           <X size={18} />
         </button>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <button
+            type="button"
+            onClick={() => setVisibility((v) => (v === 'followers' ? 'close_friends' : 'followers'))}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-semibold transition-colors shrink-0 border"
+            style={
+              visibility === 'close_friends'
+                ? { backgroundColor: cfRingColor, borderColor: cfRingColor, color: '#0B0B10' }
+                : { backgroundColor: 'rgba(255,255,255,0.1)', borderColor: 'rgba(255,255,255,0.15)', color: '#fff' }
+            }
+            title="Elegir audiencia de historia"
+          >
+            <Star size={12} fill={visibility === 'close_friends' ? 'currentColor' : 'none'} />
+            <span>{visibility === 'close_friends' ? 'Mejores Amigos' : 'Seguidores'}</span>
+          </button>
+
           <button
             type="button"
             onClick={() => {
@@ -604,18 +618,18 @@ export const StoryEditorModal: React.FC<{
               setSelectedTextId(null);
               setSelectedStickerId(null);
             }}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors shrink-0 ${
               previewMode ? 'bg-[#8B7EC8] text-white' : 'bg-white/10 text-white/90 hover:bg-white/20'
             }`}
           >
             {previewMode ? <EyeOff size={14} /> : <Eye size={14} />}
-            <span>{previewMode ? 'Seguir editando' : 'Previsualizar'}</span>
+            <span className="hidden sm:inline">{previewMode ? 'Seguir editando' : 'Previsualizar'}</span>
           </button>
 
           <select
             value={hours}
             onChange={(e) => setHours(Number(e.target.value))}
-            className="rounded-full bg-white/10 px-2.5 py-1.5 text-xs outline-none"
+            className="rounded-full bg-white/10 px-2.5 py-1.5 text-xs outline-none shrink-0"
             aria-label="Duración"
           >
             <option value={6} className="text-black">6h</option>
@@ -628,7 +642,7 @@ export const StoryEditorModal: React.FC<{
             type="button"
             disabled={publishing || uploadingVideo}
             onClick={handlePublish}
-            className="px-4 py-1.5 rounded-full bg-[#8B7EC8] hover:bg-[#7A6CB8] disabled:opacity-50 text-white text-xs font-bold min-h-[36px]"
+            className="px-4 py-1.5 rounded-full bg-[#8B7EC8] hover:bg-[#7A6CB8] disabled:opacity-50 text-white text-xs font-bold min-h-[36px] shrink-0"
           >
             {publishing ? 'Publicando...' : 'Publicar'}
           </button>
@@ -775,10 +789,19 @@ export const StoryEditorModal: React.FC<{
 
           {/* Rich Metadata Preview Chips */}
           <div className="absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-center gap-1.5 pointer-events-none">
-            {selectedMusic && (
+            {visibility === 'close_friends' && (
+              <span
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold text-[#0B0B10]"
+                style={{ backgroundColor: cfRingColor }}
+              >
+                <Star size={10} fill="currentColor" />
+                Mejores Amigos
+              </span>
+            )}
+            {musicSelection && (
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/55 backdrop-blur-md text-[10px] font-medium">
                 <Music size={11} className="text-[#C6B9F4]" />
-                {selectedMusic.title} · {selectedMusic.artist}
+                {musicSelection.musicTitle} · {formatSec(musicSelection.musicStartSec)}–{formatSec(musicSelection.musicStartSec + musicSelection.musicDurationSec)}
               </span>
             )}
             {location.trim() && (
@@ -803,9 +826,9 @@ export const StoryEditorModal: React.FC<{
 
       {/* Bottom Modular Studio Controls (Hidden in Preview Mode) */}
       {!previewMode && (
-        <div className="shrink-0 bg-[#14131E] border-t border-white/10">
+        <div className="shrink-0 bg-[#14131E] border-t border-white/10 safe-pb-keyboard">
           {/* Active Category Drawer */}
-          <div className="px-4 py-3 max-h-52 overflow-y-auto border-b border-white/10">
+          <div className="px-4 py-3 max-h-60 overflow-y-auto border-b border-white/10">
             {activeTab === 'media' && (
               <div className="space-y-2.5">
                 <div className="grid grid-cols-3 gap-2">
@@ -1210,73 +1233,14 @@ export const StoryEditorModal: React.FC<{
                   )}
                 </div>
 
-                {/* Music */}
-                <div className="space-y-1.5">
-                  <div className="flex gap-2">
-                    <div className="flex-1 flex items-center gap-2 rounded-xl bg-white/10 px-3 py-2">
-                      <Music size={14} className="text-[#C6B9F4] shrink-0" />
-                      <input
-                        type="text"
-                        value={musicQuery}
-                        onChange={(e) => setMusicQuery(e.target.value)}
-                        placeholder="Buscar canción para tu historia..."
-                        className="flex-1 bg-transparent outline-none"
-                      />
-                    </div>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        if (!musicQuery.trim()) return;
-                        const res = await apiFetch<{ tracks: MusicTrack[] }>(
-                          `/api/music/search?q=${encodeURIComponent(musicQuery.trim())}`
-                        );
-                        setMusicTracks(res.tracks || []);
-                      }}
-                      className="px-3 rounded-xl bg-[#8B7EC8] text-white font-semibold"
-                    >
-                      Buscar
-                    </button>
-                  </div>
-                  {selectedMusic && (
-                    <div className="flex items-center justify-between px-3 py-1.5 rounded-xl bg-[#8B7EC8]/25">
-                      <span>🎵 {selectedMusic.title} · {selectedMusic.artist}</span>
-                      <button type="button" onClick={() => setSelectedMusic(null)}><X size={13} /></button>
-                    </div>
-                  )}
-                  {musicTracks.length > 0 && (
-                    <div className="max-h-28 overflow-y-auto space-y-1">
-                      {musicTracks.map((t) => (
-                        <div key={t.trackId} className="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white/5">
-                          <button
-                            type="button"
-                            onClick={() => setSelectedMusic(t)}
-                            className="flex items-center gap-2 text-left flex-1 min-w-0"
-                          >
-                            <img src={t.coverUrl} alt="" className="w-7 h-7 rounded-md object-cover" />
-                            <span className="truncate">{t.title} · {t.artist}</span>
-                          </button>
-                          {t.previewUrl && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                if (playingPreviewUrl === t.previewUrl) {
-                                  audioRef.current?.pause();
-                                  setPlayingPreviewUrl(null);
-                                } else if (audioRef.current) {
-                                  audioRef.current.src = t.previewUrl;
-                                  audioRef.current.play().catch(() => {});
-                                  setPlayingPreviewUrl(t.previewUrl);
-                                }
-                              }}
-                              className="p-1 text-[#C6B9F4]"
-                            >
-                              {playingPreviewUrl === t.previewUrl ? <Square size={13} /> : <Play size={13} />}
-                            </button>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  )}
+                {/* Music Fragment Picker */}
+                <div className="text-[#191625] dark:text-[#F4F2FA]">
+                  <MusicFragmentPicker
+                    value={musicSelection}
+                    onChange={setMusicSelection}
+                    allowedDurations={[5, 10, 15, 30]}
+                    compact
+                  />
                 </div>
               </div>
             )}
@@ -1315,7 +1279,7 @@ export const StoryEditorModal: React.FC<{
 
       {/* Live Camera Snapshot Overlay */}
       {showCamera && (
-        <div className="fixed inset-0 z-[70] bg-black flex flex-col items-center justify-between p-4">
+        <div className="fixed inset-0 z-[70] bg-black flex flex-col items-center justify-between p-4 safe-pt safe-pb">
           <div className="w-full flex justify-end">
             <button type="button" onClick={stopCamera} className="p-2.5 rounded-full bg-white/15 text-white">
               <X size={20} />

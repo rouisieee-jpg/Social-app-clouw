@@ -156,6 +156,33 @@ export function validateSafeMediaUrl(url: string | null | undefined): boolean {
   }
 }
 
+export function sanitizeProfileLinks(input: unknown): { label: string; url: string }[] {
+  if (!Array.isArray(input)) return [];
+  const result: { label: string; url: string }[] = [];
+  for (const item of input.slice(0, 5)) {
+    if (!item || typeof item !== 'object') continue;
+    const rawUrl = String((item as any).url || '').trim();
+    if (!rawUrl) continue;
+    const withProtocol = /^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`;
+    try {
+      const parsed = new URL(withProtocol);
+      if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') continue;
+      const rawLabel = String((item as any).label || '').trim();
+      const label = (rawLabel || parsed.hostname.replace(/^www\./, '')).slice(0, 32);
+      result.push({ label, url: parsed.toString().slice(0, 300) });
+    } catch {
+      continue;
+    }
+  }
+  return result;
+}
+
+export function sanitizeHexColor(value: unknown, fallback = '#34D399'): string {
+  return typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value.trim())
+    ? value.trim().toUpperCase()
+    : fallback;
+}
+
 export function calculateAge(dobStr: string): number | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dobStr)) return null;
   const dob = new Date(`${dobStr}T00:00:00Z`);
@@ -217,6 +244,8 @@ export function toPublicUser(user: any) {
     isTestAccount: Boolean(user.isTestAccount),
     allowMessagesFrom: user.allowMessagesFrom || 'everyone',
     allowNotesReplies: Boolean(user.allowNotesReplies),
+    links: Array.isArray(user.links) ? user.links : [],
+    closeFriendsRingColor: user.closeFriendsRingColor || '#34D399',
     createdAt: user.createdAt,
   };
 }

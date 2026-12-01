@@ -2108,7 +2108,7 @@ socialRouter.get('/users/:username', requireAuth, async (req: AuthenticatedReque
       stats: {
         postsCount: postsCountRow?.count || 0,
         repostsCount: userReposts.length,
-        followersCount: followersCountRow?.count || 0,
+        followersCount: (followersCountRow?.count || 0) + Math.max(0, target.botFollowerBoost || 0),
         followingCount: followingCountRow?.count || 0,
       },
       relation: {
@@ -2136,6 +2136,8 @@ socialRouter.patch('/users/me', requireAuth, async (req: AuthenticatedRequest, r
       coverUrl,
       links,
       closeFriendsRingColor,
+      profileAccentColor,
+      profileTheme,
       isPrivate,
       themePreference,
       allowMessagesFrom,
@@ -2167,6 +2169,12 @@ socialRouter.patch('/users/me', requireAuth, async (req: AuthenticatedRequest, r
     }
     if (closeFriendsRingColor !== undefined) {
       updates.closeFriendsRingColor = sanitizeHexColor(closeFriendsRingColor, me.closeFriendsRingColor || '#34D399');
+    }
+    if (profileAccentColor !== undefined) {
+      updates.profileAccentColor = sanitizeHexColor(profileAccentColor, me.profileAccentColor || '#8B7EC8');
+    }
+    if (profileTheme && ['default', 'lavender', 'sky', 'rose', 'midnight'].includes(String(profileTheme))) {
+      updates.profileTheme = String(profileTheme);
     }
     if (typeof isPrivate === 'boolean') updates.isPrivate = isPrivate;
     if (themePreference && ['light', 'dark', 'auto'].includes(String(themePreference))) {

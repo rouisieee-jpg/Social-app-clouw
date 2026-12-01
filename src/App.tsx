@@ -22,7 +22,6 @@ import { SettingsAndMailboxModal } from './components/SettingsAndMailboxModal';
 import { StoriesSection } from './components/StoriesSection';
 import { App as CapacitorApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
-import { Keyboard } from '@capacitor/keyboard';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { WelcomeAuth } from './components/WelcomeAuth';
@@ -30,13 +29,17 @@ import {
   apiFetch,
   buildWsUrl,
   formatRelativeTime,
+  getActingBot,
   getMemoryToken,
   initNativeSession,
   persistSessionToken,
+  setActingBot,
+  subscribeActingBot,
 } from './lib/api';
 import {
   NotificationItem,
   PostItem,
+  PublicUser,
   SelfUser,
   StoryGroup,
   ThemePreference,
@@ -61,6 +64,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<MainTab>('home');
   const [viewedUsername, setViewedUsername] = useState<string>('');
   const [initialConvId, setInitialConvId] = useState<number | null>(null);
+  const [actingBot, setActingBotState] = useState<PublicUser | null>(() => getActingBot());
 
   // Feed & Stories
   const [feedPosts, setFeedPosts] = useState<PostItem[]>([]);
@@ -82,8 +86,23 @@ export default function App() {
   const wsRef = useRef<WebSocket | null>(null);
   const [wsLastEvent, setWsLastEvent] = useState<{ event: string; data: any } | null>(null);
 
-  // Dynamic Keyboard Avoidance (Web visualViewport + Capacitor Keyboard)
+  // Subscribe to acting-as-bot mode changes & auto-clear if user is not admin
   useEffect(() => {
+    return subscribeActingBot((bot) => setActingBotState(bot));
+  }, []);
+
+  useEffect(() => {
+    if (me && me.role !== 'owner' && me.role !== 'admin' && actingBot) {
+      setActingBot(null);
+    }
+  }, [me?.id, me?.role, actingBot]);
+
+  // Dynamic Keyboard Avoidance (Web only — Android native relies on adjustResize)
+  useEffect(() => {
+    if (Capacitor.isNativePlatform()) {
+      document.documentElement.style.setProperty('--keyboard-offset', '0px');
+      return;
+    }
     const setKeyboardOffset = (px: number) => {
       document.documentElement.style.setProperty('--keyboard-offset', `${Math.max(0, Math.round(px))}px`);
     };
@@ -99,24 +118,11 @@ export default function App() {
       window.visualViewport.addEventListener('scroll', handleViewportChange);
     }
 
-    const listeners: Promise<{ remove: () => Promise<void> }>[] = [];
-    if (Capacitor.isNativePlatform()) {
-      try {
-        listeners.push(Keyboard.addListener('keyboardWillShow', (info) => setKeyboardOffset(info.keyboardHeight)));
-        listeners.push(Keyboard.addListener('keyboardDidShow', (info) => setKeyboardOffset(info.keyboardHeight)));
-        listeners.push(Keyboard.addListener('keyboardWillHide', () => setKeyboardOffset(0)));
-        listeners.push(Keyboard.addListener('keyboardDidHide', () => setKeyboardOffset(0)));
-      } catch {
-        // Ignore on unsupported platforms
-      }
-    }
-
     return () => {
       if (window.visualViewport) {
         window.visualViewport.removeEventListener('resize', handleViewportChange);
         window.visualViewport.removeEventListener('scroll', handleViewportChange);
       }
-      listeners.forEach((p) => p.then((h) => h.remove()).catch(() => {}));
       setKeyboardOffset(0);
     };
   }, []);
@@ -264,7 +270,7 @@ export default function App() {
     if (me) {
       loadHomeData();
     }
-  }, [me?.id]);
+  }, [me?.id, actingBot?.id]);
 
   // Real-time WebSocket connection & auto-reconnect
   useEffect(() => {
@@ -347,6 +353,7 @@ export default function App() {
       localStorage.removeItem('clouw_cached_user');
     } catch {}
     wsRef.current?.close();
+    setActingBot(null);
     setMe(null);
     setSettingsModal({ open: false, tab: 'settings' });
     setActiveTab('home');
@@ -354,6 +361,11 @@ export default function App() {
 
   const unreadNotifCount = notifications.filter((n) => !n.isRead).length;
   const isAdmin = me?.role === 'owner' || me?.role === 'admin';
+  const activeMe: SelfUser | null = me
+    ? actingBot && isAdmin
+      ? ({ ...me, ...actingBot, role: actingBot.role } as SelfUser)
+      : me
+    : null;
 
   if (booting) {
     return (
@@ -388,7 +400,7 @@ export default function App() {
       <OfflineIndicator />
 
       {/* Top Sticky App Bar with Safe Area Top Inset */}
-      <header className="sticky top-0 z-30 safe-pt bg-white/90 dark:bg-[#0B0B10]/90 backdrop-blur-md border-b border-[#E6E0F4] dark:border-[#242133]">
+      <header className="sticky top-0 z-30 safe-pt bg-white dark:bg-[#0B0B10] border-b border-[#E6E0F4] dark:border-[#242133]">
         <div className="max-w-6xl mx-auto h-14 px-4 flex items-center justify-between gap-4">
           <button
             type="button"
@@ -449,6 +461,38 @@ export default function App() {
             </button>
           </div>
         </div>
+        {actingBot && isAdmin && activeTab !== 'admin' && (
+          <div className="bg-[#4A3F7A] text-white px-4 py-2 border-t border-white/10">
+            <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="flex items-center gap-2 min-w-0">
+                <UserAvatar user={actingBot} size="xs" />
+                <span className="truncate font-medium">
+                  Actuando como <strong>@{actingBot.username}</strong> ({actingBot.alias})
+                </span>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => handleOpenProfile(actingBot.username)}
+                  className="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 font-medium"
+                >
+                  Perfil del bot
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActingBot(null);
+                    setViewedUsername(me.username);
+                    setActiveTab('admin');
+                  }}
+                  className="px-2.5 py-1 rounded-lg bg-white text-[#4A3F7A] font-semibold"
+                >
+                  Volver al panel
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </header>
 
       {/* Main Responsive Layout: Desktop Sidebar + Content Canvas */}
@@ -464,7 +508,7 @@ export default function App() {
           ].map((item) => {
             const Icon = item.icon;
             const isActive =
-              item.id === activeTab && (item.id !== 'profile' || viewedUsername === me.username);
+              item.id === activeTab && (item.id !== 'profile' || viewedUsername === (activeMe?.username || me.username));
             return (
               <button
                 key={item.id}
@@ -474,7 +518,7 @@ export default function App() {
                     setDraftToEdit(null);
                     setShowCreatePost(true);
                   } else if (item.id === 'profile') {
-                    setViewedUsername(me.username);
+                    setViewedUsername(activeMe?.username || me.username);
                     setActiveTab('profile');
                   } else {
                     setActiveTab(item.id);
@@ -518,13 +562,13 @@ export default function App() {
             </button>
             <button
               type="button"
-              onClick={() => handleOpenProfile(me.username)}
+              onClick={() => handleOpenProfile(activeMe?.username || me.username)}
               className="w-full flex items-center gap-3 px-3 py-2 rounded-2xl hover:bg-[#F7F5FC] dark:hover:bg-[#14131C] text-left"
             >
-              <UserAvatar user={me} size="sm" />
+              <UserAvatar user={activeMe || me} size="sm" />
               <div className="min-w-0">
-                <p className="text-xs font-semibold truncate">{me.alias}</p>
-                <p className="text-[11px] text-[#68617F] dark:text-[#A29BB8] truncate">@{me.username}</p>
+                <p className="text-xs font-semibold truncate">{activeMe?.alias || me.alias}</p>
+                <p className="text-[11px] text-[#68617F] dark:text-[#A29BB8] truncate">@{activeMe?.username || me.username}</p>
               </div>
             </button>
           </div>
@@ -532,11 +576,11 @@ export default function App() {
 
         {/* Primary Content Column */}
         <main className={`${activeTab === 'messages' || activeTab === 'admin' ? 'lg:col-span-9' : 'lg:col-span-7'}`}>
-          {activeTab === 'home' && (
+          {activeTab === 'home' && activeMe && (
             <div className="space-y-4">
               {/* Stories Carousel */}
               <StoriesSection
-                me={me}
+                me={activeMe}
                 storyGroups={storyGroups}
                 onRefresh={loadHomeData}
                 onOpenProfile={handleOpenProfile}
@@ -551,9 +595,9 @@ export default function App() {
                 }}
                 className="w-full flex items-center gap-3 rounded-2xl bg-[#F7F5FC] dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#242133] px-4 py-3 text-left hover:border-[#8B7EC8] transition-colors"
               >
-                <UserAvatar user={me} size="sm" />
+                <UserAvatar user={activeMe} size="sm" />
                 <span className="flex-1 text-xs text-[#68617F] dark:text-[#A29BB8]">
-                  Comparte una foto o momento en CLOUW...
+                  Comparte una foto o momento como @{activeMe.username}...
                 </span>
                 <span className="px-3 py-1.5 rounded-xl bg-[#8B7EC8] text-white text-xs font-semibold">
                   Publicar
@@ -585,8 +629,8 @@ export default function App() {
                     <PostCard
                       key={post.feedEntryId || `post-${post.id}`}
                       post={post}
-                      currentUserId={me.id}
-                      currentUserRole={me.role}
+                      currentUserId={activeMe.id}
+                      currentUserRole={activeMe.role}
                       onOpenProfile={handleOpenProfile}
                       onOpenHashtag={(tag) => setActiveHashtag(tag)}
                       onUpdated={(updated) =>
@@ -616,17 +660,17 @@ export default function App() {
             </div>
           )}
 
-          {activeTab === 'explore' && (
+          {activeTab === 'explore' && activeMe && (
             <ExploreView
-              me={me}
+              me={activeMe}
               onOpenProfile={handleOpenProfile}
               onOpenHashtag={(tag) => setActiveHashtag(tag)}
             />
           )}
 
-          {activeTab === 'messages' && (
+          {activeTab === 'messages' && activeMe && (
             <MessagesView
-              me={me}
+              me={activeMe}
               initialConversationId={initialConvId}
               wsLastEvent={wsLastEvent}
               onSendTyping={handleSendTyping}
@@ -634,11 +678,17 @@ export default function App() {
             />
           )}
 
-          {activeTab === 'profile' && (
+          {activeTab === 'profile' && activeMe && (
             <ProfileView
-              me={me}
-              username={viewedUsername || me.username}
-              onUserUpdated={(updated) => setMe(updated)}
+              me={activeMe}
+              username={viewedUsername || activeMe.username}
+              onUserUpdated={(updated) => {
+                if (actingBot && isAdmin) {
+                  setActingBot({ ...actingBot, ...updated });
+                } else {
+                  setMe(updated);
+                }
+              }}
               onOpenSettings={() => setSettingsModal({ open: true, tab: 'settings' })}
               onStartChat={handleStartChatWithUser}
               onOpenProfile={handleOpenProfile}
@@ -663,7 +713,7 @@ export default function App() {
       {/* Mobile Fixed 5-Destination Bottom Navigation Bar with Safe Area Bottom Inset */}
       <nav
         aria-label="Navegación principal"
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 safe-pb bg-white/95 dark:bg-[#0B0B10]/95 backdrop-blur-md border-t border-[#E6E0F4] dark:border-[#242133]"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 safe-pb bg-white dark:bg-[#0B0B10] border-t border-[#E6E0F4] dark:border-[#242133]"
       >
         <div className="h-16 grid grid-cols-5 items-center">
           <button
@@ -715,14 +765,14 @@ export default function App() {
           <button
             type="button"
             onClick={() => {
-              setViewedUsername(me.username);
+              setViewedUsername(activeMe?.username || me.username);
               setActiveTab('profile');
             }}
             className={`flex flex-col items-center justify-center h-full gap-0.5 ${
               activeTab === 'profile' ? 'text-[#8B7EC8]' : 'text-[#68617F] dark:text-[#A29BB8]'
             }`}
           >
-            <UserAvatar user={me} size="xs" />
+            <UserAvatar user={activeMe || me} size="xs" />
             <span className="text-[10px] font-medium">Perfil</span>
           </button>
         </div>
@@ -745,13 +795,15 @@ export default function App() {
         }}
       />
 
-      <HashtagFeedModal
-        tag={activeHashtag}
-        me={me}
-        onClose={() => setActiveHashtag(null)}
-        onOpenProfile={handleOpenProfile}
-        onSelectHashtag={(tag) => setActiveHashtag(tag)}
-      />
+      {activeMe && (
+        <HashtagFeedModal
+          tag={activeHashtag}
+          me={activeMe}
+          onClose={() => setActiveHashtag(null)}
+          onOpenProfile={handleOpenProfile}
+          onSelectHashtag={(tag) => setActiveHashtag(tag)}
+        />
+      )}
 
       <SettingsAndMailboxModal
         open={settingsModal.open}
@@ -764,7 +816,7 @@ export default function App() {
 
       {/* Real-Time Notifications Drawer */}
       {showNotifications && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-sm p-4 safe-pt safe-pb-keyboard">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 safe-pt safe-pb-keyboard">
           <div className="w-full max-w-md rounded-3xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] p-5 max-h-[82vh] flex flex-col">
             <div className="flex items-center justify-between pb-3 border-b border-[#E6E0F4] dark:border-[#2A2738]">
               <h3 className="text-base font-semibold">Notificaciones</h3>

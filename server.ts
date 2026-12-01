@@ -5,6 +5,9 @@ import fs from 'fs';
 import { createServer } from 'http';
 import multer from 'multer';
 import path from 'path';
+import { eq } from 'drizzle-orm';
+import { db } from './src/db/index.ts';
+import { uploadedMedia } from './src/db/schema.ts';
 import { requireAuth } from './src/server/helpers.ts';
 import { adminRouter } from './src/server/routes/admin.ts';
 import { authRouter } from './src/server/routes/auth.ts';
@@ -87,7 +90,7 @@ async function startServer() {
       res.setHeader('Vary', 'Origin');
       res.setHeader('Access-Control-Allow-Credentials', 'true');
       res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
-      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With, X-Act-As-Bot');
     }
     if (req.method === 'OPTIONS') {
       return res.status(204).end();
@@ -149,14 +152,39 @@ async function startServer() {
 
   // Safe authenticated media upload endpoint
   app.post('/api/upload', requireAuth, (req, res) => {
-    upload.single('file')(req, res, (err: any) => {
+    upload.single('file')(req, res, async (err: any) => {
       if (err) {
         return res.status(400).json({ error: err.message || 'No se pudo subir el archivo.' });
       }
       if (!req.file) {
         return res.status(400).json({ error: 'No se recibió ningún archivo.' });
       }
-      const mediaType = req.file.mimetype.startsWith('video/') ? 'video' : req.file.mimetype === 'image/gif' ? 'gif' : 'image';
+      try {
+        const buf = await fs.promises.readFile(req.file.path);
+        await db
+          .insert(uploadedMedia)
+          .values({
+            filename: req.file.filename,
+            mimeType: req.file.mimetype,
+            dataBase64: buf.toString('base64'),
+            sizeBytes: req.file.size,
+          })
+          .onConflictDoUpdate({
+            target: uploadedMedia.filename,
+            set: {
+              mimeType: req.file.mimetype,
+              dataBase64: buf.toString('base64'),
+              sizeBytes: req.file.size,
+            },
+          });
+      } catch (dbErr) {
+        console.error('Upload DB persist error:', dbErr);
+      }
+      const mediaType = req.file.mimetype.startsWith('video/')
+        ? 'video'
+        : req.file.mimetype === 'image/gif'
+          ? 'gif'
+          : 'image';
       res.status(201).json({
         url: `/uploads/${req.file.filename}`,
         mediaType,
@@ -170,31 +198,76 @@ async function startServer() {
     if (!checkRateLimit(`preauth-avatar:${ipKey}`, 15, 15 * 60 * 1000)) {
       return res.status(429).json({ error: 'Demasiadas subidas de imagen. Intenta de nuevo en unos minutos.' });
     }
-    upload.single('file')(req, res, (err: any) => {
+    upload.single('file')(req, res, async (err: any) => {
       if (err) {
         return res.status(400).json({ error: err.message || 'No se pudo subir la imagen.' });
       }
       if (!req.file || !req.file.mimetype.startsWith('image/')) {
         return res.status(400).json({ error: 'Solo se permiten imágenes para la foto de perfil.' });
       }
+      try {
+        const buf = await fs.promises.readFile(req.file.path);
+        await db
+          .insert(uploadedMedia)
+          .values({
+            filename: req.file.filename,
+            mimeType: req.file.mimetype,
+            dataBase64: buf.toString('base64'),
+            sizeBytes: req.file.size,
+          })
+          .onConflictDoUpdate({
+            target: uploadedMedia.filename,
+            set: {
+              mimeType: req.file.mimetype,
+              dataBase64: buf.toString('base64'),
+              sizeBytes: req.file.size,
+            },
+          });
+      } catch (dbErr) {
+        console.error('Preauth upload DB persist error:', dbErr);
+      }
       res.status(201).json({
         url: `/uploads/${req.file.filename}`,
-        mediaType: 'image',
+        mediaType: req.file.mimetype === 'image/gif' ? 'gif' : 'image',
       });
     });
   });
 
-  // Serve uploaded media safely
-  app.use(
-    '/uploads',
-    express.static(UPLOAD_DIR, {
-      fallthrough: false,
-      setHeaders: (res) => {
-        res.setHeader('X-Content-Type-Options', 'nosniff');
-        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-      },
-    })
-  );
+  // Serve uploaded media safely with PostgreSQL fallback so media never 404s across restarts/devices
+  app.get('/uploads/:filename', async (req, res) => {
+    const filename = String(req.params.filename || '');
+    if (!/^[a-zA-Z0-9_.-]+$/.test(filename)) {
+      return res.status(400).end();
+    }
+    const fullPath = path.resolve(UPLOAD_DIR, filename);
+    if (!fullPath.startsWith(UPLOAD_DIR + path.sep)) {
+      return res.status(400).end();
+    }
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+
+    if (fs.existsSync(fullPath)) {
+      return res.sendFile(fullPath);
+    }
+
+    try {
+      const [row] = await db
+        .select()
+        .from(uploadedMedia)
+        .where(eq(uploadedMedia.filename, filename))
+        .limit(1);
+      if (!row) {
+        return res.status(404).end();
+      }
+      const buf = Buffer.from(row.dataBase64, 'base64');
+      fs.promises.writeFile(fullPath, buf).catch(() => {});
+      res.setHeader('Content-Type', row.mimeType || 'application/octet-stream');
+      return res.send(buf);
+    } catch (err) {
+      console.error('Serve uploaded media DB fallback error:', err);
+      return res.status(500).end();
+    }
+  });
 
   // API Routers
   app.use('/api', authRouter);

@@ -78,6 +78,8 @@ export const ProfileView: React.FC<{
   const [editAvatar, setEditAvatar] = useState('');
   const [editCover, setEditCover] = useState('');
   const [editPrivate, setEditPrivate] = useState(false);
+  const [editAccentColor, setEditAccentColor] = useState('#8B7EC8');
+  const [editTheme, setEditTheme] = useState('default');
   const [editLinks, setEditLinks] = useState<ProfileLink[]>([]);
   const [savingProfile, setSavingProfile] = useState(false);
 
@@ -178,6 +180,8 @@ export const ProfileView: React.FC<{
     setEditAvatar(profile.avatarUrl);
     setEditCover(profile.coverUrl || '');
     setEditPrivate(profile.isPrivate);
+    setEditAccentColor(profile.profileAccentColor || '#8B7EC8');
+    setEditTheme(profile.profileTheme || 'default');
     setEditLinks(Array.isArray(profile.links) ? profile.links.map((l) => ({ ...l })) : []);
     setShowEditProfile(true);
   };
@@ -198,6 +202,8 @@ export const ProfileView: React.FC<{
           avatarUrl: editAvatar,
           coverUrl: editCover,
           isPrivate: editPrivate,
+          profileAccentColor: editAccentColor,
+          profileTheme: editTheme,
           links: cleanLinks,
         }),
       });
@@ -412,12 +418,28 @@ export const ProfileView: React.FC<{
 
   const activeList = tab === 'posts' ? posts : tab === 'reposts' ? repostsList : savedPosts;
   const cfRingColor = profile.closeFriendsRingColor || '#34D399';
+  const accentColor = profile.profileAccentColor || '#8B7EC8';
+  const themeCoverMap: Record<string, string> = {
+    default: 'from-[#EDE7FA] via-[#E3EEFB] to-[#F9E4EB] dark:from-[#1B1829] dark:via-[#162032] dark:to-[#281A24]',
+    lavender: 'from-[#E4DCFA] via-[#EDE7FA] to-[#D7CEF7] dark:from-[#211A38] dark:via-[#1B172C] dark:to-[#282042]',
+    sky: 'from-[#DCECFB] via-[#EAF3FD] to-[#D2E6FA] dark:from-[#132238] dark:via-[#152840] dark:to-[#18304D]',
+    rose: 'from-[#FADFE8] via-[#FCEAF0] to-[#F7D2DF] dark:from-[#341825] dark:via-[#2A1620] dark:to-[#3D1D2C]',
+    midnight: 'from-[#221F33] via-[#171929] to-[#2A2038] dark:from-[#141221] dark:via-[#0F121D] dark:to-[#1E1729]',
+  };
+  const coverGradientClass = themeCoverMap[profile.profileTheme || 'default'] || themeCoverMap.default;
 
   return (
     <div className="space-y-5">
       {/* Seamless Edge-to-Edge Cover + Overlapping Avatar */}
       <div>
-        <div className="relative -mx-4 -mt-4 h-36 sm:h-48 overflow-hidden bg-gradient-to-r from-[#EDE7FA] via-[#E3EEFB] to-[#F9E4EB] dark:from-[#1B1829] dark:via-[#162032] dark:to-[#281A24]">
+        <div
+          className={`relative -mx-4 -mt-4 h-36 sm:h-48 overflow-hidden bg-gradient-to-r ${coverGradientClass}`}
+          style={
+            !profile.coverUrl && accentColor !== '#8B7EC8'
+              ? { backgroundImage: `linear-gradient(125deg, ${accentColor}38, ${accentColor}1A, #F9E4EB33)` }
+              : undefined
+          }
+        >
           {profile.coverUrl && (
             <img
               src={resolveMediaUrl(profile.coverUrl)}
@@ -431,7 +453,7 @@ export const ProfileView: React.FC<{
 
           {relation.isSelf && (
             <div className="absolute top-3 right-3 flex items-center gap-1.5 z-10">
-              <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/50 hover:bg-black/70 backdrop-blur-md text-white text-[11px] font-semibold">
+              <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/60 hover:bg-black/75 text-white text-[11px] font-semibold">
                 <Camera size={13} />
                 <span>{profile.coverUrl ? 'Cambiar portada' : 'Añadir portada'}</span>
                 <input
@@ -452,7 +474,7 @@ export const ProfileView: React.FC<{
                       initialUrl: resolveMediaUrl(profile.coverUrl),
                     })
                   }
-                  className="p-2 rounded-full bg-black/50 hover:bg-black/70 backdrop-blur-md text-white"
+                  className="p-2 rounded-full bg-black/60 hover:bg-black/75 text-white"
                   aria-label="Reencuadrar portada"
                   title="Reencuadrar portada"
                 >
@@ -610,7 +632,8 @@ export const ProfileView: React.FC<{
                   href={lnk.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#F7F5FC] dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] text-[11px] font-medium text-[#5B8FD9] hover:border-[#5B8FD9]"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#F7F5FC] dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] text-[11px] font-medium hover:opacity-85"
+                  style={{ color: accentColor, borderColor: `${accentColor}44` }}
                 >
                   <ExternalLink size={11} />
                   <span className="truncate max-w-[180px]">{lnk.label || lnk.url}</span>
@@ -674,8 +697,9 @@ export const ProfileView: React.FC<{
                       ? 'bg-[#F7F5FC] dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738]'
                       : relation.followStatus === 'pending'
                         ? 'bg-[#EFEBF9] dark:bg-[#242133] text-[#68617F]'
-                        : 'bg-[#8B7EC8] text-white hover:bg-[#7A6CB8]'
+                        : 'text-white hover:opacity-90'
                   }`}
+                  style={relation.followStatus === 'none' ? { backgroundColor: accentColor } : undefined}
                 >
                   {relation.followStatus === 'accepted'
                     ? 'Siguiendo'
@@ -774,6 +798,7 @@ export const ProfileView: React.FC<{
                   ? 'border-[#8B7EC8] text-[#8B7EC8]'
                   : 'border-transparent text-[#68617F] dark:text-[#A29BB8]'
               }`}
+              style={tab === 'posts' ? { borderColor: accentColor, color: accentColor } : undefined}
             >
               <Grid size={15} />
               <span>Publicaciones</span>
@@ -786,6 +811,7 @@ export const ProfileView: React.FC<{
                   ? 'border-[#8B7EC8] text-[#8B7EC8]'
                   : 'border-transparent text-[#68617F] dark:text-[#A29BB8]'
               }`}
+              style={tab === 'reposts' ? { borderColor: accentColor, color: accentColor } : undefined}
             >
               <Repeat2 size={15} />
               <span>Reposts ({repostsList.length})</span>
@@ -800,6 +826,7 @@ export const ProfileView: React.FC<{
                       ? 'border-[#8B7EC8] text-[#8B7EC8]'
                       : 'border-transparent text-[#68617F] dark:text-[#A29BB8]'
                   }`}
+                  style={tab === 'saved' ? { borderColor: accentColor, color: accentColor } : undefined}
                 >
                   <Bookmark size={15} />
                   <span>Guardados</span>
@@ -812,6 +839,7 @@ export const ProfileView: React.FC<{
                       ? 'border-[#8B7EC8] text-[#8B7EC8]'
                       : 'border-transparent text-[#68617F] dark:text-[#A29BB8]'
                   }`}
+                  style={tab === 'drafts' ? { borderColor: accentColor, color: accentColor } : undefined}
                 >
                   <FileEdit size={15} />
                   <span>Borradores ({draftsList.length})</span>
@@ -910,7 +938,7 @@ export const ProfileView: React.FC<{
 
       {/* Post Modal */}
       {selectedPost && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-sm p-4 safe-pt safe-pb overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 safe-pt safe-pb overflow-y-auto">
           <div className="w-full max-w-lg rounded-3xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] p-5 max-h-[88vh] overflow-y-auto">
             <div className="flex justify-end mb-2">
               <button type="button" onClick={() => setSelectedPost(null)} className="p-2">
@@ -1072,7 +1100,7 @@ export const ProfileView: React.FC<{
 
       {/* Create / Edit Highlight Modal */}
       {showHighlightModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 safe-pt safe-pb-keyboard">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 safe-pt safe-pb-keyboard">
           <form
             onSubmit={handleSaveHighlight}
             className="w-full max-w-md rounded-3xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] p-5 space-y-4 max-h-[88vh] overflow-y-auto"
@@ -1283,7 +1311,7 @@ export const ProfileView: React.FC<{
 
       {/* Edit Profile Modal */}
       {showEditProfile && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 safe-pt safe-pb-keyboard">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 safe-pt safe-pb-keyboard">
           <form
             onSubmit={handleSaveProfile}
             className="w-full max-w-md rounded-3xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] p-5 space-y-4 max-h-[88vh] overflow-y-auto"
@@ -1438,6 +1466,53 @@ export const ProfileView: React.FC<{
               ))}
             </div>
 
+            <div className="space-y-2 rounded-2xl bg-[#F7F5FC] dark:bg-[#191724] p-3.5 text-xs">
+              <p className="font-semibold">Personalización visual del perfil</p>
+              <div className="flex flex-wrap items-center gap-2">
+                {['#8B7EC8', '#3B82F6', '#EC4899', '#34D399', '#F59E0B', '#6366F1'].map((hex) => (
+                  <button
+                    key={hex}
+                    type="button"
+                    onClick={() => setEditAccentColor(hex)}
+                    className={`w-7 h-7 rounded-full border-2 transition-transform ${
+                      editAccentColor === hex ? 'border-[#191625] dark:border-white scale-110' : 'border-transparent'
+                    }`}
+                    style={{ backgroundColor: hex }}
+                    aria-label={`Color ${hex}`}
+                  />
+                ))}
+                <input
+                  type="color"
+                  value={editAccentColor}
+                  onChange={(e) => setEditAccentColor(e.target.value)}
+                  className="w-7 h-7 rounded-lg cursor-pointer border-0 bg-transparent"
+                  title="Color personalizado"
+                />
+              </div>
+              <div className="grid grid-cols-5 gap-1.5 pt-1">
+                {[
+                  { id: 'default', label: 'Base' },
+                  { id: 'lavender', label: 'Lavanda' },
+                  { id: 'sky', label: 'Cielo' },
+                  { id: 'rose', label: 'Rosa' },
+                  { id: 'midnight', label: 'Noche' },
+                ].map((th) => (
+                  <button
+                    key={th.id}
+                    type="button"
+                    onClick={() => setEditTheme(th.id)}
+                    className={`py-1.5 rounded-xl text-[11px] font-medium border ${
+                      editTheme === th.id
+                        ? 'border-[#8B7EC8] bg-white dark:bg-[#14131C] font-semibold'
+                        : 'border-transparent bg-white/60 dark:bg-[#14131C]/60'
+                    }`}
+                  >
+                    {th.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <label className="flex items-center justify-between rounded-2xl bg-[#F7F5FC] dark:bg-[#191724] p-3.5 text-xs cursor-pointer">
               <div>
                 <p className="font-semibold">Perfil privado</p>
@@ -1464,7 +1539,7 @@ export const ProfileView: React.FC<{
 
       {/* Followers / Following / Requests Modal */}
       {listModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
           <div className="w-full max-w-md rounded-3xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] p-5 max-h-[80vh] flex flex-col">
             <div className="flex items-center justify-between pb-3 border-b border-[#E6E0F4] dark:border-[#2A2738]">
               <h3 className="text-base font-semibold">
@@ -1570,7 +1645,7 @@ export const ProfileView: React.FC<{
 
       {/* Report Account Modal */}
       {showReportModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
           <form
             onSubmit={async (e) => {
               e.preventDefault();

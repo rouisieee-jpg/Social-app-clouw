@@ -68,6 +68,8 @@ export const StoriesSection: React.FC<{
 
   // Touch swipe tracking
   const touchStartRef = useRef<{ x: number; y: number; time: number } | null>(null);
+  const didMarkViewedRef = useRef(false);
+  const [localViewedIds, setLocalViewedIds] = useState<Set<number>>(() => new Set());
 
   // Story editor modal
   const [showEditor, setShowEditor] = useState(false);
@@ -99,6 +101,10 @@ export const StoriesSection: React.FC<{
     setConfirmDelete(false);
     storyAudioRef.current?.pause();
     setMusicPlaying(false);
+    if (didMarkViewedRef.current) {
+      didMarkViewedRef.current = false;
+      onRefresh();
+    }
   };
 
   const handleNext = () => {
@@ -136,7 +142,18 @@ export const StoriesSection: React.FC<{
   useEffect(() => {
     if (!activeStory) return;
     setProgress(0);
-    apiFetch(`/api/stories/${activeStory.id}/view`, { method: 'POST' }).catch(() => {});
+    const viewedStoryId = activeStory.id;
+    apiFetch(`/api/stories/${viewedStoryId}/view`, { method: 'POST' })
+      .then(() => {
+        didMarkViewedRef.current = true;
+        setLocalViewedIds((prev) => {
+          if (prev.has(viewedStoryId)) return prev;
+          const next = new Set(prev);
+          next.add(viewedStoryId);
+          return next;
+        });
+      })
+      .catch(() => {});
 
     const audio = storyAudioRef.current;
     if (audio) {
@@ -338,13 +355,17 @@ export const StoriesSection: React.FC<{
               <UserAvatar
                 user={me}
                 size="lg"
-                storyRing={
-                  myGroupIndex >= 0
-                    ? storyGroups[myGroupIndex].hasCloseFriends
-                      ? 'close_friends'
-                      : 'unviewed'
-                    : 'none'
-                }
+                storyRing={(() => {
+                  if (myGroupIndex < 0) return 'none';
+                  const myGroup = storyGroups[myGroupIndex];
+                  const hasUnviewedCf = myGroup.stories.some(
+                    (s) => s.visibility === 'close_friends' && !s.viewed && !localViewedIds.has(s.id)
+                  );
+                  const hasAnyUnviewed = myGroup.stories.some((s) => !s.viewed && !localViewedIds.has(s.id));
+                  if (hasUnviewedCf) return 'close_friends';
+                  if (hasAnyUnviewed) return 'unviewed';
+                  return 'viewed';
+                })()}
                 storyRingColor={me.closeFriendsRingColor || '#34D399'}
               />
             </button>
@@ -367,9 +388,13 @@ export const StoriesSection: React.FC<{
           .filter((g) => g.author.id !== me.id)
           .map((group) => {
             const realIndex = storyGroups.findIndex((x) => x.author.id === group.author.id);
-            const ringType = group.hasCloseFriendsUnviewed
+            const hasUnviewedCf = group.stories.some(
+              (s) => s.visibility === 'close_friends' && !s.viewed && !localViewedIds.has(s.id)
+            );
+            const hasAnyUnviewed = group.stories.some((s) => !s.viewed && !localViewedIds.has(s.id));
+            const ringType = hasUnviewedCf
               ? 'close_friends'
-              : group.hasUnviewed
+              : hasAnyUnviewed
                 ? 'unviewed'
                 : 'viewed';
             return (
@@ -592,13 +617,13 @@ export const StoriesSection: React.FC<{
                 activeStory.hashtags) && (
                 <div className="absolute bottom-3 left-3 right-3 z-20 flex flex-wrap items-center justify-center gap-1.5">
                   {activeStory.musicTitle && (
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md text-[11px] text-white font-medium">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/70 text-[11px] text-white font-medium">
                       <Music size={12} className="text-[#C6B9F4]" />
                       {activeStory.musicTitle} · {activeStory.musicArtist} · {formatSec(activeStory.musicStartSec ?? 0)}–{formatSec((activeStory.musicStartSec ?? 0) + (activeStory.musicDurationSec ?? 15))}
                     </span>
                   )}
                   {activeStory.location && (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md text-[11px] text-white">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-black/70 text-[11px] text-white">
                       <MapPin size={11} className="text-[#F2B8C6]" />
                       {activeStory.location}
                     </span>

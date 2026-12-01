@@ -246,6 +246,8 @@ export function toPublicUser(user: any) {
     allowNotesReplies: Boolean(user.allowNotesReplies),
     links: Array.isArray(user.links) ? user.links : [],
     closeFriendsRingColor: user.closeFriendsRingColor || '#34D399',
+    profileAccentColor: user.profileAccentColor || '#8B7EC8',
+    profileTheme: user.profileTheme || 'default',
     createdAt: user.createdAt,
   };
 }

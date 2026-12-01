@@ -104,11 +104,11 @@ export const UserAvatar: React.FC<{
 
   const ringClass =
     storyRing === 'close_friends'
-      ? 'p-[2.5px]'
+      ? 'p-[3.5px]'
       : storyRing === 'unviewed'
-        ? 'p-[2.5px] bg-gradient-to-tr from-[#8B7EC8] via-[#68A0E8] to-[#F2B8C6]'
+        ? 'p-[3.5px] bg-gradient-to-tr from-[#3B82F6] via-[#EC4899] to-[#8B5CF6]'
         : storyRing === 'viewed'
-          ? 'p-[2px] bg-[#D6CFE9] dark:bg-[#343047]'
+          ? 'p-[3px] bg-[#D6CFE9] dark:bg-[#3A3550]'
           : '';
 
   const initials = (user?.alias || user?.username || 'C').slice(0, 2).toUpperCase();
@@ -117,7 +117,7 @@ export const UserAvatar: React.FC<{
   const inner = (
     <div
       className={`${dims[size]} rounded-full overflow-hidden flex items-center justify-center font-semibold bg-gradient-to-br from-[#EFEBF9] via-[#E5F0FD] to-[#FCEAF0] dark:from-[#262335] dark:via-[#1E293B] dark:to-[#32222C] text-[#4A3F7A] dark:text-[#DDD6FA] select-none shrink-0 ${
-        storyRing !== 'none' ? 'ring-2 ring-white dark:ring-[#0B0B10]' : 'border border-[#E6E0F4] dark:border-[#2A2738]'
+        storyRing !== 'none' ? 'ring-[2.5px] ring-white dark:ring-[#0B0B10]' : 'border border-[#E6E0F4] dark:border-[#2A2738]'
       }`}
     >
       {hasUrl ? (
@@ -182,7 +182,7 @@ export const PWAInstallButton: React.FC<{ compact?: boolean }> = ({ compact = fa
         </button>
 
         {showIOSGuide && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-sm p-4">
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
             <div className="w-full max-w-sm rounded-3xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] p-6">
               <h3 className="text-lg font-semibold">Instalar CLOUW en iPhone / iPad</h3>
               <p className="mt-2 text-sm text-[#68617F] dark:text-[#A29BB8] leading-relaxed">

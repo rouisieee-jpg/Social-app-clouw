@@ -1,11 +1,51 @@
 import { Capacitor } from '@capacitor/core';
 import { Preferences } from '@capacitor/preferences';
 import { useEffect, useState } from 'react';
+import type { PublicUser } from '../types/clouw';
 
 const NATIVE_TOKEN_KEY = 'clouw_auth_token';
+const ACTING_BOT_KEY = 'clouw_acting_bot';
 const DEFAULT_CAPACITOR_API_BASE = 'https://1clouw11.ai.studio';
 
 let memoryBearerToken: string | null = null;
+let memoryActingBot: PublicUser | null = (() => {
+  try {
+    const raw = typeof window !== 'undefined' ? window.localStorage.getItem(ACTING_BOT_KEY) : null;
+    return raw ? (JSON.parse(raw) as PublicUser) : null;
+  } catch {
+    return null;
+  }
+})();
+const actingBotListeners = new Set<(bot: PublicUser | null) => void>();
+
+export function getActingBot(): PublicUser | null {
+  return memoryActingBot;
+}
+
+export function setActingBot(bot: PublicUser | null): void {
+  memoryActingBot = bot;
+  try {
+    if (typeof window !== 'undefined') {
+      if (bot) {
+        window.localStorage.setItem(ACTING_BOT_KEY, JSON.stringify(bot));
+      } else {
+        window.localStorage.removeItem(ACTING_BOT_KEY);
+      }
+    }
+  } catch {
+    // Ignore storage error
+  }
+  for (const listener of actingBotListeners) {
+    listener(bot);
+  }
+}
+
+export function subscribeActingBot(listener: (bot: PublicUser | null) => void): () => void {
+  actingBotListeners.add(listener);
+  return () => {
+    actingBotListeners.delete(listener);
+  };
+}
 
 export function isNativeAndroid(): boolean {
   return Capacitor.isNativePlatform();
@@ -90,6 +130,14 @@ export async function apiFetch<T = any>(path: string, options: RequestInit = {})
   }
   if (memoryBearerToken && !headers.has('Authorization')) {
     headers.set('Authorization', `Bearer ${memoryBearerToken}`);
+  }
+  if (
+    memoryActingBot &&
+    !path.startsWith('/api/admin') &&
+    !path.startsWith('/api/auth') &&
+    !headers.has('X-Act-As-Bot')
+  ) {
+    headers.set('X-Act-As-Bot', String(memoryActingBot.id));
   }
 
   const base = getApiBaseUrl();

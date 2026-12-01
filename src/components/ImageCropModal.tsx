@@ -140,7 +140,7 @@ export const ImageCropModal: React.FC<{
   };
 
   return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 safe-pt safe-pb">
+    <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 p-4 safe-pt safe-pb">
       <div className="w-full max-w-md rounded-3xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] p-5 space-y-4">
         <div className="flex items-center justify-between">
           <div>

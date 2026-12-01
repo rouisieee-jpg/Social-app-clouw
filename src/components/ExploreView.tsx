@@ -252,7 +252,7 @@ export const ExploreView: React.FC<{
 
       {/* Selected Post Detail Modal */}
       {selectedPost && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-sm p-4 safe-pt safe-pb overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 safe-pt safe-pb overflow-y-auto">
           <div className="w-full max-w-lg rounded-3xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] p-5 max-h-[90vh] overflow-y-auto">
             <div className="flex justify-end mb-2">
               <button

@@ -26,6 +26,8 @@ import { sendToUser } from './ws.ts';
 
 export interface AuthenticatedRequest extends Request {
   authUser?: typeof users.$inferSelect;
+  realAuthUser?: typeof users.$inferSelect;
+  actingBotUser?: typeof users.$inferSelect | null;
 }
 
 export async function resolveAuthSession(req: Request): Promise<{
@@ -67,7 +69,32 @@ export async function requireAuth(req: AuthenticatedRequest, res: Response, next
     if (user.accountStatus === 'rejected' || user.approvalStatus === 'rejected') {
       return res.status(403).json({ error: 'Tu cuenta no está habilitada para acceder.' });
     }
+    req.realAuthUser = user;
     req.authUser = user;
+    req.actingBotUser = null;
+
+    const rawActAs = req.headers['x-act-as-bot'];
+    if (rawActAs !== undefined && String(rawActAs).trim() !== '') {
+      if (user.role !== 'owner' && user.role !== 'admin') {
+        return res.status(403).json({ error: 'Acceso denegado para suplantación de bot.' });
+      }
+      if (!req.originalUrl.startsWith('/api/admin') && !req.originalUrl.startsWith('/api/auth')) {
+        const botId = Number(String(rawActAs).trim());
+        if (!Number.isInteger(botId) || botId <= 0) {
+          return res.status(400).json({ error: 'Identificador de bot inválido.' });
+        }
+        const [botUser] = await db
+          .select()
+          .from(users)
+          .where(and(eq(users.id, botId), or(eq(users.isBot, true), eq(users.isOfficial, true))))
+          .limit(1);
+        if (!botUser || botUser.accountStatus !== 'active') {
+          return res.status(404).json({ error: 'Cuenta bot no disponible o inactiva.' });
+        }
+        req.actingBotUser = botUser;
+        req.authUser = botUser;
+      }
+    }
     next();
   } catch (err) {
     console.error('Auth middleware error:', err);
@@ -368,9 +395,9 @@ export async function recalculatePostCounts(postId: number) {
   await db.execute(sql`
     UPDATE posts
     SET
-      likes_count = (SELECT COUNT(*)::int FROM post_likes WHERE post_id = ${postId}),
+      likes_count = (SELECT COUNT(*)::int FROM post_likes WHERE post_id = ${postId}) + GREATEST(0, COALESCE(bot_likes_boost, 0)),
       comments_count = (SELECT COUNT(*)::int FROM comments WHERE post_id = ${postId}),
-      reposts_count = (SELECT COUNT(*)::int FROM reposts WHERE post_id = ${postId})
+      reposts_count = (SELECT COUNT(*)::int FROM reposts WHERE post_id = ${postId}) + GREATEST(0, COALESCE(bot_reposts_boost, 0))
     WHERE id = ${postId}
   `);
 }

@@ -505,6 +505,7 @@ messagingRouter.post('/notes', requireAuth, async (req: AuthenticatedRequest, re
       textColor,
       fontStyle,
       gifUrl,
+      mediaType,
       musicTitle,
       musicArtist,
       musicPreviewUrl,
@@ -516,10 +517,10 @@ messagingRouter.post('/notes', requireAuth, async (req: AuthenticatedRequest, re
 
     const cleanContent = String(content || '').trim().slice(0, 140);
     if (!cleanContent && !gifUrl && !musicTitle) {
-      return res.status(400).json({ error: 'Agrega texto, música o un GIF a tu nota.' });
+      return res.status(400).json({ error: 'Agrega texto, música, foto o GIF a tu nota.' });
     }
     if (gifUrl && !validateSafeMediaUrl(String(gifUrl))) {
-      return res.status(400).json({ error: 'URL de GIF inválida.' });
+      return res.status(400).json({ error: 'URL de archivo multimedia inválida.' });
     }
     if (musicPreviewUrl && !validateSafeMediaUrl(String(musicPreviewUrl))) {
       return res.status(400).json({ error: 'URL de audio inválida.' });
@@ -527,6 +528,16 @@ messagingRouter.post('/notes', requireAuth, async (req: AuthenticatedRequest, re
     if (musicCoverUrl && !validateSafeMediaUrl(String(musicCoverUrl))) {
       return res.status(400).json({ error: 'URL de portada inválida.' });
     }
+
+    const cleanGifUrl = gifUrl ? String(gifUrl).trim() : null;
+    const resolvedMediaType: 'image' | 'gif' =
+      mediaType === 'image'
+        ? 'image'
+        : mediaType === 'gif'
+          ? 'gif'
+          : cleanGifUrl && /\.(png|jpe?g|webp)(\?|$)/i.test(cleanGifUrl)
+            ? 'image'
+            : 'gif';
 
     const startSec = Math.max(0, Math.min(25, Math.round(Number(musicStartSec || 0))));
     const durSec = [5, 10, 15, 30].includes(Number(musicDurationSec)) ? Number(musicDurationSec) : 15;
@@ -543,7 +554,8 @@ messagingRouter.post('/notes', requireAuth, async (req: AuthenticatedRequest, re
         bgColor: String(bgColor || 'lavender').slice(0, 32),
         textColor: String(textColor || '#1E1B2E').slice(0, 32),
         fontStyle: ['sans', 'serif', 'mono', 'script'].includes(String(fontStyle)) ? String(fontStyle) : 'sans',
-        gifUrl: gifUrl ? String(gifUrl).trim() : null,
+        gifUrl: cleanGifUrl,
+        mediaType: resolvedMediaType,
         musicTitle: musicTitle ? String(musicTitle).trim().slice(0, 120) : null,
         musicArtist: musicArtist ? String(musicArtist).trim().slice(0, 120) : null,
         musicPreviewUrl: musicPreviewUrl ? String(musicPreviewUrl).trim() : null,

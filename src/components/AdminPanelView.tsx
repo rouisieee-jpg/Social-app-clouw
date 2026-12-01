@@ -19,22 +19,29 @@ import {
   Layers,
   Link2,
   Mail,
+  MessageCircle,
   Music,
+  Palette,
   Pencil,
   Plus,
   RefreshCw,
+  Repeat2,
   ScrollText,
+  Search,
   ShieldCheck,
+  Sparkles,
   Star,
   Trash2,
+  Undo2,
   UserCheck,
   UserMinus,
   UserPlus,
   Users,
   X,
 } from 'lucide-react';
-import { apiFetch, getPublicShareOrigin, resolveMediaUrl, uploadMediaFile } from '../lib/api';
+import { apiFetch, getPublicShareOrigin, resolveMediaUrl, setActingBot, uploadMediaFile } from '../lib/api';
 import {
+  BotInteractionBatchItem,
   HighlightItem,
   InviteCodeItem,
   InviteRequestItem,
@@ -53,7 +60,7 @@ import { ConfirmModal } from './ConfirmModal';
 import { ImageCropModal } from './ImageCropModal';
 import { MusicBadgePlayer, MusicFragmentPicker, MusicSelection } from './MusicFragmentPicker';
 
-type AdminTab = 'invites' | 'users' | 'bots_official' | 'mailbox_reports' | 'rules_logs';
+type AdminTab = 'invites' | 'users' | 'bots_official' | 'bot_interactions' | 'mailbox_reports' | 'rules_logs';
 type BotWorkspaceTab = 'profile' | 'posts' | 'stories_highlights_notes' | 'social_audit';
 
 const NOTE_COLORS: { id: string; label: string; bg: string; text: string }[] = [
@@ -132,6 +139,11 @@ export const AdminPanelView: React.FC<{
     autoReplyEnabled: boolean;
     autoReplyTemplate: string;
     isActive: boolean;
+    isVerified: boolean;
+    verificationBadge: VerificationBadgeType;
+    verificationCategory: string;
+    profileAccentColor: string;
+    profileTheme: string;
   } | null>(null);
   const [newBotLinkLabel, setNewBotLinkLabel] = useState('');
   const [newBotLinkUrl, setNewBotLinkUrl] = useState('');
@@ -151,10 +163,13 @@ export const AdminPanelView: React.FC<{
   const [botFollowers, setBotFollowers] = useState<(PublicUser & { isBotInteraction?: boolean })[]>([]);
   const [botFollowing, setBotFollowing] = useState<(PublicUser & { isBotInteraction?: boolean })[]>([]);
   const [botLikedPostIds, setBotLikedPostIds] = useState<number[]>([]);
+  const [botRepostedPostIds, setBotRepostedPostIds] = useState<number[]>([]);
+  const [botPostComments, setBotPostComments] = useState<any[]>([]);
   const [botLogs, setBotLogs] = useState<any[]>([]);
   const [recentCommunityPosts, setRecentCommunityPosts] = useState<PostItem[]>([]);
   const [loadingRecentPosts, setLoadingRecentPosts] = useState(false);
   const [globalBotInteractions, setGlobalBotInteractions] = useState<{ botLikes: any[]; botFollows: any[]; logs: any[] } | null>(null);
+  const [botCommentDrafts, setBotCommentDrafts] = useState<Record<string, string>>({});
 
   // Bot New Post Form
   const [botPostMediaItems, setBotPostMediaItems] = useState<PostMediaItem[]>([]);
@@ -189,23 +204,51 @@ export const AdminPanelView: React.FC<{
   const [botStoryVisibility, setBotStoryVisibility] = useState<'followers' | 'close_friends'>('followers');
   const [botStoryMusic, setBotStoryMusic] = useState<MusicSelection | null>(null);
 
-  // Bot New Highlight Form
+  // Bot New / Edit Highlight Form
+  const [editingBotHlId, setEditingBotHlId] = useState<number | null>(null);
   const [botHlTitle, setBotHlTitle] = useState('');
   const [botHlCover, setBotHlCover] = useState('');
   const [botHlStoryIds, setBotHlStoryIds] = useState<number[]>([]);
   const [botHlVisibility, setBotHlVisibility] = useState<'public' | 'close_friends' | 'custom'>('public');
   const [botHlMusic, setBotHlMusic] = useState<MusicSelection | null>(null);
 
-  // Bot New Note Form
+  // Bot New Note Form (with Photo + Animated GIF)
   const [botNoteContent, setBotNoteContent] = useState('');
   const [botNoteBg, setBotNoteBg] = useState('lavender');
   const [botNoteFont, setBotNoteFont] = useState<'sans' | 'serif' | 'mono' | 'script'>('sans');
   const [botNoteHours, setBotNoteHours] = useState(24);
   const [botNoteMusic, setBotNoteMusic] = useState<MusicSelection | null>(null);
+  const [botNoteGif, setBotNoteGif] = useState('');
+  const [botNoteMediaType, setBotNoteMediaType] = useState<'image' | 'gif'>('gif');
+  const [showBotNoteGifPicker, setShowBotNoteGifPicker] = useState(false);
+  const [botNoteGifQuery, setBotNoteGifQuery] = useState('');
+  const [botNoteGifResults, setBotNoteGifResults] = useState<{ id: string; url: string; previewUrl: string }[]>([]);
 
-  // Bot Follow / Follower assign controls
+  // Bot Follow / Follower assign controls + search
+  const [followUserQuery, setFollowUserQuery] = useState('');
+  const [followerUserQuery, setFollowerUserQuery] = useState('');
   const [followTargetUserId, setFollowTargetUserId] = useState<number>(0);
   const [assignFollowerUserId, setAssignFollowerUserId] = useState<number>(0);
+
+  // Interacciones BOT Tab State
+  const [biSubTab, setBiSubTab] = useState<'follow' | 'like' | 'repost' | 'history'>('follow');
+  const [biMode, setBiMode] = useState<'add' | 'remove'>('add');
+  const [biUserQuery, setBiUserQuery] = useState('');
+  const [biTargetUser, setBiTargetUser] = useState<PublicUser | null>(null);
+  const [biTargetPosts, setBiTargetPosts] = useState<PostItem[]>([]);
+  const [biSelectedPost, setBiSelectedPost] = useState<PostItem | null>(null);
+  const [biSelectedBotIds, setBiSelectedBotIds] = useState<number[]>([]);
+  const [biCount, setBiCount] = useState<number>(0);
+  const [biRunning, setBiRunning] = useState(false);
+  const [biHistory, setBiHistory] = useState<BotInteractionBatchItem[]>([]);
+  const [biPostInspector, setBiPostInspector] = useState<{
+    likedByBots: PublicUser[];
+    repostedByBots: PublicUser[];
+    likesCount: number;
+    repostsCount: number;
+    botLikesBoost?: number;
+    botRepostsBoost?: number;
+  } | null>(null);
 
   // Confirmations
   const [confirmAction, setConfirmAction] = useState<{
@@ -391,6 +434,7 @@ export const AdminPanelView: React.FC<{
     setBotWorkspaceTarget(botUser);
     setBotWorkspaceTab(initialTab);
     setEditingBotPost(null);
+    setEditingBotHlId(null);
     setBotProfileForm({
       username: botUser.username,
       alias: botUser.alias,
@@ -404,12 +448,18 @@ export const AdminPanelView: React.FC<{
       autoReplyEnabled: Boolean(matchedConfig?.autoReplyEnabled),
       autoReplyTemplate: matchedConfig?.autoReplyTemplate || '',
       isActive: matchedConfig?.isActive !== false,
+      isVerified: Boolean(botUser.isVerified),
+      verificationBadge: botUser.verificationBadge || (botUser.isOfficial ? 'official' : botUser.isBot ? 'bot' : 'none'),
+      verificationCategory: botUser.verificationCategory || '',
+      profileAccentColor: botUser.profileAccentColor || '#8B7EC8',
+      profileTheme: botUser.profileTheme || 'default',
     });
     setLoadingBotWorkspace(true);
     try {
       const [res, interRes] = await Promise.all([
         apiFetch<{
           bot: PublicUser;
+          config?: any;
           posts: PostItem[];
           stories: StoryItem[];
           highlights: HighlightItem[];
@@ -417,6 +467,8 @@ export const AdminPanelView: React.FC<{
           followers: (PublicUser & { isBotInteraction?: boolean })[];
           following: (PublicUser & { isBotInteraction?: boolean })[];
           likedPostIds: number[];
+          repostedPostIds?: number[];
+          postComments?: any[];
           botLogs: any[];
         }>(`/api/admin/bots/${botUser.id}/content`),
         apiFetch<{ botLikes: any[]; botFollows: any[]; logs: any[] }>('/api/admin/bots/interactions').catch(() => null),
@@ -432,6 +484,18 @@ export const AdminPanelView: React.FC<{
               avatarUrl: res.bot.avatarUrl || '',
               coverUrl: res.bot.coverUrl || '',
               links: Array.isArray(res.bot.links) ? res.bot.links : [],
+              isVerified: Boolean(res.bot.isVerified),
+              verificationBadge:
+                res.bot.verificationBadge || (res.bot.isOfficial ? 'official' : res.bot.isBot ? 'bot' : 'none'),
+              verificationCategory: res.bot.verificationCategory || '',
+              profileAccentColor: res.bot.profileAccentColor || '#8B7EC8',
+              profileTheme: res.bot.profileTheme || 'default',
+              category: res.config?.category ?? prev.category,
+              purpose: res.config?.purpose ?? prev.purpose,
+              behavior: res.config?.behavior ?? prev.behavior,
+              autoReplyEnabled: res.config ? Boolean(res.config.autoReplyEnabled) : prev.autoReplyEnabled,
+              autoReplyTemplate: res.config?.autoReplyTemplate ?? prev.autoReplyTemplate,
+              isActive: res.config ? res.config.isActive !== false : prev.isActive,
             }
           : prev
       );
@@ -442,6 +506,8 @@ export const AdminPanelView: React.FC<{
       setBotFollowers(res.followers || []);
       setBotFollowing(res.following || []);
       setBotLikedPostIds(res.likedPostIds || []);
+      setBotRepostedPostIds(res.repostedPostIds || []);
+      setBotPostComments(res.postComments || []);
       setBotLogs(res.botLogs || []);
       if (interRes) setGlobalBotInteractions(interRes);
     } catch (err: any) {
@@ -460,6 +526,40 @@ export const AdminPanelView: React.FC<{
       showError(err.message || 'No se pudieron cargar las publicaciones recientes.');
     } finally {
       setLoadingRecentPosts(false);
+    }
+  };
+
+  const loadBotInteractionHistory = async () => {
+    try {
+      const res = await apiFetch<{ batches: BotInteractionBatchItem[] }>('/api/admin/bot-interactions/history');
+      setBiHistory(res.batches || []);
+    } catch {
+      // Ignore
+    }
+  };
+
+  const loadTargetUserPosts = async (userId: number) => {
+    try {
+      const res = await apiFetch<{ posts: PostItem[] }>(`/api/admin/users/${userId}/posts`);
+      setBiTargetPosts(res.posts || []);
+    } catch {
+      setBiTargetPosts([]);
+    }
+  };
+
+  const loadPostBotInspector = async (postId: number) => {
+    try {
+      const res = await apiFetch<{
+        likedByBots: PublicUser[];
+        repostedByBots: PublicUser[];
+        likesCount: number;
+        repostsCount: number;
+        botLikesBoost?: number;
+        botRepostsBoost?: number;
+      }>(`/api/admin/posts/${postId}/bot-interactions`);
+      setBiPostInspector(res);
+    } catch {
+      setBiPostInspector(null);
     }
   };
 
@@ -560,7 +660,8 @@ export const AdminPanelView: React.FC<{
         {[
           { id: 'invites' as const, label: 'Invitaciones', icon: KeyRound },
           { id: 'users' as const, label: 'Usuarios y Verificación', icon: Users },
-          { id: 'bots_official' as const, label: 'Oficiales y Bots', icon: Bot },
+          { id: 'bots_official' as const, label: 'Gestión de cuentas BOT', icon: Bot },
+          { id: 'bot_interactions' as const, label: 'Interacciones BOT', icon: Sparkles },
           { id: 'mailbox_reports' as const, label: 'Buzón y Reportes', icon: Inbox },
           { id: 'rules_logs' as const, label: 'Reglas y Registros', icon: ScrollText },
         ].map((t) => {
@@ -569,7 +670,13 @@ export const AdminPanelView: React.FC<{
             <button
               key={t.id}
               type="button"
-              onClick={() => setTab(t.id)}
+              onClick={() => {
+                setTab(t.id);
+                if (t.id === 'bot_interactions') {
+                  loadBotInteractionHistory();
+                  if (recentCommunityPosts.length === 0) loadRecentCommunityPosts();
+                }
+              }}
               className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors min-h-[40px] ${
                 tab === t.id
                   ? 'bg-[#8B7EC8] text-white'
@@ -1207,15 +1314,27 @@ export const AdminPanelView: React.FC<{
                     <div className="flex items-center gap-2.5">
                       <UserAvatar user={user} size="sm" />
                       <div>
-                        <div className="flex items-center gap-1">
+                        <div className="flex items-center gap-1 flex-wrap">
                           <span className="font-semibold">{user.alias}</span>
-                          <VerificationBadge isBot badge="bot" size={13} />
+                          <VerificationBadge
+                            badge={user.verificationBadge}
+                            isVerified={user.isVerified}
+                            isBot={user.isBot}
+                            isOfficial={user.isOfficial}
+                            size={13}
+                          />
                           <span className="text-[#68617F]">@{user.username}</span>
+                          {user.isOfficial && (
+                            <span className="px-1.5 py-0.5 rounded bg-[#EAF3FD] dark:bg-[#1B2C42] text-[#3B82F6] text-[10px] font-semibold">
+                              Oficial
+                            </span>
+                          )}
                         </div>
                         <p className="text-[11px] text-[#68617F]">
-                          {config?.category || 'Bot'} · {config?.purpose || 'Automatizado'} ·{' '}
-                          <span className={config?.isActive ? 'text-[#2D8A65] font-medium' : 'text-[#C84361] font-medium'}>
-                            {config?.isActive ? 'Activo' : 'Desactivado'}
+                          {config?.category || user.verificationCategory || 'Cuenta gestionada'} ·{' '}
+                          {config?.purpose || user.bio || 'Sin descripción'} ·{' '}
+                          <span className={config?.isActive !== false ? 'text-[#2D8A65] font-medium' : 'text-[#C84361] font-medium'}>
+                            {config?.isActive !== false ? 'Activa' : 'Desactivada'}
                           </span>
                         </p>
                       </div>
@@ -1229,19 +1348,18 @@ export const AdminPanelView: React.FC<{
                         <Bot size={13} />
                         <span>Administrar bot</span>
                       </button>
-                      {onOpenProfile && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            onClose();
-                            onOpenProfile(user.username);
-                          }}
-                          className="px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] font-medium inline-flex items-center gap-1"
-                        >
-                          <ExternalLink size={12} />
-                          <span>Ver perfil</span>
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActingBot(user);
+                          onClose();
+                          onOpenProfile?.(user.username);
+                        }}
+                        className="px-2.5 py-1.5 rounded-xl bg-[#191625] dark:bg-white text-white dark:text-[#191625] font-semibold inline-flex items-center gap-1"
+                      >
+                        <ExternalLink size={12} />
+                        <span>Entrar como bot</span>
+                      </button>
                       <button
                         type="button"
                         onClick={() => setDraftBotId(user.id)}
@@ -1254,34 +1372,36 @@ export const AdminPanelView: React.FC<{
                         onClick={async () => {
                           await apiFetch(`/api/admin/bots/${user.id}`, {
                             method: 'PATCH',
-                            body: JSON.stringify({ isActive: !config?.isActive }),
+                            body: JSON.stringify({ isActive: config?.isActive === false }),
                           });
                           loadAll();
                         }}
                         className="px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738]"
                       >
-                        {config?.isActive ? 'Desactivar' : 'Activar'}
+                        {config?.isActive !== false ? 'Desactivar' : 'Activar'}
                       </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setConfirmAction({
-                            title: `Eliminar bot @${user.username}`,
-                            message: 'Se eliminará permanentemente esta cuenta bot y todas sus publicaciones.',
-                            confirmLabel: 'Eliminar bot',
-                            onConfirm: async () => {
-                              await apiFetch(`/api/admin/bots/${user.id}`, { method: 'DELETE' });
-                              setConfirmAction(null);
-                              showNotice(`Bot @${user.username} eliminado.`);
-                              loadAll();
-                            },
-                          })
-                        }
-                        className="p-1.5 rounded-xl bg-[#FFF1F4] text-[#C84361]"
-                        title="Eliminar bot"
-                      >
-                        <Trash2 size={13} />
-                      </button>
+                      {user.role !== 'owner' && user.username !== 'clouw' && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setConfirmAction({
+                              title: `Eliminar bot @${user.username}`,
+                              message: 'Se eliminará permanentemente esta cuenta y todas sus publicaciones.',
+                              confirmLabel: 'Eliminar bot',
+                              onConfirm: async () => {
+                                await apiFetch(`/api/admin/bots/${user.id}`, { method: 'DELETE' });
+                                setConfirmAction(null);
+                                showNotice(`Cuenta @${user.username} eliminada.`);
+                                loadAll();
+                              },
+                            })
+                          }
+                          className="p-1.5 rounded-xl bg-[#FFF1F4] text-[#C84361]"
+                          title="Eliminar bot"
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -1391,7 +1511,7 @@ export const AdminPanelView: React.FC<{
 
           {/* COMPLETE 4-TAB BOT WORKSPACE MODAL */}
           {botWorkspaceTarget && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-sm p-2 sm:p-4 safe-pt safe-pb-keyboard">
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-2 sm:p-4 safe-pt safe-pb-keyboard">
               <div className="w-full max-w-3xl rounded-3xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] shadow-2xl max-h-[92vh] flex flex-col overflow-hidden">
                 {/* Workspace Header */}
                 <div className="px-4 sm:px-5 py-3.5 border-b border-[#E6E0F4] dark:border-[#242133] flex flex-wrap items-center justify-between gap-2 shrink-0">
@@ -1400,30 +1520,35 @@ export const AdminPanelView: React.FC<{
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
                         <h4 className="text-sm font-bold truncate">{botWorkspaceTarget.alias}</h4>
-                        <VerificationBadge isBot badge="bot" size={13} />
+                        <VerificationBadge
+                          badge={botWorkspaceTarget.verificationBadge}
+                          isVerified={botWorkspaceTarget.isVerified}
+                          isBot={botWorkspaceTarget.isBot}
+                          isOfficial={botWorkspaceTarget.isOfficial}
+                          size={13}
+                        />
                         <span className="text-xs text-[#68617F] truncate">@{botWorkspaceTarget.username}</span>
                       </div>
                       <p className="text-[11px] text-[#68617F] dark:text-[#A29BB8]">
-                        Workspace completo · control total sin cerrar tu sesión
+                        Control total de esta cuenta sin cerrar tu sesión de administradora
                       </p>
                     </div>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    {onOpenProfile && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const uname = botWorkspaceTarget.username;
-                          setBotWorkspaceTarget(null);
-                          onClose();
-                          onOpenProfile(uname);
-                        }}
-                        className="px-3 py-1.5 rounded-xl bg-[#8B7EC8] text-white text-xs font-semibold inline-flex items-center gap-1.5"
-                      >
-                        <ExternalLink size={13} />
-                        <span>Entrar a vista del bot</span>
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const target = botWorkspaceTarget;
+                        setActingBot(target);
+                        setBotWorkspaceTarget(null);
+                        onClose();
+                        onOpenProfile?.(target.username);
+                      }}
+                      className="px-3 py-1.5 rounded-xl bg-[#8B7EC8] text-white text-xs font-semibold inline-flex items-center gap-1.5"
+                    >
+                      <ExternalLink size={13} />
+                      <span>Entrar a vista del bot</span>
+                    </button>
                     <button
                       type="button"
                       onClick={() => setBotWorkspaceTarget(null)}
@@ -1437,14 +1562,14 @@ export const AdminPanelView: React.FC<{
                 {/* Sub-tabs */}
                 <div className="px-4 sm:px-5 py-2.5 border-b border-[#E6E0F4] dark:border-[#242133] flex gap-1.5 overflow-x-auto no-scrollbar shrink-0 text-xs">
                   {[
-                    { id: 'profile' as const, label: 'Perfil y Portada', icon: Pencil },
+                    { id: 'profile' as const, label: 'Perfil, Insignias y Color', icon: Pencil },
                     { id: 'posts' as const, label: `Posts (${botPosts.length})`, icon: FileText },
                     {
                       id: 'stories_highlights_notes' as const,
                       label: `Historias, Destacados y Notas (${botStories.length})`,
                       icon: Layers,
                     },
-                    { id: 'social_audit' as const, label: 'Seguidores, Likes y Auditoría', icon: Heart },
+                    { id: 'social_audit' as const, label: 'Seguidores, Comentarios e Interacciones', icon: Heart },
                   ].map((st) => {
                     const Icon = st.icon;
                     return (
@@ -1689,6 +1814,90 @@ export const AdminPanelView: React.FC<{
                         )}
                       </div>
 
+                      {/* Verification Badges & Profile Color/Theme */}
+                      <div className="rounded-2xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] p-3.5 space-y-3">
+                        <p className="text-[11px] font-bold flex items-center gap-1.5">
+                          <BadgeCheck size={13} className="text-[#8B7EC8]" />
+                          <span>Insignias, verificación y personalización visual</span>
+                        </p>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                          <div>
+                            <label className="block text-[11px] font-semibold mb-1">Insignia visible</label>
+                            <select
+                              value={botProfileForm.verificationBadge}
+                              onChange={(e) => {
+                                const val = e.target.value as VerificationBadgeType;
+                                setBotProfileForm({
+                                  ...botProfileForm,
+                                  verificationBadge: val,
+                                  isVerified: val !== 'none',
+                                });
+                              }}
+                              className="w-full rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2"
+                            >
+                              <option value="none">Sin insignia</option>
+                              <option value="bot">Insignia Bot</option>
+                              <option value="official">Insignia Oficial</option>
+                              <option value="verified">Insignia Verificada</option>
+                              <option value="founder">Insignia Fundadora</option>
+                            </select>
+                          </div>
+                          <div>
+                            <label className="block text-[11px] font-semibold mb-1">Etiqueta de verificación</label>
+                            <input
+                              type="text"
+                              value={botProfileForm.verificationCategory}
+                              onChange={(e) =>
+                                setBotProfileForm({ ...botProfileForm, verificationCategory: e.target.value })
+                              }
+                              placeholder="Ej. Noticias CLOUW, Oficial"
+                              className="w-full rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-2"
+                            />
+                          </div>
+                        </div>
+                        <div className="space-y-1.5">
+                          <p className="text-[11px] font-semibold flex items-center gap-1.5">
+                            <Palette size={12} className="text-[#8B7EC8]" />
+                            <span>Color de acento y tema del perfil</span>
+                          </p>
+                          <div className="flex flex-wrap items-center gap-2">
+                            {['#8B7EC8', '#3B82F6', '#EC4899', '#34D399', '#F59E0B', '#6366F1'].map((hex) => (
+                              <button
+                                key={hex}
+                                type="button"
+                                onClick={() => setBotProfileForm({ ...botProfileForm, profileAccentColor: hex })}
+                                className={`w-6 h-6 rounded-full border-2 ${
+                                  botProfileForm.profileAccentColor === hex
+                                    ? 'border-[#191625] dark:border-white scale-110'
+                                    : 'border-transparent'
+                                }`}
+                                style={{ backgroundColor: hex }}
+                                aria-label={`Color ${hex}`}
+                              />
+                            ))}
+                            <input
+                              type="color"
+                              value={botProfileForm.profileAccentColor}
+                              onChange={(e) =>
+                                setBotProfileForm({ ...botProfileForm, profileAccentColor: e.target.value })
+                              }
+                              className="w-7 h-7 rounded border-0 bg-transparent cursor-pointer"
+                            />
+                            <select
+                              value={botProfileForm.profileTheme}
+                              onChange={(e) => setBotProfileForm({ ...botProfileForm, profileTheme: e.target.value })}
+                              className="ml-auto rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] px-2.5 py-1.5"
+                            >
+                              <option value="default">Tema: Base</option>
+                              <option value="lavender">Tema: Lavanda</option>
+                              <option value="sky">Tema: Cielo</option>
+                              <option value="rose">Tema: Rosa</option>
+                              <option value="midnight">Tema: Noche</option>
+                            </select>
+                          </div>
+                        </div>
+                      </div>
+
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         <input
                           type="text"
@@ -1721,7 +1930,15 @@ export const AdminPanelView: React.FC<{
                             checked={botProfileForm.isActive}
                             onChange={(e) => setBotProfileForm({ ...botProfileForm, isActive: e.target.checked })}
                           />
-                          <span>Bot activo</span>
+                          <span>Cuenta activa</span>
+                        </label>
+                        <label className="flex items-center gap-2 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={botProfileForm.isVerified}
+                            onChange={(e) => setBotProfileForm({ ...botProfileForm, isVerified: e.target.checked })}
+                          />
+                          <span>Verificada</span>
                         </label>
                         <label className="flex items-center gap-2 cursor-pointer">
                           <input
@@ -2391,32 +2608,61 @@ export const AdminPanelView: React.FC<{
                         )}
                       </section>
 
-                      {/* 2. HIGHLIGHTS */}
+                      {/* 2. HIGHLIGHTS (Create & Edit) */}
                       <section className="space-y-3 pt-4 border-t border-[#E6E0F4] dark:border-[#242133]">
-                        <h5 className="font-bold flex items-center gap-1.5">
-                          <Star size={14} className="text-[#8B7EC8]" />
-                          <span>Historias destacadas ({botHighlights.length})</span>
-                        </h5>
+                        <div className="flex items-center justify-between">
+                          <h5 className="font-bold flex items-center gap-1.5">
+                            <Star size={14} className="text-[#8B7EC8]" />
+                            <span>Historias destacadas ({botHighlights.length})</span>
+                          </h5>
+                          {editingBotHlId && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingBotHlId(null);
+                                setBotHlTitle('');
+                                setBotHlCover('');
+                                setBotHlStoryIds([]);
+                                setBotHlVisibility('public');
+                                setBotHlMusic(null);
+                              }}
+                              className="text-[11px] font-semibold text-[#C84361]"
+                            >
+                              Cancelar edición
+                            </button>
+                          )}
+                        </div>
                         <form
                           onSubmit={async (e) => {
                             e.preventDefault();
                             if (!botHlTitle.trim() || !botHlCover) return;
                             try {
-                              await apiFetch(`/api/admin/bots/${botWorkspaceTarget.id}/highlights`, {
-                                method: 'POST',
-                                body: JSON.stringify({
-                                  title: botHlTitle,
-                                  coverUrl: botHlCover,
-                                  storyIds: botHlStoryIds,
-                                  visibility: botHlVisibility,
-                                  ...(botHlMusic || {}),
-                                }),
-                              });
+                              const payload = {
+                                title: botHlTitle,
+                                coverUrl: botHlCover,
+                                storyIds: botHlStoryIds,
+                                visibility: botHlVisibility,
+                                ...(botHlMusic || {}),
+                              };
+                              if (editingBotHlId) {
+                                await apiFetch(`/api/admin/highlights/${editingBotHlId}`, {
+                                  method: 'PATCH',
+                                  body: JSON.stringify(payload),
+                                });
+                                showNotice('Destacado del bot actualizado.');
+                              } else {
+                                await apiFetch(`/api/admin/bots/${botWorkspaceTarget.id}/highlights`, {
+                                  method: 'POST',
+                                  body: JSON.stringify(payload),
+                                });
+                                showNotice('Destacado del bot creado.');
+                              }
+                              setEditingBotHlId(null);
                               setBotHlTitle('');
                               setBotHlCover('');
                               setBotHlStoryIds([]);
+                              setBotHlVisibility('public');
                               setBotHlMusic(null);
-                              showNotice('Destacado del bot creado.');
                               await openBotWorkspace(botWorkspaceTarget, undefined, 'stories_highlights_notes');
                             } catch (err: any) {
                               showError(err.message);
@@ -2450,7 +2696,7 @@ export const AdminPanelView: React.FC<{
                             )}
                             <label className="px-3 py-2 rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] cursor-pointer inline-flex items-center gap-1.5">
                               <Crop size={13} className="text-[#8B7EC8]" />
-                              <span>{botHlCover ? 'Cambiar portada' : 'Subir y recortar portada'}</span>
+                              <span>{botHlCover ? 'Cambiar y recortar portada' : 'Subir y recortar portada'}</span>
                               <input
                                 type="file"
                                 accept="image/*"
@@ -2510,7 +2756,7 @@ export const AdminPanelView: React.FC<{
                             disabled={!botHlTitle.trim() || !botHlCover}
                             className="px-4 py-2 rounded-xl bg-[#8B7EC8] text-white font-semibold disabled:opacity-50"
                           >
-                            Crear destacado
+                            {editingBotHlId ? 'Guardar cambios del destacado' : 'Crear destacado'}
                           </button>
                         </form>
 
@@ -2540,24 +2786,52 @@ export const AdminPanelView: React.FC<{
                                     )}
                                   </div>
                                 </div>
-                                <button
-                                  type="button"
-                                  onClick={async () => {
-                                    await apiFetch(`/api/admin/highlights/${hl.id}`, { method: 'DELETE' });
-                                    showNotice('Destacado eliminado.');
-                                    await openBotWorkspace(botWorkspaceTarget, undefined, 'stories_highlights_notes');
-                                  }}
-                                  className="px-2.5 py-1.5 rounded-xl bg-[#FFF1F4] text-[#C84361] shrink-0"
-                                >
-                                  Eliminar
-                                </button>
+                                <div className="flex items-center gap-1.5 shrink-0">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setEditingBotHlId(hl.id);
+                                      setBotHlTitle(hl.title);
+                                      setBotHlCover(hl.coverUrl);
+                                      setBotHlStoryIds((hl.stories || []).map((s) => s.id));
+                                      setBotHlVisibility((hl.visibility as any) || 'public');
+                                      setBotHlMusic(
+                                        hl.musicTitle && hl.musicPreviewUrl
+                                          ? {
+                                              musicTitle: hl.musicTitle,
+                                              musicArtist: hl.musicArtist || '',
+                                              musicPreviewUrl: hl.musicPreviewUrl,
+                                              musicCoverUrl: hl.musicCoverUrl || '',
+                                              musicStartSec: hl.musicStartSec ?? 0,
+                                              musicDurationSec: hl.musicDurationSec ?? 15,
+                                            }
+                                          : null
+                                      );
+                                    }}
+                                    className="px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] inline-flex items-center gap-1"
+                                  >
+                                    <Pencil size={12} />
+                                    <span>Editar</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={async () => {
+                                      await apiFetch(`/api/admin/highlights/${hl.id}`, { method: 'DELETE' });
+                                      showNotice('Destacado eliminado.');
+                                      await openBotWorkspace(botWorkspaceTarget, undefined, 'stories_highlights_notes');
+                                    }}
+                                    className="px-2.5 py-1.5 rounded-xl bg-[#FFF1F4] text-[#C84361]"
+                                  >
+                                    Eliminar
+                                  </button>
+                                </div>
                               </div>
                             ))}
                           </div>
                         )}
                       </section>
 
-                      {/* 3. NOTES */}
+                      {/* 3. NOTES (Photos + Animated GIFs + Music) */}
                       <section className="space-y-3 pt-4 border-t border-[#E6E0F4] dark:border-[#242133]">
                         <h5 className="font-bold flex items-center gap-1.5">
                           <Music size={14} className="text-[#8B7EC8]" />
@@ -2575,11 +2849,16 @@ export const AdminPanelView: React.FC<{
                                   bgColor: botNoteBg,
                                   textColor: preset.text,
                                   fontStyle: botNoteFont,
+                                  gifUrl: botNoteGif || null,
+                                  mediaType: botNoteGif ? botNoteMediaType : null,
                                   hours: botNoteHours,
                                   ...(botNoteMusic || {}),
                                 }),
                               });
                               setBotNoteContent('');
+                              setBotNoteGif('');
+                              setBotNoteMediaType('gif');
+                              setShowBotNoteGifPicker(false);
                               setBotNoteMusic(null);
                               showNotice('Nota del bot publicada.');
                               await openBotWorkspace(botWorkspaceTarget, undefined, 'stories_highlights_notes');
@@ -2594,9 +2873,100 @@ export const AdminPanelView: React.FC<{
                             maxLength={140}
                             value={botNoteContent}
                             onChange={(e) => setBotNoteContent(e.target.value)}
-                            placeholder="Texto breve de la nota (hasta 140 caracteres)..."
+                            placeholder="Texto breve de la nota (hasta 140 caracteres, soporta emojis)..."
                             className="w-full rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] p-2.5"
                           />
+                          {botNoteGif && (
+                            <div className="flex items-center gap-3 bg-white dark:bg-[#14131C] p-2 rounded-xl border border-[#E6E0F4] dark:border-[#2A2738]">
+                              <img src={resolveMediaUrl(botNoteGif)} alt="Nota" className="w-12 h-12 rounded-lg object-cover" />
+                              <span className="text-[11px] font-medium flex-1">
+                                {botNoteMediaType === 'gif' ? 'GIF animado adjunto' : 'Foto adjunta'}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setBotNoteGif('')}
+                                className="text-[11px] text-[#C84361] font-semibold"
+                              >
+                                Quitar
+                              </button>
+                            </div>
+                          )}
+                          <div className="flex flex-wrap items-center gap-2">
+                            <label className="px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] cursor-pointer inline-flex items-center gap-1.5 text-[11px] font-medium">
+                              <ImagePlus size={13} className="text-[#8B7EC8]" />
+                              <span>Subir foto o GIF</span>
+                              <input
+                                type="file"
+                                accept="image/*,image/gif"
+                                className="hidden"
+                                onChange={async (e) => {
+                                  const f = e.target.files?.[0];
+                                  if (!f) return;
+                                  const up = await uploadMediaFile(f);
+                                  setBotNoteGif(up.url);
+                                  setBotNoteMediaType(up.mediaType === 'gif' ? 'gif' : 'image');
+                                  e.target.value = '';
+                                }}
+                              />
+                            </label>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                const next = !showBotNoteGifPicker;
+                                setShowBotNoteGifPicker(next);
+                                if (next) {
+                                  const res = await apiFetch<{ gifs: any[] }>(
+                                    `/api/gifs/search?q=${encodeURIComponent(botNoteGifQuery || 'clouds')}`
+                                  );
+                                  setBotNoteGifResults(res.gifs || []);
+                                }
+                              }}
+                              className="px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] text-[11px] font-bold"
+                            >
+                              Buscar GIF animado
+                            </button>
+                          </div>
+                          {showBotNoteGifPicker && (
+                            <div className="rounded-xl bg-white dark:bg-[#14131C] p-2.5 border border-[#E6E0F4] dark:border-[#2A2738] space-y-2">
+                              <div className="flex gap-1.5">
+                                <input
+                                  type="text"
+                                  value={botNoteGifQuery}
+                                  onChange={(e) => setBotNoteGifQuery(e.target.value)}
+                                  placeholder="Buscar GIF..."
+                                  className="flex-1 rounded-lg bg-[#F7F5FC] dark:bg-[#191724] px-2.5 py-1 text-xs"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    const res = await apiFetch<{ gifs: any[] }>(
+                                      `/api/gifs/search?q=${encodeURIComponent(botNoteGifQuery || 'clouds')}`
+                                    );
+                                    setBotNoteGifResults(res.gifs || []);
+                                  }}
+                                  className="px-2.5 py-1 rounded-lg bg-[#8B7EC8] text-white text-xs font-semibold"
+                                >
+                                  Buscar
+                                </button>
+                              </div>
+                              <div className="grid grid-cols-4 gap-1.5 max-h-32 overflow-y-auto">
+                                {botNoteGifResults.map((g) => (
+                                  <button
+                                    key={g.id}
+                                    type="button"
+                                    onClick={() => {
+                                      setBotNoteGif(g.url);
+                                      setBotNoteMediaType('gif');
+                                      setShowBotNoteGifPicker(false);
+                                    }}
+                                    className="aspect-square rounded-lg overflow-hidden"
+                                  >
+                                    <img src={g.previewUrl} alt="GIF" className="w-full h-full object-cover" />
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+                          )}
                           <div className="flex flex-wrap items-center gap-2">
                             {NOTE_COLORS.map((c) => (
                               <button
@@ -2643,18 +3013,23 @@ export const AdminPanelView: React.FC<{
                             key={n.id}
                             className="rounded-2xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] p-3 flex items-center justify-between gap-3"
                           >
-                            <div className="min-w-0 space-y-1">
-                              <p className="font-medium">{n.content || '(Nota musical)'}</p>
-                              {n.musicTitle && (
-                                <MusicBadgePlayer
-                                  title={n.musicTitle}
-                                  artist={n.musicArtist}
-                                  previewUrl={n.musicPreviewUrl}
-                                  coverUrl={n.musicCoverUrl}
-                                  startSec={n.musicStartSec}
-                                  durationSec={n.musicDurationSec}
-                                />
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              {n.gifUrl && (
+                                <img src={resolveMediaUrl(n.gifUrl)} alt="" className="w-10 h-10 rounded-lg object-cover shrink-0" />
                               )}
+                              <div className="min-w-0 space-y-1">
+                                <p className="font-medium">{n.content || (n.mediaType === 'gif' ? 'GIF animado' : 'Foto en nota')}</p>
+                                {n.musicTitle && (
+                                  <MusicBadgePlayer
+                                    title={n.musicTitle}
+                                    artist={n.musicArtist}
+                                    previewUrl={n.musicPreviewUrl}
+                                    coverUrl={n.musicCoverUrl}
+                                    startSec={n.musicStartSec}
+                                    durationSec={n.musicDurationSec}
+                                  />
+                                )}
+                              </div>
                             </div>
                             <button
                               type="button"
@@ -2672,15 +3047,25 @@ export const AdminPanelView: React.FC<{
                       </section>
                     </div>
                   ) : (
-                    /* TAB 4: FOLLOWERS, LIKES & AUDIT */
+                    /* TAB 4: FOLLOWERS, COMMENTS, INTERACTIONS & AUDIT */
                     <div className="space-y-6">
-                      {/* Follow & Follower Management */}
+                      {/* Follow & Follower Management with User Search */}
                       <section className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div className="rounded-2xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] p-3.5 space-y-2.5">
                           <p className="font-bold flex items-center gap-1.5">
                             <UserPlus size={14} className="text-[#8B7EC8]" />
                             <span>Hacer que @{botWorkspaceTarget.username} siga a alguien</span>
                           </p>
+                          <div className="relative">
+                            <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#68617F]" />
+                            <input
+                              type="text"
+                              value={followUserQuery}
+                              onChange={(e) => setFollowUserQuery(e.target.value)}
+                              placeholder="Buscar cuenta CLOUW..."
+                              className="w-full rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] pl-8 pr-3 py-1.5 text-xs"
+                            />
+                          </div>
                           <select
                             value={followTargetUserId}
                             onChange={(e) => setFollowTargetUserId(Number(e.target.value))}
@@ -2688,7 +3073,13 @@ export const AdminPanelView: React.FC<{
                           >
                             <option value={0}>Seleccionar cuenta...</option>
                             {usersList
-                              .filter((u) => u.id !== botWorkspaceTarget.id)
+                              .filter(
+                                (u) =>
+                                  u.id !== botWorkspaceTarget.id &&
+                                  (!followUserQuery.trim() ||
+                                    u.username.toLowerCase().includes(followUserQuery.toLowerCase()) ||
+                                    u.alias.toLowerCase().includes(followUserQuery.toLowerCase()))
+                              )
                               .map((u) => (
                                 <option key={u.id} value={u.id}>
                                   @{u.username} ({u.alias}) {u.isBot ? '· Bot' : ''}
@@ -2734,6 +3125,16 @@ export const AdminPanelView: React.FC<{
                             <Users size={14} className="text-[#8B7EC8]" />
                             <span>Asignar seguidor a @{botWorkspaceTarget.username}</span>
                           </p>
+                          <div className="relative">
+                            <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#68617F]" />
+                            <input
+                              type="text"
+                              value={followerUserQuery}
+                              onChange={(e) => setFollowerUserQuery(e.target.value)}
+                              placeholder="Buscar seguidor o bot..."
+                              className="w-full rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] pl-8 pr-3 py-1.5 text-xs"
+                            />
+                          </div>
                           <select
                             value={assignFollowerUserId}
                             onChange={(e) => setAssignFollowerUserId(Number(e.target.value))}
@@ -2741,7 +3142,13 @@ export const AdminPanelView: React.FC<{
                           >
                             <option value={0}>Seleccionar bot o cuenta...</option>
                             {usersList
-                              .filter((u) => u.id !== botWorkspaceTarget.id)
+                              .filter(
+                                (u) =>
+                                  u.id !== botWorkspaceTarget.id &&
+                                  (!followerUserQuery.trim() ||
+                                    u.username.toLowerCase().includes(followerUserQuery.toLowerCase()) ||
+                                    u.alias.toLowerCase().includes(followerUserQuery.toLowerCase()))
+                              )
                               .map((u) => (
                                 <option key={u.id} value={u.id}>
                                   @{u.username} ({u.alias}) {u.isBot ? '· Bot' : ''}
@@ -2871,12 +3278,77 @@ export const AdminPanelView: React.FC<{
                         </div>
                       </section>
 
-                      {/* Bot Likes Manager on Community Posts */}
+                      {/* Reply to Comments on Bot Posts */}
+                      <section className="space-y-2.5 pt-3 border-t border-[#E6E0F4] dark:border-[#242133]">
+                        <h5 className="font-bold flex items-center gap-1.5">
+                          <MessageCircle size={14} className="text-[#8B7EC8]" />
+                          <span>Responder comentarios en publicaciones de @{botWorkspaceTarget.username} ({botPostComments.length})</span>
+                        </h5>
+                        {botPostComments.length === 0 ? (
+                          <p className="text-[11px] text-[#68617F]">Aún no hay comentarios en sus publicaciones.</p>
+                        ) : (
+                          <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+                            {botPostComments.map((cm) => {
+                              const draftKey = `reply_${cm.id}`;
+                              return (
+                                <div
+                                  key={cm.id}
+                                  className="rounded-2xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] p-2.5 space-y-2"
+                                >
+                                  <div className="flex items-start justify-between gap-2">
+                                    <div className="min-w-0">
+                                      <p className="font-semibold text-[11px]">
+                                        @{cm.author?.username || 'usuario'} · Post #{cm.postId}
+                                      </p>
+                                      <p className="text-xs break-words">{cm.content}</p>
+                                    </div>
+                                  </div>
+                                  <div className="flex gap-1.5">
+                                    <input
+                                      type="text"
+                                      value={botCommentDrafts[draftKey] || ''}
+                                      onChange={(e) =>
+                                        setBotCommentDrafts((prev) => ({ ...prev, [draftKey]: e.target.value }))
+                                      }
+                                      placeholder={`Responder como @${botWorkspaceTarget.username}...`}
+                                      className="flex-1 rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] px-2.5 py-1.5 text-xs"
+                                    />
+                                    <button
+                                      type="button"
+                                      disabled={!botCommentDrafts[draftKey]?.trim()}
+                                      onClick={async () => {
+                                        const text = (botCommentDrafts[draftKey] || '').trim();
+                                        if (!text) return;
+                                        await apiFetch(`/api/admin/bots/${botWorkspaceTarget.id}/comments`, {
+                                          method: 'POST',
+                                          body: JSON.stringify({
+                                            postId: cm.postId,
+                                            parentCommentId: cm.id,
+                                            content: text,
+                                          }),
+                                        });
+                                        setBotCommentDrafts((prev) => ({ ...prev, [draftKey]: '' }));
+                                        showNotice('Respuesta publicada como bot.');
+                                        await openBotWorkspace(botWorkspaceTarget, undefined, 'social_audit');
+                                      }}
+                                      className="px-3 py-1.5 rounded-xl bg-[#8B7EC8] text-white text-xs font-semibold disabled:opacity-50"
+                                    >
+                                      Responder
+                                    </button>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </section>
+
+                      {/* Bot Likes, Reposts & Comments on Community Posts */}
                       <section className="space-y-2.5 pt-3 border-t border-[#E6E0F4] dark:border-[#242133]">
                         <div className="flex items-center justify-between">
                           <h5 className="font-bold flex items-center gap-1.5">
                             <Heart size={14} className="text-[#C84361]" />
-                            <span>Likes de @{botWorkspaceTarget.username} en publicaciones</span>
+                            <span>Likes, Reposts y Comentarios de @{botWorkspaceTarget.username}</span>
                           </h5>
                           <button
                             type="button"
@@ -2886,49 +3358,109 @@ export const AdminPanelView: React.FC<{
                             {loadingRecentPosts ? 'Cargando...' : 'Actualizar lista'}
                           </button>
                         </div>
-                        <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+                        <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
                           {recentCommunityPosts.map((rp) => {
                             const liked = botLikedPostIds.includes(rp.id);
+                            const reposted = botRepostedPostIds.includes(rp.id);
+                            const cKey = `post_${rp.id}`;
                             return (
                               <div
                                 key={rp.id}
-                                className="rounded-2xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] p-2.5 flex items-center justify-between gap-3"
+                                className="rounded-2xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] p-2.5 space-y-2"
                               >
-                                <div className="flex items-center gap-2.5 min-w-0">
-                                  <img src={resolveMediaUrl(rp.mediaUrl)} alt="" className="w-11 h-11 rounded-xl object-cover shrink-0" />
-                                  <div className="min-w-0">
-                                    <p className="font-semibold truncate">
-                                      @{rp.author?.username || 'usuario'} · {rp.likesCount} me gusta
-                                    </p>
-                                    <p className="text-[11px] text-[#68617F] truncate">{rp.caption || '(Sin texto)'}</p>
+                                <div className="flex items-center justify-between gap-3">
+                                  <div className="flex items-center gap-2.5 min-w-0">
+                                    <img src={resolveMediaUrl(rp.mediaUrl)} alt="" className="w-11 h-11 rounded-xl object-cover shrink-0" />
+                                    <div className="min-w-0">
+                                      <p className="font-semibold truncate">
+                                        @{rp.author?.username || 'usuario'} · {rp.likesCount} likes · {rp.repostsCount} reposts
+                                      </p>
+                                      <p className="text-[11px] text-[#68617F] truncate">{rp.caption || '(Sin texto)'}</p>
+                                    </div>
+                                  </div>
+                                  <div className="flex items-center gap-1.5 shrink-0">
+                                    <button
+                                      type="button"
+                                      onClick={async () => {
+                                        const res = await apiFetch<{ liked: boolean; likesCount: number }>(
+                                          `/api/admin/bots/${botWorkspaceTarget.id}/likes`,
+                                          { method: 'POST', body: JSON.stringify({ postId: rp.id }) }
+                                        );
+                                        setBotLikedPostIds((prev) =>
+                                          res.liked ? [...new Set([...prev, rp.id])] : prev.filter((id) => id !== rp.id)
+                                        );
+                                        setRecentCommunityPosts((prev) =>
+                                          prev.map((item) =>
+                                            item.id === rp.id ? { ...item, likesCount: res.likesCount } : item
+                                          )
+                                        );
+                                        showNotice(res.liked ? 'Like automatizado registrado.' : 'Like retirado.');
+                                      }}
+                                      className={`px-2.5 py-1.5 rounded-xl font-semibold inline-flex items-center gap-1 ${
+                                        liked
+                                          ? 'bg-[#C84361] text-white'
+                                          : 'bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738]'
+                                      }`}
+                                    >
+                                      <Heart size={12} fill={liked ? 'currentColor' : 'none'} />
+                                      <span>{liked ? 'Con like' : 'Like'}</span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={async () => {
+                                        const res = await apiFetch<{ reposted: boolean; repostsCount: number }>(
+                                          `/api/admin/bots/${botWorkspaceTarget.id}/reposts`,
+                                          { method: 'POST', body: JSON.stringify({ postId: rp.id }) }
+                                        );
+                                        setBotRepostedPostIds((prev) =>
+                                          res.reposted ? [...new Set([...prev, rp.id])] : prev.filter((id) => id !== rp.id)
+                                        );
+                                        setRecentCommunityPosts((prev) =>
+                                          prev.map((item) =>
+                                            item.id === rp.id ? { ...item, repostsCount: res.repostsCount } : item
+                                          )
+                                        );
+                                        showNotice(res.reposted ? 'Repost automatizado registrado.' : 'Repost retirado.');
+                                      }}
+                                      className={`px-2.5 py-1.5 rounded-xl font-semibold inline-flex items-center gap-1 ${
+                                        reposted
+                                          ? 'bg-[#8B7EC8] text-white'
+                                          : 'bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738]'
+                                      }`}
+                                    >
+                                      <Repeat2 size={12} />
+                                      <span>{reposted ? 'Reposteado' : 'Repostear'}</span>
+                                    </button>
                                   </div>
                                 </div>
-                                <button
-                                  type="button"
-                                  onClick={async () => {
-                                    const res = await apiFetch<{ liked: boolean; likesCount: number }>(
-                                      `/api/admin/bots/${botWorkspaceTarget.id}/likes`,
-                                      { method: 'POST', body: JSON.stringify({ postId: rp.id }) }
-                                    );
-                                    setBotLikedPostIds((prev) =>
-                                      res.liked ? [...new Set([...prev, rp.id])] : prev.filter((id) => id !== rp.id)
-                                    );
-                                    setRecentCommunityPosts((prev) =>
-                                      prev.map((item) =>
-                                        item.id === rp.id ? { ...item, likesCount: res.likesCount } : item
-                                      )
-                                    );
-                                    showNotice(res.liked ? 'Like automatizado registrado.' : 'Like automatizado retirado.');
-                                  }}
-                                  className={`px-3 py-1.5 rounded-xl font-semibold inline-flex items-center gap-1 shrink-0 ${
-                                    liked
-                                      ? 'bg-[#C84361] text-white'
-                                      : 'bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738]'
-                                  }`}
-                                >
-                                  <Heart size={12} fill={liked ? 'currentColor' : 'none'} />
-                                  <span>{liked ? 'Con like' : 'Dar like'}</span>
-                                </button>
+                                <div className="flex gap-1.5">
+                                  <input
+                                    type="text"
+                                    value={botCommentDrafts[cKey] || ''}
+                                    onChange={(e) =>
+                                      setBotCommentDrafts((prev) => ({ ...prev, [cKey]: e.target.value }))
+                                    }
+                                    placeholder={`Comentar como @${botWorkspaceTarget.username}...`}
+                                    className="flex-1 rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] px-2.5 py-1 text-xs"
+                                  />
+                                  <button
+                                    type="button"
+                                    disabled={!botCommentDrafts[cKey]?.trim()}
+                                    onClick={async () => {
+                                      const text = (botCommentDrafts[cKey] || '').trim();
+                                      if (!text) return;
+                                      await apiFetch(`/api/admin/bots/${botWorkspaceTarget.id}/comments`, {
+                                        method: 'POST',
+                                        body: JSON.stringify({ postId: rp.id, content: text }),
+                                      });
+                                      setBotCommentDrafts((prev) => ({ ...prev, [cKey]: '' }));
+                                      showNotice('Comentario publicado como bot.');
+                                    }}
+                                    className="px-2.5 py-1 rounded-xl bg-[#8B7EC8] text-white text-xs font-semibold disabled:opacity-50"
+                                  >
+                                    Comentar
+                                  </button>
+                                </div>
                               </div>
                             );
                           })}
@@ -3030,6 +3562,481 @@ export const AdminPanelView: React.FC<{
                   Guardar como borrador (requiere aprobación)
                 </button>
               </form>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* TAB 3B: INTERACCIONES BOT (Dedicated Seguidores, Likes, Reposts & Historial) */}
+      {tab === 'bot_interactions' && (
+        <div className="space-y-5">
+          <div className="rounded-3xl bg-[#F7F5FC] dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#242133] p-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-bold flex items-center gap-1.5">
+                <Sparkles size={16} className="text-[#8B7EC8]" />
+                <span>Interacciones BOT</span>
+              </h3>
+              <p className="text-xs text-[#68617F] dark:text-[#A29BB8] mt-0.5">
+                Administra seguidores, likes y reposts con cuentas bot seleccionadas o por cantidad, y revierte cualquier lote en un clic.
+              </p>
+            </div>
+            <div className="flex gap-1.5 overflow-x-auto no-scrollbar text-xs">
+              {[
+                { id: 'follow' as const, label: 'Seguidores', icon: UserPlus },
+                { id: 'like' as const, label: 'Likes', icon: Heart },
+                { id: 'repost' as const, label: 'Reposts', icon: Repeat2 },
+                { id: 'history' as const, label: `Historial (${biHistory.length})`, icon: History },
+              ].map((st) => {
+                const Icon = st.icon;
+                return (
+                  <button
+                    key={st.id}
+                    type="button"
+                    onClick={() => {
+                      setBiSubTab(st.id);
+                      if (st.id === 'history') loadBotInteractionHistory();
+                    }}
+                    className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl font-semibold whitespace-nowrap ${
+                      biSubTab === st.id
+                        ? 'bg-[#8B7EC8] text-white'
+                        : 'bg-white dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738]'
+                    }`}
+                  >
+                    <Icon size={13} />
+                    <span>{st.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {biSubTab === 'history' ? (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h4 className="text-xs font-semibold text-[#68617F]">Lotes registrados ({biHistory.length})</h4>
+                <button
+                  type="button"
+                  onClick={loadBotInteractionHistory}
+                  className="px-3 py-1.5 rounded-xl bg-[#F7F5FC] dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] text-xs font-medium"
+                >
+                  Actualizar historial
+                </button>
+              </div>
+              {biHistory.length === 0 ? (
+                <div className="py-10 text-center rounded-2xl bg-[#F7F5FC] dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#242133] text-xs text-[#68617F]">
+                  No hay lotes de interacciones BOT registrados aún.
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  {biHistory.map((batch) => (
+                    <div
+                      key={batch.id}
+                      className="rounded-2xl bg-[#F7F5FC] dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#242133] p-4 flex flex-wrap items-center justify-between gap-3 text-xs"
+                    >
+                      <div className="flex items-center gap-3 min-w-0 flex-1">
+                        {batch.targetPost?.mediaUrl ? (
+                          <img src={resolveMediaUrl(batch.targetPost.mediaUrl)} alt="" className="w-12 h-12 rounded-xl object-cover shrink-0" />
+                        ) : (
+                          <UserAvatar user={batch.targetUser} size="md" />
+                        )}
+                        <div className="min-w-0 space-y-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="px-2 py-0.5 rounded-lg bg-[#8B7EC8]/15 text-[#8B7EC8] font-bold">
+                              {batch.actionType === 'follow'
+                                ? 'Seguidores'
+                                : batch.actionType === 'like'
+                                  ? 'Likes'
+                                  : 'Reposts'}
+                            </span>
+                            <span
+                              className={`px-2 py-0.5 rounded-lg font-semibold ${
+                                batch.mode === 'add' ? 'bg-[#E3F7F0] text-[#126E4D]' : 'bg-[#FFF1F4] text-[#C84361]'
+                              }`}
+                            >
+                              {batch.mode === 'add' ? `+${batch.count} agregados` : `-${batch.count} retirados`}
+                            </span>
+                            {batch.targetUser && <span className="font-semibold">@{batch.targetUser.username}</span>}
+                            {batch.revertedAt && (
+                              <span className="px-2 py-0.5 rounded-lg bg-black/10 dark:bg-white/10 text-[#68617F] font-semibold">
+                                Revertido
+                              </span>
+                            )}
+                          </div>
+                          {batch.targetPost?.caption && (
+                            <p className="text-[11px] text-[#68617F] truncate">{batch.targetPost.caption}</p>
+                          )}
+                          <div className="flex flex-wrap gap-1 pt-0.5">
+                            {(batch.bots || []).slice(0, 6).map((b) => (
+                              <span
+                                key={b.id}
+                                className="px-2 py-0.5 rounded-full bg-white dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] text-[10px]"
+                              >
+                                @{b.username}
+                              </span>
+                            ))}
+                            {(batch.bots || []).length > 6 && (
+                              <span className="text-[10px] text-[#68617F]">+{(batch.bots || []).length - 6} más</span>
+                            )}
+                            {(batch.boostDelta || 0) > 0 && (
+                              <span className="px-2 py-0.5 rounded-full bg-[#EFEBF9] text-[#8B7EC8] font-semibold text-[10px]">
+                                +{batch.boostDelta?.toLocaleString('es-ES')} impulso automático
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="text-[11px] text-[#68617F]">
+                          {new Date(batch.createdAt).toLocaleString('es-ES')}
+                        </span>
+                        {!batch.revertedAt && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setConfirmAction({
+                                title: 'Revertir lote de interacciones',
+                                message: `Se revertirán las ${batch.count} interacciones realizadas en este lote.`,
+                                confirmLabel: 'Revertir ahora',
+                                onConfirm: async () => {
+                                  await apiFetch(`/api/admin/bot-interactions/batches/${batch.id}/revert`, {
+                                    method: 'POST',
+                                  });
+                                  setConfirmAction(null);
+                                  showNotice('Lote de interacciones revertido correctamente.');
+                                  await loadBotInteractionHistory();
+                                  await loadAll();
+                                  if (biSelectedPost) await loadPostBotInspector(biSelectedPost.id);
+                                },
+                              })
+                            }
+                            className="px-3 py-1.5 rounded-xl bg-[#FFF1F4] text-[#C84361] font-semibold inline-flex items-center gap-1"
+                          >
+                            <Undo2 size={12} />
+                            <span>Revertir</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
+              {/* Left Column: Target Account & Optional Post Picker */}
+              <div className="space-y-4">
+                <div className="rounded-2xl bg-[#F7F5FC] dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#242133] p-4 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h4 className="font-bold">1. Cuenta objetivo</h4>
+                    {biTargetUser && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBiTargetUser(null);
+                          setBiTargetPosts([]);
+                          setBiSelectedPost(null);
+                          setBiPostInspector(null);
+                        }}
+                        className="text-[11px] text-[#8B7EC8] font-semibold"
+                      >
+                        Cambiar cuenta
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="relative">
+                    <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#68617F]" />
+                    <input
+                      type="text"
+                      value={biUserQuery}
+                      onChange={(e) => setBiUserQuery(e.target.value)}
+                      placeholder="Buscar cualquier cuenta de CLOUW..."
+                      className="w-full rounded-xl bg-white dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] pl-9 pr-3 py-2 text-xs"
+                    />
+                  </div>
+
+                  {biTargetUser ? (
+                    <div className="flex items-center justify-between p-2.5 rounded-xl bg-white dark:bg-[#191724] border border-[#8B7EC8]">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <UserAvatar user={biTargetUser} size="sm" />
+                        <div className="min-w-0">
+                          <p className="font-semibold truncate">{biTargetUser.alias}</p>
+                          <p className="text-[11px] text-[#68617F] truncate">@{biTargetUser.username}</p>
+                        </div>
+                      </div>
+                      <span className="px-2 py-0.5 rounded-lg bg-[#8B7EC8]/15 text-[#8B7EC8] font-semibold text-[10px]">
+                        Seleccionada
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="space-y-1.5 max-h-52 overflow-y-auto">
+                      {usersList
+                        .filter(
+                          (u) =>
+                            !biUserQuery.trim() ||
+                            u.username.toLowerCase().includes(biUserQuery.toLowerCase()) ||
+                            u.alias.toLowerCase().includes(biUserQuery.toLowerCase())
+                        )
+                        .slice(0, 20)
+                        .map((u) => (
+                          <button
+                            key={u.id}
+                            type="button"
+                            onClick={() => {
+                              setBiTargetUser(u);
+                              setBiSelectedPost(null);
+                              setBiPostInspector(null);
+                              if (biSubTab === 'like' || biSubTab === 'repost') {
+                                loadTargetUserPosts(u.id);
+                              }
+                            }}
+                            className="w-full flex items-center justify-between p-2 rounded-xl bg-white dark:bg-[#191724] hover:border-[#8B7EC8] border border-transparent text-left"
+                          >
+                            <div className="flex items-center gap-2 min-w-0">
+                              <UserAvatar user={u} size="xs" />
+                              <div className="min-w-0">
+                                <span className="font-semibold">{u.alias}</span>{' '}
+                                <span className="text-[#68617F]">@{u.username}</span>
+                              </div>
+                            </div>
+                            <span className="text-[11px] text-[#68617F]">{u.followersCount} seg.</span>
+                          </button>
+                        ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Post selector for Likes & Reposts */}
+                {(biSubTab === 'like' || biSubTab === 'repost') && (
+                  <div className="rounded-2xl bg-[#F7F5FC] dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#242133] p-4 space-y-3">
+                    <h4 className="font-bold">
+                      2. Publicación objetivo{' '}
+                      {biTargetUser ? `de @${biTargetUser.username}` : '(recientes en CLOUW)'}
+                    </h4>
+                    <div className="space-y-2 max-h-64 overflow-y-auto">
+                      {(biTargetUser ? biTargetPosts : recentCommunityPosts).map((p) => {
+                        const selected = biSelectedPost?.id === p.id;
+                        return (
+                          <button
+                            key={p.id}
+                            type="button"
+                            onClick={() => {
+                              setBiSelectedPost(p);
+                              if (!biTargetUser && p.author) setBiTargetUser(p.author);
+                              loadPostBotInspector(p.id);
+                            }}
+                            className={`w-full flex items-center gap-2.5 p-2 rounded-xl border text-left ${
+                              selected
+                                ? 'bg-white dark:bg-[#191724] border-[#8B7EC8]'
+                                : 'bg-white dark:bg-[#191724] border-transparent hover:border-[#D6CFE9]'
+                            }`}
+                          >
+                            <img src={resolveMediaUrl(p.mediaUrl)} alt="" className="w-11 h-11 rounded-lg object-cover shrink-0" />
+                            <div className="min-w-0 flex-1">
+                              <p className="font-semibold truncate">
+                                @{p.author?.username || biTargetUser?.username || 'usuario'} · {p.likesCount} likes · {p.repostsCount} reposts
+                              </p>
+                              <p className="text-[11px] text-[#68617F] truncate">{p.caption || '(Sin texto)'}</p>
+                            </div>
+                          </button>
+                        );
+                      })}
+                      {(biTargetUser ? biTargetPosts : recentCommunityPosts).length === 0 && (
+                        <p className="text-[11px] text-[#68617F]">Sin publicaciones disponibles para mostrar.</p>
+                      )}
+                    </div>
+
+                    {biSelectedPost && biPostInspector && (
+                      <div className="rounded-xl bg-white dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] p-3 space-y-1.5 text-[11px]">
+                        <p className="font-bold">
+                          Estado actual del post #{biSelectedPost.id}: {biPostInspector.likesCount.toLocaleString('es-ES')} likes ·{' '}
+                          {biPostInspector.repostsCount.toLocaleString('es-ES')} reposts
+                        </p>
+                        <p className="text-[#68617F]">
+                          Bots con like ({biPostInspector.likedByBots.length}):{' '}
+                          {biPostInspector.likedByBots.map((b) => `@${b.username}`).join(', ') || 'ninguno'}
+                          {(biPostInspector.botLikesBoost || 0) > 0 && ` (+${biPostInspector.botLikesBoost?.toLocaleString('es-ES')} impulso)`}
+                        </p>
+                        <p className="text-[#68617F]">
+                          Bots con repost ({biPostInspector.repostedByBots.length}):{' '}
+                          {biPostInspector.repostedByBots.map((b) => `@${b.username}`).join(', ') || 'ninguno'}
+                          {(biPostInspector.botRepostsBoost || 0) > 0 && ` (+${biPostInspector.botRepostsBoost?.toLocaleString('es-ES')} impulso)`}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* Right Column: Bots Checkboxes + Count + Execute */}
+              <div className="rounded-2xl bg-[#F7F5FC] dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#242133] p-4 space-y-3 flex flex-col">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h4 className="font-bold">
+                    {biSubTab === 'follow' ? '2.' : '3.'} Seleccionar cuentas bot ({bots.length})
+                  </h4>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (biSelectedBotIds.length === bots.length) setBiSelectedBotIds([]);
+                      else setBiSelectedBotIds(bots.map((b) => b.user.id));
+                    }}
+                    className="text-[11px] font-semibold text-[#8B7EC8] hover:underline"
+                  >
+                    {biSelectedBotIds.length === bots.length ? 'Deseleccionar todos' : 'Seleccionar todos'}
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setBiMode('add')}
+                    className={`py-2 rounded-xl font-semibold border ${
+                      biMode === 'add'
+                        ? 'bg-[#8B7EC8] text-white border-[#8B7EC8]'
+                        : 'bg-white dark:bg-[#191724] border-[#E6E0F4] dark:border-[#2A2738]'
+                    }`}
+                  >
+                    Agregar interacciones
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setBiMode('remove')}
+                    className={`py-2 rounded-xl font-semibold border ${
+                      biMode === 'remove'
+                        ? 'bg-[#C84361] text-white border-[#C84361]'
+                        : 'bg-white dark:bg-[#191724] border-[#E6E0F4] dark:border-[#2A2738]'
+                    }`}
+                  >
+                    Retirar interacciones
+                  </button>
+                </div>
+
+                <div className="space-y-1.5 max-h-60 overflow-y-auto pr-1">
+                  {bots.map(({ user }) => {
+                    const checked = biSelectedBotIds.includes(user.id);
+                    const alreadyLiked = biPostInspector?.likedByBots.some((b) => b.id === user.id);
+                    const alreadyReposted = biPostInspector?.repostedByBots.some((b) => b.id === user.id);
+                    return (
+                      <label
+                        key={user.id}
+                        className={`flex items-center justify-between gap-2 p-2 rounded-xl border cursor-pointer ${
+                          checked
+                            ? 'bg-white dark:bg-[#191724] border-[#8B7EC8]'
+                            : 'bg-white/70 dark:bg-[#191724]/70 border-[#E6E0F4] dark:border-[#2A2738]'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={(e) =>
+                              setBiSelectedBotIds((prev) =>
+                                e.target.checked ? [...prev, user.id] : prev.filter((id) => id !== user.id)
+                              )
+                            }
+                            className="accent-[#8B7EC8]"
+                          />
+                          <UserAvatar user={user} size="xs" />
+                          <span className="font-semibold truncate">@{user.username}</span>
+                        </div>
+                        <div className="flex gap-1 text-[10px]">
+                          {biSubTab === 'like' && alreadyLiked && (
+                            <span className="px-1.5 py-0.5 rounded bg-[#FFF1F4] text-[#C84361] font-semibold">Con like</span>
+                          )}
+                          {biSubTab === 'repost' && alreadyReposted && (
+                            <span className="px-1.5 py-0.5 rounded bg-[#EFEBF9] text-[#8B7EC8] font-semibold">Reposteado</span>
+                          )}
+                        </div>
+                      </label>
+                    );
+                  })}
+                </div>
+
+                <div className="pt-2 border-t border-[#E6E0F4] dark:border-[#2A2738] space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="text-[11px] font-semibold">Cantidad deseada (bots + impulso):</label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={100000}
+                      value={biCount}
+                      onChange={(e) => setBiCount(Math.max(0, Math.min(100000, Number(e.target.value) || 0)))}
+                      className="w-28 rounded-xl bg-white dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] px-3 py-1.5 text-xs text-center font-semibold"
+                    />
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {[50, 100, 500, 1000, 2000, 5000].map((preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => setBiCount(preset)}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border ${
+                          biCount === preset
+                            ? 'bg-[#8B7EC8] text-white border-[#8B7EC8]'
+                            : 'bg-white dark:bg-[#191724] border-[#E6E0F4] dark:border-[#2A2738] hover:border-[#8B7EC8]'
+                        }`}
+                      >
+                        {preset.toLocaleString('es-ES')}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="text-[11px] text-[#68617F]">
+                    Si marcas bots específicos se usarán esos ({biSelectedBotIds.length} seleccionados). Si pones una cantidad mayor (ej. 1,000 o 2,000), primero participan tus bots reales y el resto aparece automáticamente en el contador.
+                  </p>
+                  <button
+                    type="button"
+                    disabled={
+                      biRunning ||
+                      (biSubTab === 'follow' && !biTargetUser) ||
+                      ((biSubTab === 'like' || biSubTab === 'repost') && !biSelectedPost) ||
+                      (biSelectedBotIds.length === 0 && biCount <= 0)
+                    }
+                    onClick={async () => {
+                      setBiRunning(true);
+                      try {
+                        const res = await apiFetch<{
+                          affectedCount: number;
+                          message?: string;
+                        }>('/api/admin/bot-interactions/execute', {
+                          method: 'POST',
+                          body: JSON.stringify({
+                            mode: biMode,
+                            actionType: biSubTab,
+                            targetUserId: biTargetUser?.id || biSelectedPost?.authorId,
+                            targetPostId: biSelectedPost?.id,
+                            botIds: biSelectedBotIds,
+                            count: biCount,
+                          }),
+                        });
+                        showNotice(
+                          res.affectedCount > 0
+                            ? `${biMode === 'add' ? 'Agregadas' : 'Retiradas'} ${res.affectedCount.toLocaleString('es-ES')} interacciones correctamente.`
+                            : res.message || 'No había cambios pendientes para esta acción.'
+                        );
+                        await loadBotInteractionHistory();
+                        await loadAll();
+                        if (biSelectedPost) await loadPostBotInspector(biSelectedPost.id);
+                        if (biTargetUser && (biSubTab === 'like' || biSubTab === 'repost')) {
+                          await loadTargetUserPosts(biTargetUser.id);
+                        }
+                      } catch (err: any) {
+                        showError(err.message);
+                      } finally {
+                        setBiRunning(false);
+                      }
+                    }}
+                    className={`w-full py-2.5 rounded-xl text-white font-semibold disabled:opacity-50 ${
+                      biMode === 'add' ? 'bg-[#8B7EC8]' : 'bg-[#C84361]'
+                    }`}
+                  >
+                    {biRunning
+                      ? 'Procesando...'
+                      : biMode === 'add'
+                        ? `Aplicar ${biSubTab === 'follow' ? 'seguidores' : biSubTab === 'like' ? 'likes' : 'reposts'}`
+                        : `Retirar ${biSubTab === 'follow' ? 'seguidores' : biSubTab === 'like' ? 'likes' : 'reposts'}`}
+                  </button>
+                </div>
+              </div>
             </div>
           )}
         </div>

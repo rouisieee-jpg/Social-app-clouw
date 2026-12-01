@@ -50,6 +50,8 @@ export interface PublicUser {
   allowNotesReplies: boolean;
   links?: ProfileLink[];
   closeFriendsRingColor?: string;
+  profileAccentColor?: string;
+  profileTheme?: string;
   createdAt: string;
 }
 
@@ -200,6 +202,7 @@ export interface NoteItem {
   textColor: string;
   fontStyle: 'sans' | 'serif' | 'mono' | 'script';
   gifUrl: string | null;
+  mediaType?: 'image' | 'gif';
   musicTitle: string | null;
   musicArtist: string | null;
   musicPreviewUrl: string | null;
@@ -266,4 +269,22 @@ export interface MailboxAdminItem {
   createdAt: string;
   updatedAt: string;
   sender: PublicUser | null;
+}
+
+export interface BotInteractionBatchItem {
+  id: number;
+  adminUserId: number | null;
+  actionType: 'follow' | 'like' | 'repost';
+  mode: 'add' | 'remove';
+  targetUserId: number | null;
+  targetPostId: number | null;
+  botIds: number[];
+  affectedBotIds: number[];
+  count: number;
+  boostDelta?: number;
+  revertedAt: string | null;
+  createdAt: string;
+  targetUser?: PublicUser | null;
+  targetPost?: { id: number; caption: string; mediaUrl: string } | null;
+  bots?: PublicUser[];
 }

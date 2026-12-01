@@ -99,6 +99,12 @@ export const MessagesView: React.FC<{
   const [noteTextColor, setNoteTextColor] = useState('#2A224A');
   const [noteFont, setNoteFont] = useState<'sans' | 'serif' | 'mono' | 'script'>('sans');
   const [noteGif, setNoteGif] = useState('');
+  const [noteMediaType, setNoteMediaType] = useState<'image' | 'gif'>('gif');
+  const [showNoteGifPicker, setShowNoteGifPicker] = useState(false);
+  const [noteGifQuery, setNoteGifQuery] = useState('');
+  const [noteGifResults, setNoteGifResults] = useState<{ id: string; url: string; previewUrl: string }[]>([]);
+  const [noteGifMsg, setNoteGifMsg] = useState('');
+  const [uploadingNoteMedia, setUploadingNoteMedia] = useState(false);
   const [noteHours, setNoteHours] = useState(24);
   const [noteMusic, setNoteMusic] = useState<MusicSelection | null>(null);
   const [viewingNote, setViewingNote] = useState<NoteItem | null>(null);
@@ -365,6 +371,7 @@ export const MessagesView: React.FC<{
           textColor: noteTextColor,
           fontStyle: noteFont,
           gifUrl: noteGif || null,
+          mediaType: noteGif ? noteMediaType : null,
           musicTitle: noteMusic?.musicTitle || null,
           musicArtist: noteMusic?.musicArtist || null,
           musicPreviewUrl: noteMusic?.musicPreviewUrl || null,
@@ -377,8 +384,23 @@ export const MessagesView: React.FC<{
       setShowNoteComposer(false);
       setNoteContent('');
       setNoteGif('');
+      setNoteMediaType('gif');
+      setShowNoteGifPicker(false);
       setNoteMusic(null);
       loadInbox();
+    } catch {
+      // Ignore
+    }
+  };
+
+  const handleSearchNoteGifs = async (q: string) => {
+    setNoteGifQuery(q);
+    try {
+      const res = await apiFetch<{ configured: boolean; gifs: any[]; message?: string }>(
+        `/api/gifs/search?q=${encodeURIComponent(q || 'happy')}`
+      );
+      setNoteGifResults(res.gifs || []);
+      setNoteGifMsg(res.message || '');
     } catch {
       // Ignore
     }
@@ -451,14 +473,32 @@ export const MessagesView: React.FC<{
             className="flex flex-col items-center gap-1.5 shrink-0 w-20"
           >
             <div
-              className={`px-2.5 py-1.5 rounded-2xl border text-[10px] leading-tight text-center max-w-[84px] truncate ${
+              className={`px-2.5 py-1.5 rounded-2xl border text-[10px] leading-tight text-center max-w-[92px] flex items-center justify-center gap-1 ${
                 myNote
                   ? NOTE_BG_PRESETS[myNote.bgColor]?.bg || NOTE_BG_PRESETS.lavender.bg
                   : 'bg-[#F7F5FC] dark:bg-[#191724] border-[#E6E0F4] dark:border-[#2A2738] text-[#68617F]'
               }`}
               style={myNote ? { color: myNote.textColor } : undefined}
             >
-              {myNote ? (myNote.content || (myNote.musicTitle ? `🎵 ${myNote.musicTitle}` : 'GIF')) : 'Tu nota...'}
+              {myNote?.gifUrl && (
+                <img
+                  src={resolveMediaUrl(myNote.gifUrl)}
+                  alt=""
+                  className="w-4 h-4 rounded object-cover shrink-0"
+                />
+              )}
+              <span className="truncate">
+                {myNote
+                  ? myNote.content ||
+                    (myNote.musicTitle
+                      ? `🎵 ${myNote.musicTitle}`
+                      : myNote.gifUrl
+                        ? myNote.mediaType === 'gif'
+                          ? '🎞️ GIF'
+                          : '📷 Foto'
+                        : 'Nota')
+                  : 'Tu nota...'}
+              </span>
             </div>
             <div className="relative">
               <UserAvatar user={me} size="md" />
@@ -484,10 +524,26 @@ export const MessagesView: React.FC<{
                   className="flex flex-col items-center gap-1.5 shrink-0 w-20"
                 >
                   <div
-                    className={`px-2.5 py-1.5 rounded-2xl border text-[10px] leading-tight text-center max-w-[84px] truncate ${preset.bg}`}
+                    className={`px-2.5 py-1.5 rounded-2xl border text-[10px] leading-tight text-center max-w-[92px] flex items-center justify-center gap-1 ${preset.bg}`}
                     style={{ color: note.textColor }}
                   >
-                    {note.content || (note.musicTitle ? `🎵 ${note.musicTitle}` : 'GIF')}
+                    {note.gifUrl && (
+                      <img
+                        src={resolveMediaUrl(note.gifUrl)}
+                        alt=""
+                        className="w-4 h-4 rounded object-cover shrink-0"
+                      />
+                    )}
+                    <span className="truncate">
+                      {note.content ||
+                        (note.musicTitle
+                          ? `🎵 ${note.musicTitle}`
+                          : note.gifUrl
+                            ? note.mediaType === 'gif'
+                              ? '🎞️ GIF'
+                              : '📷 Foto'
+                            : 'Nota')}
+                    </span>
                   </div>
                   <UserAvatar user={note.author} size="md" />
                   <span className="text-[11px] font-medium truncate max-w-[76px]">
@@ -589,7 +645,15 @@ export const MessagesView: React.FC<{
           onClick={() => setMsgMenuId(null)}
         >
           {/* Sticky Fullscreen Chat Header */}
-          <div className="shrink-0 px-4 pb-3 pt-3 safe-pt flex items-center justify-between border-b border-black/10 dark:border-white/10 backdrop-blur-md bg-inherit/90">
+          <div
+            className={`shrink-0 px-4 pb-3 pt-3 safe-pt flex items-center justify-between border-b ${
+              chatForceDark
+                ? 'bg-[#0E0D15] border-white/10'
+                : chatForceLight
+                  ? 'bg-white border-black/10'
+                  : 'bg-white dark:bg-[#0B0B10] border-black/10 dark:border-white/10'
+            }`}
+          >
             <div className="flex items-center gap-2.5 min-w-0">
               <button
                 type="button"
@@ -888,7 +952,15 @@ export const MessagesView: React.FC<{
 
           {/* GIF Picker Drawer */}
           {showChatGif && (
-            <div className="shrink-0 p-3 border-t border-black/10 dark:border-white/10 space-y-2 max-h-56 overflow-y-auto bg-inherit">
+            <div
+              className={`shrink-0 p-3 border-t space-y-2 max-h-56 overflow-y-auto ${
+                chatForceDark
+                  ? 'bg-[#14131C] border-white/10'
+                  : chatForceLight
+                    ? 'bg-[#F9F8FD] border-black/10'
+                    : 'bg-white dark:bg-[#14131C] border-black/10 dark:border-white/10'
+              }`}
+            >
               <div className="flex gap-2">
                 <input
                   type="text"
@@ -930,7 +1002,13 @@ export const MessagesView: React.FC<{
           {/* Sticky Bottom Composer */}
           <form
             onSubmit={(e) => handleSendMessage(e)}
-            className="shrink-0 px-3 pt-3 pb-3 safe-pb-keyboard border-t border-black/10 dark:border-white/10 flex items-center gap-2 backdrop-blur-md bg-inherit/95"
+            className={`shrink-0 px-3 pt-3 pb-3 safe-pb-keyboard border-t flex items-center gap-2 ${
+              chatForceDark
+                ? 'bg-[#0E0D15] border-white/10'
+                : chatForceLight
+                  ? 'bg-white border-black/10'
+                  : 'bg-white dark:bg-[#0B0B10] border-black/10 dark:border-white/10'
+            }`}
           >
             {!editingMsg && (
               <>
@@ -980,7 +1058,7 @@ export const MessagesView: React.FC<{
 
       {/* Chat Theme Customization Modal */}
       {showThemeDrawer && activeConvId && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4">
           <div className="w-full max-w-md rounded-3xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] p-5 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-semibold">Personalizar este chat</h3>
@@ -1066,7 +1144,7 @@ export const MessagesView: React.FC<{
 
       {/* New Conversation Modal */}
       {showNewChat && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
           <div className="w-full max-w-md rounded-3xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] p-5 space-y-3 max-h-[80vh] flex flex-col">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-semibold">Nueva conversación</h3>
@@ -1112,7 +1190,7 @@ export const MessagesView: React.FC<{
 
       {/* Note Composer Modal */}
       {showNoteComposer && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 safe-pt safe-pb-keyboard overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 safe-pt safe-pb-keyboard overflow-y-auto">
           <form
             onSubmit={handleCreateNote}
             className="w-full max-w-md rounded-3xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] p-5 space-y-4 max-h-[88vh] overflow-y-auto"
@@ -1149,7 +1227,13 @@ export const MessagesView: React.FC<{
                   </span>
                 </div>
               )}
-              {noteGif && <img src={resolveMediaUrl(noteGif)} alt="GIF" className="mx-auto max-h-24 rounded-xl" />}
+              {noteGif && (
+                <img
+                  src={resolveMediaUrl(noteGif)}
+                  alt={noteMediaType === 'gif' ? 'GIF animado' : 'Foto de nota'}
+                  className="mx-auto max-h-28 rounded-xl object-contain"
+                />
+              )}
             </div>
 
             <textarea
@@ -1218,25 +1302,99 @@ export const MessagesView: React.FC<{
               />
             </div>
 
-            <div className="flex items-center justify-between text-xs">
-              <label className="cursor-pointer text-[#5B8FD9] hover:underline">
-                <span>{noteGif ? 'Cambiar GIF adjunto' : 'Adjuntar GIF desde galería'}</span>
-                <input
-                  type="file"
-                  accept="image/gif,image/webp,image/png,image/jpeg"
-                  onChange={async (e) => {
-                    const f = e.target.files?.[0];
-                    if (!f) return;
-                    const up = await uploadMediaFile(f);
-                    setNoteGif(up.url);
-                  }}
-                  className="hidden"
-                />
-              </label>
-              {noteGif && (
-                <button type="button" onClick={() => setNoteGif('')} className="text-[#D95B7B]">
-                  Quitar GIF
-                </button>
+            <div className="space-y-2 pt-1">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] text-[#4A3F7A] dark:text-[#C7BCF7] font-medium">
+                    <ImagePlus size={14} />
+                    <span>
+                      {uploadingNoteMedia
+                        ? 'Subiendo...'
+                        : noteGif
+                          ? 'Cambiar foto / GIF'
+                          : 'Subir foto o GIF'}
+                    </span>
+                    <input
+                      type="file"
+                      accept="image/*,image/gif"
+                      onChange={async (e) => {
+                        const f = e.target.files?.[0];
+                        if (!f) return;
+                        setUploadingNoteMedia(true);
+                        try {
+                          const up = await uploadMediaFile(f);
+                          setNoteGif(up.url);
+                          setNoteMediaType(up.mediaType === 'gif' ? 'gif' : 'image');
+                        } finally {
+                          setUploadingNoteMedia(false);
+                          e.target.value = '';
+                        }
+                      }}
+                      className="hidden"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = !showNoteGifPicker;
+                      setShowNoteGifPicker(next);
+                      if (next) handleSearchNoteGifs(noteGifQuery || 'clouds');
+                    }}
+                    className="px-3 py-1.5 rounded-xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] text-xs font-bold"
+                  >
+                    Buscar GIF animado
+                  </button>
+                </div>
+                {noteGif && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNoteGif('');
+                      setNoteMediaType('gif');
+                    }}
+                    className="text-[#D95B7B] font-medium"
+                  >
+                    Quitar {noteMediaType === 'gif' ? 'GIF' : 'foto'}
+                  </button>
+                )}
+              </div>
+
+              {showNoteGifPicker && (
+                <div className="rounded-2xl bg-[#F7F5FC] dark:bg-[#191724] border border-[#E6E0F4] dark:border-[#2A2738] p-2.5 space-y-2">
+                  <div className="flex gap-1.5">
+                    <input
+                      type="text"
+                      value={noteGifQuery}
+                      onChange={(e) => setNoteGifQuery(e.target.value)}
+                      placeholder="Buscar GIF animado..."
+                      className="flex-1 rounded-xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] px-2.5 py-1.5 text-xs outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleSearchNoteGifs(noteGifQuery)}
+                      className="px-3 py-1.5 rounded-xl bg-[#8B7EC8] text-white text-xs font-semibold"
+                    >
+                      Buscar
+                    </button>
+                  </div>
+                  {noteGifMsg && <p className="text-[11px] text-[#68617F]">{noteGifMsg}</p>}
+                  <div className="grid grid-cols-4 gap-1.5 max-h-36 overflow-y-auto">
+                    {noteGifResults.map((g) => (
+                      <button
+                        key={g.id}
+                        type="button"
+                        onClick={() => {
+                          setNoteGif(g.url);
+                          setNoteMediaType('gif');
+                          setShowNoteGifPicker(false);
+                        }}
+                        className="aspect-square rounded-lg overflow-hidden border border-transparent hover:border-[#8B7EC8]"
+                      >
+                        <img src={g.previewUrl} alt="GIF animado" className="w-full h-full object-cover" />
+                      </button>
+                    ))}
+                  </div>
+                </div>
               )}
             </div>
 
@@ -1252,7 +1410,7 @@ export const MessagesView: React.FC<{
 
       {/* Note Viewer Modal */}
       {viewingNote && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 safe-pt safe-pb-keyboard">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 safe-pt safe-pb-keyboard">
           <div className="w-full max-w-sm rounded-3xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] p-5 space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">

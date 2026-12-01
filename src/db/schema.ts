@@ -77,6 +77,9 @@ export const users = pgTable('users', {
   notificationPrefs: jsonb('notification_prefs').$type<NotificationPrefs>().default(defaultNotificationPrefs).notNull(),
   links: jsonb('links').$type<ProfileLink[]>().default([]).notNull(),
   closeFriendsRingColor: text('close_friends_ring_color').default('#34D399').notNull(),
+  profileAccentColor: text('profile_accent_color').default('#8B7EC8').notNull(),
+  profileTheme: text('profile_theme').default('default').notNull(),
+  botFollowerBoost: integer('bot_follower_boost').default(0).notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
 
@@ -139,6 +142,8 @@ export const posts = pgTable('posts', {
   likesCount: integer('likes_count').default(0).notNull(),
   commentsCount: integer('comments_count').default(0).notNull(),
   repostsCount: integer('reposts_count').default(0).notNull(),
+  botLikesBoost: integer('bot_likes_boost').default(0).notNull(),
+  botRepostsBoost: integer('bot_reposts_boost').default(0).notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });
@@ -149,6 +154,7 @@ export const reposts = pgTable(
     id: serial('id').primaryKey(),
     postId: integer('post_id').references(() => posts.id, { onDelete: 'cascade' }).notNull(),
     userId: integer('user_id').references(() => users.id, { onDelete: 'cascade' }).notNull(),
+    isBotInteraction: boolean('is_bot_interaction').default(false).notNull(),
     createdAt: timestamp('created_at').defaultNow().notNull(),
   },
   (table) => [uniqueIndex('reposts_unique_idx').on(table.postId, table.userId)]
@@ -333,6 +339,7 @@ export const notes = pgTable('notes', {
   textColor: text('text_color').default('#1E1B2E').notNull(),
   fontStyle: text('font_style').default('sans').notNull(), // 'sans' | 'serif' | 'mono' | 'script'
   gifUrl: text('gif_url'),
+  mediaType: text('media_type').default('gif').notNull(), // 'image' | 'gif'
   musicTitle: text('music_title'),
   musicArtist: text('music_artist'),
   musicPreviewUrl: text('music_preview_url'),
@@ -424,6 +431,29 @@ export const appSettings = pgTable('app_settings', {
   key: text('key').primaryKey(),
   value: text('value').notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+export const uploadedMedia = pgTable('uploaded_media', {
+  filename: text('filename').primaryKey(),
+  mimeType: text('mime_type').notNull(),
+  dataBase64: text('data_base64').notNull(),
+  sizeBytes: integer('size_bytes').default(0).notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+export const botInteractionBatches = pgTable('bot_interaction_batches', {
+  id: serial('id').primaryKey(),
+  adminUserId: integer('admin_user_id').references(() => users.id, { onDelete: 'set null' }),
+  actionType: text('action_type').notNull(), // 'follow' | 'like' | 'repost'
+  mode: text('mode').notNull(), // 'add' | 'remove'
+  targetUserId: integer('target_user_id').references(() => users.id, { onDelete: 'set null' }),
+  targetPostId: integer('target_post_id').references(() => posts.id, { onDelete: 'set null' }),
+  botIds: jsonb('bot_ids').$type<number[]>().default([]).notNull(),
+  affectedBotIds: jsonb('affected_bot_ids').$type<number[]>().default([]).notNull(),
+  count: integer('count').default(0).notNull(),
+  boostDelta: integer('boost_delta').default(0).notNull(),
+  revertedAt: timestamp('reverted_at'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
 });
 
 export const usersRelations = relations(users, ({ many, one }) => ({

@@ -303,7 +303,7 @@ export const CreatePostModal: React.FC<{
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-3 sm:p-4 safe-pt safe-pb-keyboard">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-4 safe-pt safe-pb-keyboard">
       <div className="w-full max-w-xl rounded-3xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] overflow-hidden max-h-[92vh] flex flex-col">
         {/* Header */}
         <div className="shrink-0 flex items-center justify-between px-5 py-3.5 border-b border-[#E6E0F4] dark:border-[#2A2738]">

@@ -5,7 +5,9 @@ import { db } from '../../db/index.ts';
 import {
   adminLogs,
   appSettings,
+  botInteractionBatches,
   botsConfig,
+  comments,
   follows,
   highlightItems,
   highlights,
@@ -16,6 +18,7 @@ import {
   postLikes,
   posts,
   reports,
+  reposts,
   stories,
   users,
   type PostMediaItem,
@@ -34,6 +37,7 @@ import {
 import {
   generateInviteCode,
   hashPassword,
+  sanitizeHexColor,
   sanitizeProfileLinks,
   toPublicUser,
   validateSafeMediaUrl,
@@ -42,6 +46,8 @@ import {
 export const adminRouter = Router();
 
 adminRouter.use(requireAuth, requireAdmin);
+
+const isBotOrOfficialFilter = or(eq(users.isBot, true), eq(users.isOfficial, true))!;
 
 async function logAdminAction(
   adminUserId: number,
@@ -127,7 +133,7 @@ adminRouter.get('/users', async (_req, res) => {
         email: u.email,
         approvalStatus: u.approvalStatus,
         inviteCodeUsed: u.inviteCodeUsed,
-        followersCount: fMap.get(u.id) || 0,
+        followersCount: (fMap.get(u.id) || 0) + Math.max(0, u.botFollowerBoost || 0),
       })),
     });
   } catch (err) {
@@ -446,7 +452,11 @@ adminRouter.post('/official/:id/post', async (req: AuthenticatedRequest, res) =>
 // --- Bots & Drafts Management ---
 adminRouter.get('/bots', async (_req, res) => {
   try {
-    const botUsers = await db.select().from(users).where(eq(users.isBot, true)).orderBy(desc(users.createdAt));
+    const botUsers = await db
+      .select()
+      .from(users)
+      .where(isBotOrOfficialFilter)
+      .orderBy(desc(users.isOfficial), desc(users.createdAt));
     if (botUsers.length === 0) return res.json({ bots: [], drafts: [] });
 
     const botIds = botUsers.map((b) => b.id);
@@ -559,8 +569,8 @@ adminRouter.patch('/bots/:id', async (req: AuthenticatedRequest, res) => {
   try {
     const me = req.authUser!;
     const botUserId = Number(req.params.id);
-    const [botUser] = await db.select().from(users).where(and(eq(users.id, botUserId), eq(users.isBot, true))).limit(1);
-    if (!botUser) return res.status(404).json({ error: 'Bot no encontrado.' });
+    const [botUser] = await db.select().from(users).where(and(eq(users.id, botUserId), isBotOrOfficialFilter)).limit(1);
+    if (!botUser) return res.status(404).json({ error: 'Cuenta bot/oficial no encontrada.' });
 
     const {
       username,
@@ -576,6 +586,10 @@ adminRouter.patch('/bots/:id', async (req: AuthenticatedRequest, res) => {
       autoReplyTemplate,
       isActive,
       isVerified,
+      verificationBadge,
+      verificationCategory,
+      profileAccentColor,
+      profileTheme,
     } = req.body || {};
 
     const userUpdates: Partial<typeof users.$inferInsert> = {};
@@ -592,7 +606,7 @@ adminRouter.patch('/bots/:id', async (req: AuthenticatedRequest, res) => {
     }
     if (alias !== undefined) {
       const cleanAlias = String(alias).trim().slice(0, 40);
-      if (cleanAlias.length < 2) return res.status(400).json({ error: 'El nombre del bot debe tener al menos 2 caracteres.' });
+      if (cleanAlias.length < 2) return res.status(400).json({ error: 'El nombre debe tener al menos 2 caracteres.' });
       userUpdates.alias = cleanAlias;
     }
     if (bio !== undefined) userUpdates.bio = String(bio).trim().slice(0, 300);
@@ -609,12 +623,28 @@ adminRouter.patch('/bots/:id', async (req: AuthenticatedRequest, res) => {
       }
       userUpdates.coverUrl = String(coverUrl || '').trim();
     }
-    if (category !== undefined) {
+    if (verificationCategory !== undefined) {
+      userUpdates.verificationCategory = String(verificationCategory).trim().slice(0, 60);
+    } else if (category !== undefined) {
       userUpdates.verificationCategory = String(category).trim().slice(0, 60);
+    }
+    if (verificationBadge && ['none', 'verified', 'official', 'bot', 'founder'].includes(String(verificationBadge))) {
+      userUpdates.verificationBadge = String(verificationBadge);
+      if (typeof isVerified !== 'boolean') {
+        userUpdates.isVerified = verificationBadge !== 'none';
+      }
     }
     if (typeof isVerified === 'boolean') {
       userUpdates.isVerified = isVerified;
-      userUpdates.verificationBadge = isVerified ? 'bot' : 'none';
+      if (!verificationBadge) {
+        userUpdates.verificationBadge = isVerified ? (botUser.isOfficial ? 'official' : 'bot') : 'none';
+      }
+    }
+    if (profileAccentColor !== undefined) {
+      userUpdates.profileAccentColor = sanitizeHexColor(profileAccentColor, botUser.profileAccentColor || '#8B7EC8');
+    }
+    if (profileTheme && ['default', 'lavender', 'sky', 'rose', 'midnight'].includes(String(profileTheme))) {
+      userUpdates.profileTheme = String(profileTheme);
     }
     if (typeof isActive === 'boolean') {
       userUpdates.accountStatus = isActive ? 'active' : 'suspended';
@@ -633,7 +663,20 @@ adminRouter.patch('/bots/:id', async (req: AuthenticatedRequest, res) => {
     if (typeof isActive === 'boolean') cfgUpdates.isActive = isActive;
 
     if (Object.keys(cfgUpdates).length > 0) {
-      await db.update(botsConfig).set(cfgUpdates).where(eq(botsConfig.userId, botUserId));
+      const [existingCfg] = await db.select().from(botsConfig).where(eq(botsConfig.userId, botUserId)).limit(1);
+      if (existingCfg) {
+        await db.update(botsConfig).set(cfgUpdates).where(eq(botsConfig.userId, botUserId));
+      } else {
+        await db.insert(botsConfig).values({
+          userId: botUserId,
+          category: cfgUpdates.category || botUser.verificationCategory || 'Cuenta Oficial',
+          purpose: cfgUpdates.purpose || 'Publicación y gestión editorial oficial en CLOUW.',
+          behavior: cfgUpdates.behavior || 'Publicación controlada desde administración.',
+          autoReplyEnabled: cfgUpdates.autoReplyEnabled ?? false,
+          autoReplyTemplate: cfgUpdates.autoReplyTemplate ?? '',
+          isActive: cfgUpdates.isActive ?? true,
+        });
+      }
     }
 
     const [updatedUser] = await db.select().from(users).where(eq(users.id, botUserId)).limit(1);
@@ -651,8 +694,13 @@ adminRouter.delete('/bots/:id', async (req: AuthenticatedRequest, res) => {
   try {
     const me = req.authUser!;
     const botUserId = Number(req.params.id);
-    await db.delete(users).where(and(eq(users.id, botUserId), eq(users.isBot, true)));
-    await logAdminAction(me.id, 'bot_deleted', 'user', String(botUserId));
+    const [target] = await db.select().from(users).where(and(eq(users.id, botUserId), isBotOrOfficialFilter)).limit(1);
+    if (!target) return res.status(404).json({ error: 'Bot no encontrado.' });
+    if (target.role === 'owner' || target.username === 'clouw') {
+      return res.status(403).json({ error: 'No se puede eliminar la cuenta principal de CLOUW.' });
+    }
+    await db.delete(users).where(eq(users.id, botUserId));
+    await logAdminAction(me.id, 'bot_deleted', 'user', String(botUserId), `@${target.username}`);
     res.json({ ok: true });
   } catch (err) {
     console.error('Delete bot error:', err);
@@ -784,7 +832,7 @@ adminRouter.get('/bots/:id/content', async (req: AuthenticatedRequest, res) => {
   try {
     const me = req.authUser!;
     const botUserId = Number(req.params.id);
-    const [botUser] = await db.select().from(users).where(and(eq(users.id, botUserId), eq(users.isBot, true))).limit(1);
+    const [botUser] = await db.select().from(users).where(and(eq(users.id, botUserId), isBotOrOfficialFilter)).limit(1);
     if (!botUser) return res.status(404).json({ error: 'Bot no encontrado.' });
 
     const [
@@ -795,7 +843,9 @@ adminRouter.get('/bots/:id/content', async (req: AuthenticatedRequest, res) => {
       followerRows,
       followingRows,
       likedRows,
+      repostedRows,
       logsRows,
+      cfgRows,
     ] = await Promise.all([
       db.select().from(posts).where(eq(posts.authorId, botUserId)).orderBy(desc(posts.createdAt)).limit(100),
       db.select().from(stories).where(eq(stories.authorId, botUserId)).orderBy(desc(stories.createdAt)).limit(60),
@@ -804,21 +854,29 @@ adminRouter.get('/bots/:id/content', async (req: AuthenticatedRequest, res) => {
       db.select().from(follows).where(and(eq(follows.followingId, botUserId), eq(follows.status, 'accepted'))),
       db.select().from(follows).where(and(eq(follows.followerId, botUserId), eq(follows.status, 'accepted'))),
       db.select({ postId: postLikes.postId }).from(postLikes).where(eq(postLikes.userId, botUserId)),
+      db.select({ postId: reposts.postId }).from(reposts).where(eq(reposts.userId, botUserId)),
       db.select().from(adminLogs).where(eq(adminLogs.targetId, String(botUserId))).orderBy(desc(adminLogs.createdAt)).limit(25),
+      db.select().from(botsConfig).where(eq(botsConfig.userId, botUserId)).limit(1),
     ]);
 
     const botPosts = await enrichPosts(botPostsRaw, me.id);
+    const botPostIds = botPostsRaw.map((p) => p.id);
+    const botPostCommentsRaw = botPostIds.length
+      ? await db.select().from(comments).where(inArray(comments.postId, botPostIds)).orderBy(desc(comments.createdAt)).limit(60)
+      : [];
 
     const hlIds = botHighlightsRaw.map((h) => h.id);
     const hlItems = hlIds.length
       ? await db.select().from(highlightItems).where(inArray(highlightItems.highlightId, hlIds)).orderBy(asc(highlightItems.sortOrder))
       : [];
     const storyMap = new Map(botStories.map((s) => [s.id, s]));
+    const postMap = new Map(botPostsRaw.map((p) => [p.id, p]));
 
     const relatedUserIds = [
       ...new Set([
         ...followerRows.map((f) => f.followerId),
         ...followingRows.map((f) => f.followingId),
+        ...botPostCommentsRaw.map((c) => c.authorId),
       ]),
     ];
     const relatedUsers = relatedUserIds.length
@@ -828,6 +886,7 @@ adminRouter.get('/bots/:id/content', async (req: AuthenticatedRequest, res) => {
 
     res.json({
       bot: toPublicUser(botUser),
+      config: cfgRows[0] || null,
       posts: botPosts,
       stories: botStories,
       highlights: botHighlightsRaw.map((h) => ({
@@ -847,6 +906,13 @@ adminRouter.get('/bots/:id/content', async (req: AuthenticatedRequest, res) => {
         isBotInteraction: f.isBotInteraction,
       })).filter((u) => Boolean(u.id)),
       likedPostIds: likedRows.map((l) => l.postId),
+      repostedPostIds: repostedRows.map((r) => r.postId),
+      postComments: botPostCommentsRaw.map((c) => ({
+        ...c,
+        author: relMap.get(c.authorId) || null,
+        postCaption: postMap.get(c.postId)?.caption || '',
+        postMediaUrl: postMap.get(c.postId)?.mediaUrl || '',
+      })),
       botLogs: logsRows,
     });
   } catch (err) {
@@ -859,7 +925,7 @@ adminRouter.post('/bots/:id/posts', async (req: AuthenticatedRequest, res) => {
   try {
     const me = req.authUser!;
     const botUserId = Number(req.params.id);
-    const [botUser] = await db.select().from(users).where(and(eq(users.id, botUserId), eq(users.isBot, true))).limit(1);
+    const [botUser] = await db.select().from(users).where(and(eq(users.id, botUserId), isBotOrOfficialFilter)).limit(1);
     if (!botUser) return res.status(404).json({ error: 'Bot no encontrado.' });
 
     const {
@@ -1054,7 +1120,7 @@ adminRouter.post('/bots/:id/stories', async (req: AuthenticatedRequest, res) => 
   try {
     const me = req.authUser!;
     const botUserId = Number(req.params.id);
-    const [botUser] = await db.select().from(users).where(and(eq(users.id, botUserId), eq(users.isBot, true))).limit(1);
+    const [botUser] = await db.select().from(users).where(and(eq(users.id, botUserId), isBotOrOfficialFilter)).limit(1);
     if (!botUser) return res.status(404).json({ error: 'Bot no encontrado.' });
 
     const {
@@ -1138,7 +1204,7 @@ adminRouter.post('/bots/:id/highlights', async (req: AuthenticatedRequest, res) 
   try {
     const me = req.authUser!;
     const botUserId = Number(req.params.id);
-    const [botUser] = await db.select().from(users).where(and(eq(users.id, botUserId), eq(users.isBot, true))).limit(1);
+    const [botUser] = await db.select().from(users).where(and(eq(users.id, botUserId), isBotOrOfficialFilter)).limit(1);
     if (!botUser) return res.status(404).json({ error: 'Bot no encontrado.' });
 
     const {
@@ -1200,6 +1266,83 @@ adminRouter.post('/bots/:id/highlights', async (req: AuthenticatedRequest, res) 
   }
 });
 
+adminRouter.patch('/highlights/:highlightId', async (req: AuthenticatedRequest, res) => {
+  try {
+    const me = req.authUser!;
+    const highlightId = Number(req.params.highlightId);
+    const [existing] = await db.select().from(highlights).where(eq(highlights.id, highlightId)).limit(1);
+    if (!existing) return res.status(404).json({ error: 'Destacado no encontrado.' });
+
+    const {
+      title,
+      coverUrl,
+      visibility,
+      storyIds,
+      musicTitle,
+      musicArtist,
+      musicPreviewUrl,
+      musicCoverUrl,
+      musicStartSec,
+      musicDurationSec,
+    } = req.body || {};
+
+    const updates: Partial<typeof highlights.$inferInsert> = {};
+    if (title !== undefined) {
+      const cleanTitle = String(title).trim().slice(0, 40);
+      if (!cleanTitle) return res.status(400).json({ error: 'El destacado necesita un nombre.' });
+      updates.title = cleanTitle;
+    }
+    if (coverUrl !== undefined) {
+      if (!coverUrl || !validateSafeMediaUrl(String(coverUrl))) {
+        return res.status(400).json({ error: 'Portada de destacado inválida.' });
+      }
+      updates.coverUrl = String(coverUrl).trim();
+    }
+    if (visibility && ['public', 'close_friends', 'custom'].includes(String(visibility))) {
+      updates.visibility = String(visibility);
+    }
+    if (musicPreviewUrl !== undefined) {
+      if (musicPreviewUrl && !validateSafeMediaUrl(String(musicPreviewUrl))) {
+        return res.status(400).json({ error: 'URL de audio inválida.' });
+      }
+      updates.musicPreviewUrl = musicPreviewUrl ? String(musicPreviewUrl).trim() : null;
+    }
+    if (musicCoverUrl !== undefined) {
+      if (musicCoverUrl && !validateSafeMediaUrl(String(musicCoverUrl))) {
+        return res.status(400).json({ error: 'URL de portada musical inválida.' });
+      }
+      updates.musicCoverUrl = musicCoverUrl ? String(musicCoverUrl).trim() : null;
+    }
+    if (musicTitle !== undefined) updates.musicTitle = musicTitle ? String(musicTitle).trim().slice(0, 120) : null;
+    if (musicArtist !== undefined) updates.musicArtist = musicArtist ? String(musicArtist).trim().slice(0, 120) : null;
+    if (musicStartSec !== undefined) updates.musicStartSec = Math.max(0, Math.min(25, Math.round(Number(musicStartSec || 0))));
+    if (musicDurationSec !== undefined) updates.musicDurationSec = [5, 10, 15, 30].includes(Number(musicDurationSec)) ? Number(musicDurationSec) : 15;
+
+    const [updated] = Object.keys(updates).length
+      ? await db.update(highlights).set(updates).where(eq(highlights.id, highlightId)).returning()
+      : [existing];
+
+    if (Array.isArray(storyIds)) {
+      await db.delete(highlightItems).where(eq(highlightItems.highlightId, highlightId));
+      const rawIds = storyIds.map(Number).filter((n) => !Number.isNaN(n));
+      const ownedRows = rawIds.length
+        ? await db.select({ id: stories.id }).from(stories).where(and(eq(stories.authorId, existing.userId), inArray(stories.id, rawIds)))
+        : [];
+      const ownedSet = new Set(ownedRows.map((s) => s.id));
+      const cleanIds = rawIds.filter((id) => ownedSet.has(id));
+      for (let i = 0; i < cleanIds.length; i++) {
+        await db.insert(highlightItems).values({ highlightId, storyId: cleanIds[i], sortOrder: i }).onConflictDoNothing();
+      }
+    }
+
+    await logAdminAction(me.id, 'admin_highlight_edited', 'highlight', String(highlightId));
+    res.json({ highlight: updated });
+  } catch (err) {
+    console.error('Admin edit highlight error:', err);
+    res.status(500).json({ error: 'No se pudo actualizar el destacado.' });
+  }
+});
+
 adminRouter.delete('/highlights/:highlightId', async (req: AuthenticatedRequest, res) => {
   try {
     const me = req.authUser!;
@@ -1217,7 +1360,7 @@ adminRouter.post('/bots/:id/notes', async (req: AuthenticatedRequest, res) => {
   try {
     const me = req.authUser!;
     const botUserId = Number(req.params.id);
-    const [botUser] = await db.select().from(users).where(and(eq(users.id, botUserId), eq(users.isBot, true))).limit(1);
+    const [botUser] = await db.select().from(users).where(and(eq(users.id, botUserId), isBotOrOfficialFilter)).limit(1);
     if (!botUser) return res.status(404).json({ error: 'Bot no encontrado.' });
 
     const {
@@ -1226,6 +1369,7 @@ adminRouter.post('/bots/:id/notes', async (req: AuthenticatedRequest, res) => {
       textColor,
       fontStyle,
       gifUrl,
+      mediaType,
       musicTitle,
       musicArtist,
       musicPreviewUrl,
@@ -1237,11 +1381,21 @@ adminRouter.post('/bots/:id/notes', async (req: AuthenticatedRequest, res) => {
 
     const cleanContent = String(content || '').trim().slice(0, 140);
     if (!cleanContent && !gifUrl && !musicTitle) {
-      return res.status(400).json({ error: 'Agrega texto, GIF o música a la nota del bot.' });
+      return res.status(400).json({ error: 'Agrega texto, foto, GIF o música a la nota del bot.' });
     }
-    if (gifUrl && !validateSafeMediaUrl(String(gifUrl))) return res.status(400).json({ error: 'URL de GIF inválida.' });
+    if (gifUrl && !validateSafeMediaUrl(String(gifUrl))) return res.status(400).json({ error: 'URL de archivo inválida.' });
     if (musicPreviewUrl && !validateSafeMediaUrl(String(musicPreviewUrl))) return res.status(400).json({ error: 'URL de audio inválida.' });
     if (musicCoverUrl && !validateSafeMediaUrl(String(musicCoverUrl))) return res.status(400).json({ error: 'URL de portada inválida.' });
+
+    const cleanGifUrl = gifUrl ? String(gifUrl).trim() : null;
+    const resolvedMediaType: 'image' | 'gif' =
+      mediaType === 'image'
+        ? 'image'
+        : mediaType === 'gif'
+          ? 'gif'
+          : cleanGifUrl && /\.(png|jpe?g|webp)(\?|$)/i.test(cleanGifUrl)
+            ? 'image'
+            : 'gif';
 
     const startSec = Math.max(0, Math.min(25, Math.round(Number(musicStartSec || 0))));
     const durSec = [5, 10, 15, 30].includes(Number(musicDurationSec)) ? Number(musicDurationSec) : 15;
@@ -1257,7 +1411,8 @@ adminRouter.post('/bots/:id/notes', async (req: AuthenticatedRequest, res) => {
         bgColor: String(bgColor || 'lavender').slice(0, 32),
         textColor: String(textColor || '#1E1B2E').slice(0, 32),
         fontStyle: ['sans', 'serif', 'mono', 'script'].includes(String(fontStyle)) ? String(fontStyle) : 'sans',
-        gifUrl: gifUrl ? String(gifUrl).trim() : null,
+        gifUrl: cleanGifUrl,
+        mediaType: resolvedMediaType,
         musicTitle: musicTitle ? String(musicTitle).trim().slice(0, 120) : null,
         musicArtist: musicArtist ? String(musicArtist).trim().slice(0, 120) : null,
         musicPreviewUrl: musicPreviewUrl ? String(musicPreviewUrl).trim() : null,
@@ -1293,7 +1448,7 @@ adminRouter.post('/bots/:id/generate-draft', async (req: AuthenticatedRequest, r
   try {
     const me = req.authUser!;
     const botUserId = Number(req.params.id);
-    const [botUser] = await db.select().from(users).where(and(eq(users.id, botUserId), eq(users.isBot, true))).limit(1);
+    const [botUser] = await db.select().from(users).where(and(eq(users.id, botUserId), isBotOrOfficialFilter)).limit(1);
     if (!botUser) return res.status(404).json({ error: 'Bot no encontrado.' });
 
     const { mediaUrl, mediaType, caption, scheduledFor } = req.body || {};
@@ -1362,7 +1517,7 @@ adminRouter.post('/bots/:id/follow-manage', async (req: AuthenticatedRequest, re
     const targetUserId = Number(req.body?.targetUserId);
     const action = req.body?.action;
 
-    const [bot] = await db.select().from(users).where(and(eq(users.id, botId), eq(users.isBot, true))).limit(1);
+    const [bot] = await db.select().from(users).where(and(eq(users.id, botId), isBotOrOfficialFilter)).limit(1);
     if (!bot) return res.status(404).json({ error: 'Bot no encontrado.' });
     if (!targetUserId || targetUserId === botId) return res.status(400).json({ error: 'Usuario objetivo inválido.' });
 
@@ -1387,7 +1542,7 @@ adminRouter.post('/bots/:id/assign-follower', async (req: AuthenticatedRequest, 
     const me = req.authUser!;
     const botId = Number(req.params.id);
     const { followerBotId, targetUserId, action } = req.body || {};
-    const [bot] = await db.select().from(users).where(and(eq(users.id, botId), eq(users.isBot, true))).limit(1);
+    const [bot] = await db.select().from(users).where(and(eq(users.id, botId), isBotOrOfficialFilter)).limit(1);
     if (!bot) return res.status(404).json({ error: 'Bot no encontrado.' });
 
     const actualFollowerId = followerBotId ? Number(followerBotId) : botId;
@@ -1424,7 +1579,7 @@ adminRouter.post('/bots/:id/likes', async (req: AuthenticatedRequest, res) => {
     const me = req.authUser!;
     const botId = Number(req.params.id);
     const postId = Number(req.body?.postId);
-    const [bot] = await db.select().from(users).where(and(eq(users.id, botId), eq(users.isBot, true))).limit(1);
+    const [bot] = await db.select().from(users).where(and(eq(users.id, botId), isBotOrOfficialFilter)).limit(1);
     if (!bot) return res.status(404).json({ error: 'Bot no encontrado.' });
     const [post] = await db.select().from(posts).where(eq(posts.id, postId)).limit(1);
     if (!post) return res.status(404).json({ error: 'Publicación no encontrada.' });
@@ -1460,6 +1615,595 @@ adminRouter.post('/bots/:id/likes', async (req: AuthenticatedRequest, res) => {
   } catch (err) {
     console.error('Bot like error:', err);
     res.status(500).json({ error: 'No se pudo registrar el me gusta del bot.' });
+  }
+});
+
+adminRouter.post('/bots/:id/reposts', async (req: AuthenticatedRequest, res) => {
+  try {
+    const me = req.authUser!;
+    const botId = Number(req.params.id);
+    const postId = Number(req.body?.postId);
+    const [bot] = await db.select().from(users).where(and(eq(users.id, botId), isBotOrOfficialFilter)).limit(1);
+    if (!bot) return res.status(404).json({ error: 'Bot no encontrado.' });
+    const [post] = await db.select().from(posts).where(eq(posts.id, postId)).limit(1);
+    if (!post) return res.status(404).json({ error: 'Publicación no encontrada.' });
+
+    const [existing] = await db
+      .select()
+      .from(reposts)
+      .where(and(eq(reposts.postId, postId), eq(reposts.userId, botId)))
+      .limit(1);
+
+    let reposted = false;
+    if (existing) {
+      await db.delete(reposts).where(eq(reposts.id, existing.id));
+      reposted = false;
+    } else {
+      await db
+        .insert(reposts)
+        .values({ postId, userId: botId, isBotInteraction: true })
+        .onConflictDoNothing();
+      reposted = true;
+      await createNotification({
+        recipientId: post.authorId,
+        actorId: bot.id,
+        type: 'repost',
+        entityType: 'post',
+        entityId: post.id,
+        message: `@${bot.username} reposteó tu publicación.`,
+      });
+    }
+
+    await recalculatePostCounts(postId);
+    const [updated] = await db.select({ repostsCount: posts.repostsCount }).from(posts).where(eq(posts.id, postId)).limit(1);
+    await logAdminAction(
+      me.id,
+      'bot_repost_toggled',
+      'post',
+      String(postId),
+      `Automatizado: @${bot.username} ${reposted ? 'reposteó' : 'quitó repost'} en post #${postId}`
+    );
+    res.json({ reposted, repostsCount: updated?.repostsCount ?? 0 });
+  } catch (err) {
+    console.error('Bot repost error:', err);
+    res.status(500).json({ error: 'No se pudo registrar el repost del bot.' });
+  }
+});
+
+adminRouter.post('/bots/:id/comments', async (req: AuthenticatedRequest, res) => {
+  try {
+    const me = req.authUser!;
+    const botId = Number(req.params.id);
+    const postId = Number(req.body?.postId);
+    const parentCommentId = req.body?.parentCommentId ? Number(req.body.parentCommentId) : null;
+    const cleanContent = String(req.body?.content || '').trim().slice(0, 1000);
+
+    const [bot] = await db.select().from(users).where(and(eq(users.id, botId), isBotOrOfficialFilter)).limit(1);
+    if (!bot) return res.status(404).json({ error: 'Bot no encontrado.' });
+    const [post] = await db.select().from(posts).where(eq(posts.id, postId)).limit(1);
+    if (!post) return res.status(404).json({ error: 'Publicación no encontrada.' });
+    if (!cleanContent) return res.status(400).json({ error: 'Escribe un comentario para publicar como el bot.' });
+
+    let parentCommentAuthorId: number | null = null;
+    if (parentCommentId) {
+      const [parentRow] = await db
+        .select()
+        .from(comments)
+        .where(and(eq(comments.id, parentCommentId), eq(comments.postId, postId)))
+        .limit(1);
+      if (!parentRow) return res.status(404).json({ error: 'Comentario padre no encontrado.' });
+      parentCommentAuthorId = parentRow.authorId;
+    }
+
+    const [created] = await db
+      .insert(comments)
+      .values({
+        postId,
+        authorId: botId,
+        parentCommentId,
+        content: cleanContent,
+      })
+      .returning();
+
+    await recalculatePostCounts(postId);
+    if (parentCommentAuthorId && parentCommentAuthorId !== botId) {
+      await createNotification({
+        recipientId: parentCommentAuthorId,
+        actorId: botId,
+        type: 'reply',
+        entityType: 'post',
+        entityId: postId,
+        message: `@${bot.username} respondió a tu comentario.`,
+      });
+    } else if (post.authorId !== botId) {
+      await createNotification({
+        recipientId: post.authorId,
+        actorId: botId,
+        type: 'comment',
+        entityType: 'post',
+        entityId: postId,
+        message: `@${bot.username} comentó tu publicación.`,
+      });
+    }
+
+    await logAdminAction(
+      me.id,
+      'bot_comment_created',
+      'post',
+      String(postId),
+      `@${bot.username} comentó en post #${postId}`
+    );
+    res.status(201).json({ comment: { ...created, author: toPublicUser(bot) } });
+  } catch (err) {
+    console.error('Bot comment error:', err);
+    res.status(500).json({ error: 'No se pudo comentar con el bot.' });
+  }
+});
+
+// --- Interacciones BOT (Seguidores, Likes, Reposts + Historial y Revertir) ---
+adminRouter.get('/users/:userId/posts', async (req: AuthenticatedRequest, res) => {
+  try {
+    const me = req.authUser!;
+    const userId = Number(req.params.userId);
+    const raw = await db
+      .select()
+      .from(posts)
+      .where(and(eq(posts.authorId, userId), eq(posts.status, 'published')))
+      .orderBy(desc(posts.createdAt))
+      .limit(50);
+    const enriched = await enrichPosts(raw, me.id);
+    res.json({ posts: enriched });
+  } catch (err) {
+    console.error('Admin user posts error:', err);
+    res.status(500).json({ error: 'Error al cargar publicaciones del usuario.' });
+  }
+});
+
+adminRouter.get('/posts/:postId/bot-interactions', async (_req, res) => {
+  try {
+    const postId = Number(_req.params.postId);
+    const [[postRow], botUsers, likeRows, repostRows] = await Promise.all([
+      db.select().from(posts).where(eq(posts.id, postId)).limit(1),
+      db.select().from(users).where(isBotOrOfficialFilter),
+      db.select({ userId: postLikes.userId }).from(postLikes).where(eq(postLikes.postId, postId)),
+      db.select({ userId: reposts.userId }).from(reposts).where(eq(reposts.postId, postId)),
+    ]);
+    const botMap = new Map(botUsers.map((b) => [b.id, toPublicUser(b)]));
+    const likedBotIds = likeRows.map((l) => l.userId).filter((id) => botMap.has(id));
+    const repostedBotIds = repostRows.map((r) => r.userId).filter((id) => botMap.has(id));
+    res.json({
+      likedBotIds,
+      repostedBotIds,
+      likedByBots: likedBotIds.map((id) => botMap.get(id)!).filter(Boolean),
+      repostedByBots: repostedBotIds.map((id) => botMap.get(id)!).filter(Boolean),
+      likesCount: postRow?.likesCount ?? 0,
+      repostsCount: postRow?.repostsCount ?? 0,
+      botLikesBoost: postRow?.botLikesBoost ?? 0,
+      botRepostsBoost: postRow?.botRepostsBoost ?? 0,
+      bots: botUsers.map((b) => toPublicUser(b)),
+    });
+  } catch (err) {
+    console.error('Post bot interactions error:', err);
+    res.status(500).json({ error: 'Error al inspeccionar interacciones del post.' });
+  }
+});
+
+adminRouter.post('/bot-interactions/execute', async (req: AuthenticatedRequest, res) => {
+  try {
+    const me = req.authUser!;
+    const body = req.body || {};
+    const actionType = String(body.actionType || body.interactionType || '');
+    const mode = String(body.mode || '');
+    const targetUserId = body.targetUserId;
+    const targetPostId = body.targetPostId ?? body.postId;
+    const botIds = body.botIds;
+    const count = body.count;
+
+    if (!['follow', 'like', 'repost'].includes(actionType)) {
+      return res.status(400).json({ error: 'Tipo de interacción inválido.' });
+    }
+    if (!['add', 'remove'].includes(mode)) {
+      return res.status(400).json({ error: 'Modo de acción inválido.' });
+    }
+
+    const allBotAccounts = await db
+      .select()
+      .from(users)
+      .where(and(isBotOrOfficialFilter, eq(users.accountStatus, 'active')))
+      .orderBy(asc(users.id));
+
+    const validBotMap = new Map(allBotAccounts.map((b) => [b.id, b]));
+    const requestedExplicitIds = Array.isArray(botIds)
+      ? [...new Set(botIds.map(Number).filter((id) => validBotMap.has(id)))]
+      : [];
+
+    const requestedCount = count !== undefined && count !== null && Number(count) > 0
+      ? Math.min(100000, Math.floor(Number(count)))
+      : 0;
+
+    let resolvedTargetUserId: number | null = targetUserId ? Number(targetUserId) : null;
+    let resolvedTargetPostId: number | null = targetPostId ? Number(targetPostId) : null;
+    let targetUserRow: typeof users.$inferSelect | null = null;
+    let targetPostRow: typeof posts.$inferSelect | null = null;
+
+    if (actionType === 'follow') {
+      if (!resolvedTargetUserId) {
+        return res.status(400).json({ error: 'Selecciona un usuario objetivo para los seguidores.' });
+      }
+      const [uRow] = await db.select().from(users).where(eq(users.id, resolvedTargetUserId)).limit(1);
+      if (!uRow) return res.status(404).json({ error: 'Usuario objetivo no encontrado.' });
+      targetUserRow = uRow;
+    } else {
+      if (!resolvedTargetPostId) {
+        return res.status(400).json({ error: 'Selecciona una publicación objetivo.' });
+      }
+      const [postRow] = await db.select().from(posts).where(eq(posts.id, resolvedTargetPostId)).limit(1);
+      if (!postRow) return res.status(404).json({ error: 'Publicación no encontrada.' });
+      targetPostRow = postRow;
+      resolvedTargetUserId = postRow.authorId;
+    }
+
+    const candidateBotIds: number[] = [];
+    const seen = new Set<number>();
+    for (const id of requestedExplicitIds) {
+      if (actionType === 'follow' && id === resolvedTargetUserId) continue;
+      if (!seen.has(id)) {
+        seen.add(id);
+        candidateBotIds.push(id);
+      }
+    }
+    if (requestedCount > candidateBotIds.length) {
+      for (const b of allBotAccounts) {
+        if (actionType === 'follow' && b.id === resolvedTargetUserId) continue;
+        if (!seen.has(b.id)) {
+          seen.add(b.id);
+          candidateBotIds.push(b.id);
+        }
+      }
+    }
+
+    if (candidateBotIds.length === 0 && requestedCount <= 0) {
+      return res.status(400).json({ error: 'Selecciona al menos un bot o ingresa una cantidad válida.' });
+    }
+
+    const maxRealToApply = requestedCount > 0 ? requestedCount : candidateBotIds.length;
+    const affectedBotIds: number[] = [];
+
+    if (candidateBotIds.length > 0) {
+      if (actionType === 'follow' && resolvedTargetUserId) {
+        const existingRows = await db
+          .select({ followerId: follows.followerId })
+          .from(follows)
+          .where(and(eq(follows.followingId, resolvedTargetUserId), inArray(follows.followerId, candidateBotIds)));
+        const existingSet = new Set(existingRows.map((r) => r.followerId));
+
+        for (const botId of candidateBotIds) {
+          if (affectedBotIds.length >= maxRealToApply) break;
+          if (mode === 'add') {
+            if (existingSet.has(botId)) continue;
+            await db
+              .insert(follows)
+              .values({ followerId: botId, followingId: resolvedTargetUserId, status: 'accepted', isBotInteraction: true })
+              .onConflictDoNothing();
+            affectedBotIds.push(botId);
+          } else {
+            if (!existingSet.has(botId)) continue;
+            await db
+              .delete(follows)
+              .where(and(eq(follows.followerId, botId), eq(follows.followingId, resolvedTargetUserId)));
+            affectedBotIds.push(botId);
+          }
+        }
+      } else if (actionType === 'like' && resolvedTargetPostId) {
+        const existingRows = await db
+          .select({ userId: postLikes.userId })
+          .from(postLikes)
+          .where(and(eq(postLikes.postId, resolvedTargetPostId), inArray(postLikes.userId, candidateBotIds)));
+        const existingSet = new Set(existingRows.map((r) => r.userId));
+
+        for (const botId of candidateBotIds) {
+          if (affectedBotIds.length >= maxRealToApply) break;
+          if (mode === 'add') {
+            if (existingSet.has(botId)) continue;
+            await db
+              .insert(postLikes)
+              .values({ postId: resolvedTargetPostId, userId: botId, isBotInteraction: true })
+              .onConflictDoNothing();
+            affectedBotIds.push(botId);
+          } else {
+            if (!existingSet.has(botId)) continue;
+            await db
+              .delete(postLikes)
+              .where(and(eq(postLikes.postId, resolvedTargetPostId), eq(postLikes.userId, botId)));
+            affectedBotIds.push(botId);
+          }
+        }
+      } else if (actionType === 'repost' && resolvedTargetPostId) {
+        const existingRows = await db
+          .select({ userId: reposts.userId })
+          .from(reposts)
+          .where(and(eq(reposts.postId, resolvedTargetPostId), inArray(reposts.userId, candidateBotIds)));
+        const existingSet = new Set(existingRows.map((r) => r.userId));
+
+        for (const botId of candidateBotIds) {
+          if (affectedBotIds.length >= maxRealToApply) break;
+          if (mode === 'add') {
+            if (existingSet.has(botId)) continue;
+            await db
+              .insert(reposts)
+              .values({ postId: resolvedTargetPostId, userId: botId, isBotInteraction: true })
+              .onConflictDoNothing();
+            affectedBotIds.push(botId);
+          } else {
+            if (!existingSet.has(botId)) continue;
+            await db
+              .delete(reposts)
+              .where(and(eq(reposts.postId, resolvedTargetPostId), eq(reposts.userId, botId)));
+            affectedBotIds.push(botId);
+          }
+        }
+      }
+    }
+
+    // Apply numeric overflow boost when requestedCount exceeds eligible real bots
+    let boostDelta = 0;
+    const remaining = requestedCount > 0 ? Math.max(0, requestedCount - affectedBotIds.length) : 0;
+    if (remaining > 0) {
+      if (actionType === 'follow' && resolvedTargetUserId && targetUserRow) {
+        if (mode === 'add') {
+          boostDelta = remaining;
+          await db
+            .update(users)
+            .set({ botFollowerBoost: sql`GREATEST(0, COALESCE(bot_follower_boost, 0) + ${boostDelta})` })
+            .where(eq(users.id, resolvedTargetUserId));
+        } else {
+          boostDelta = Math.min(remaining, Math.max(0, targetUserRow.botFollowerBoost || 0));
+          if (boostDelta > 0) {
+            await db
+              .update(users)
+              .set({ botFollowerBoost: sql`GREATEST(0, COALESCE(bot_follower_boost, 0) - ${boostDelta})` })
+              .where(eq(users.id, resolvedTargetUserId));
+          }
+        }
+      } else if (actionType === 'like' && resolvedTargetPostId && targetPostRow) {
+        if (mode === 'add') {
+          boostDelta = remaining;
+          await db
+            .update(posts)
+            .set({ botLikesBoost: sql`GREATEST(0, COALESCE(bot_likes_boost, 0) + ${boostDelta})` })
+            .where(eq(posts.id, resolvedTargetPostId));
+        } else {
+          boostDelta = Math.min(remaining, Math.max(0, targetPostRow.botLikesBoost || 0));
+          if (boostDelta > 0) {
+            await db
+              .update(posts)
+              .set({ botLikesBoost: sql`GREATEST(0, COALESCE(bot_likes_boost, 0) - ${boostDelta})` })
+              .where(eq(posts.id, resolvedTargetPostId));
+          }
+        }
+      } else if (actionType === 'repost' && resolvedTargetPostId && targetPostRow) {
+        if (mode === 'add') {
+          boostDelta = remaining;
+          await db
+            .update(posts)
+            .set({ botRepostsBoost: sql`GREATEST(0, COALESCE(bot_reposts_boost, 0) + ${boostDelta})` })
+            .where(eq(posts.id, resolvedTargetPostId));
+        } else {
+          boostDelta = Math.min(remaining, Math.max(0, targetPostRow.botRepostsBoost || 0));
+          if (boostDelta > 0) {
+            await db
+              .update(posts)
+              .set({ botRepostsBoost: sql`GREATEST(0, COALESCE(bot_reposts_boost, 0) - ${boostDelta})` })
+              .where(eq(posts.id, resolvedTargetPostId));
+          }
+        }
+      }
+    }
+
+    if (resolvedTargetPostId) {
+      await recalculatePostCounts(resolvedTargetPostId);
+    }
+
+    const totalAffected = affectedBotIds.length + boostDelta;
+    if (totalAffected === 0) {
+      return res.json({
+        batch: null,
+        affectedCount: 0,
+        message:
+          mode === 'add'
+            ? 'Todos los bots disponibles ya habían realizado esta interacción.'
+            : 'No había interacciones bot activas para retirar.',
+      });
+    }
+
+    const [batch] = await db
+      .insert(botInteractionBatches)
+      .values({
+        adminUserId: me.id,
+        actionType,
+        mode,
+        targetUserId: resolvedTargetUserId,
+        targetPostId: resolvedTargetPostId,
+        botIds: requestedExplicitIds,
+        affectedBotIds,
+        count: totalAffected,
+        boostDelta,
+      })
+      .returning();
+
+    await logAdminAction(
+      me.id,
+      `bot_batch_${actionType}_${mode}`,
+      resolvedTargetPostId ? 'post' : 'user',
+      String(resolvedTargetPostId || resolvedTargetUserId),
+      `${totalAffected} bots (${mode}${boostDelta > 0 ? `, +${boostDelta} boost` : ''})`
+    );
+
+    let updatedPost = null;
+    if (resolvedTargetPostId && targetPostRow) {
+      const [freshPost] = await db.select().from(posts).where(eq(posts.id, resolvedTargetPostId)).limit(1);
+      if (freshPost) {
+        const [enriched] = await enrichPosts([freshPost], me.id);
+        updatedPost = enriched || null;
+      }
+    }
+
+    res.status(201).json({ batch, affectedCount: totalAffected, updatedPost });
+  } catch (err) {
+    console.error('Execute bot interaction error:', err);
+    res.status(500).json({ error: 'No se pudo ejecutar la interacción de bots.' });
+  }
+});
+
+adminRouter.get('/bot-interactions/history', async (_req, res) => {
+  try {
+    const batches = await db
+      .select()
+      .from(botInteractionBatches)
+      .orderBy(desc(botInteractionBatches.createdAt))
+      .limit(60);
+
+    const userIds = new Set<number>();
+    const postIds = new Set<number>();
+    for (const b of batches) {
+      if (b.targetUserId) userIds.add(b.targetUserId);
+      if (b.targetPostId) postIds.add(b.targetPostId);
+      for (const bid of b.affectedBotIds || []) userIds.add(bid);
+    }
+
+    const [userRows, postRows] = await Promise.all([
+      userIds.size ? db.select().from(users).where(inArray(users.id, [...userIds])) : Promise.resolve([]),
+      postIds.size ? db.select().from(posts).where(inArray(posts.id, [...postIds])) : Promise.resolve([]),
+    ]);
+    const userMap = new Map(userRows.map((u) => [u.id, toPublicUser(u)]));
+    const postMap = new Map(postRows.map((p) => [p.id, p]));
+
+    res.json({
+      batches: batches.map((b) => ({
+        ...b,
+        targetUser: b.targetUserId ? userMap.get(b.targetUserId) || null : null,
+        targetPost: b.targetPostId ? postMap.get(b.targetPostId) || null : null,
+        bots: (b.affectedBotIds || []).map((id) => userMap.get(id)).filter(Boolean),
+      })),
+    });
+  } catch (err) {
+    console.error('Bot interaction history error:', err);
+    res.status(500).json({ error: 'Error al cargar el historial de interacciones bot.' });
+  }
+});
+
+adminRouter.post('/bot-interactions/batches/:batchId/revert', async (req: AuthenticatedRequest, res) => {
+  try {
+    const me = req.authUser!;
+    const batchId = Number(req.params.batchId);
+    const [batch] = await db
+      .select()
+      .from(botInteractionBatches)
+      .where(eq(botInteractionBatches.id, batchId))
+      .limit(1);
+    if (!batch) return res.status(404).json({ error: 'Lote de interacción no encontrado.' });
+    if (batch.revertedAt) return res.status(400).json({ error: 'Este lote ya fue revertido anteriormente.' });
+
+    const botIds = Array.isArray(batch.affectedBotIds) ? batch.affectedBotIds : [];
+    const boostDelta = Math.max(0, Number(batch.boostDelta || 0));
+    const reverseAdd = batch.mode === 'remove';
+
+    if (botIds.length > 0) {
+      if (batch.actionType === 'follow' && batch.targetUserId) {
+        if (reverseAdd) {
+          for (const bid of botIds) {
+            await db
+              .insert(follows)
+              .values({ followerId: bid, followingId: batch.targetUserId, status: 'accepted', isBotInteraction: true })
+              .onConflictDoNothing();
+          }
+        } else {
+          await db
+            .delete(follows)
+            .where(and(eq(follows.followingId, batch.targetUserId), inArray(follows.followerId, botIds)));
+        }
+      } else if (batch.actionType === 'like' && batch.targetPostId) {
+        if (reverseAdd) {
+          for (const bid of botIds) {
+            await db
+              .insert(postLikes)
+              .values({ postId: batch.targetPostId, userId: bid, isBotInteraction: true })
+              .onConflictDoNothing();
+          }
+        } else {
+          await db
+            .delete(postLikes)
+            .where(and(eq(postLikes.postId, batch.targetPostId), inArray(postLikes.userId, botIds)));
+        }
+      } else if (batch.actionType === 'repost' && batch.targetPostId) {
+        if (reverseAdd) {
+          for (const bid of botIds) {
+            await db
+              .insert(reposts)
+              .values({ postId: batch.targetPostId, userId: bid, isBotInteraction: true })
+              .onConflictDoNothing();
+          }
+        } else {
+          await db
+            .delete(reposts)
+            .where(and(eq(reposts.postId, batch.targetPostId), inArray(reposts.userId, botIds)));
+        }
+      }
+    }
+
+    if (boostDelta > 0) {
+      if (batch.actionType === 'follow' && batch.targetUserId) {
+        await db
+          .update(users)
+          .set({
+            botFollowerBoost: reverseAdd
+              ? sql`GREATEST(0, COALESCE(bot_follower_boost, 0) + ${boostDelta})`
+              : sql`GREATEST(0, COALESCE(bot_follower_boost, 0) - ${boostDelta})`,
+          })
+          .where(eq(users.id, batch.targetUserId));
+      } else if (batch.actionType === 'like' && batch.targetPostId) {
+        await db
+          .update(posts)
+          .set({
+            botLikesBoost: reverseAdd
+              ? sql`GREATEST(0, COALESCE(bot_likes_boost, 0) + ${boostDelta})`
+              : sql`GREATEST(0, COALESCE(bot_likes_boost, 0) - ${boostDelta})`,
+          })
+          .where(eq(posts.id, batch.targetPostId));
+      } else if (batch.actionType === 'repost' && batch.targetPostId) {
+        await db
+          .update(posts)
+          .set({
+            botRepostsBoost: reverseAdd
+              ? sql`GREATEST(0, COALESCE(bot_reposts_boost, 0) + ${boostDelta})`
+              : sql`GREATEST(0, COALESCE(bot_reposts_boost, 0) - ${boostDelta})`,
+          })
+          .where(eq(posts.id, batch.targetPostId));
+      }
+    }
+
+    if ((batch.actionType === 'like' || batch.actionType === 'repost') && batch.targetPostId) {
+      await recalculatePostCounts(batch.targetPostId);
+    }
+
+    const [updated] = await db
+      .update(botInteractionBatches)
+      .set({ revertedAt: new Date() })
+      .where(eq(botInteractionBatches.id, batchId))
+      .returning();
+
+    await logAdminAction(
+      me.id,
+      'bot_batch_reverted',
+      batch.targetPostId ? 'post' : 'user',
+      String(batch.targetPostId || batch.targetUserId || batchId),
+      `Lote #${batchId} revertido (${batch.count} interacciones)`
+    );
+
+    res.json({ batch: updated });
+  } catch (err) {
+    console.error('Revert bot batch error:', err);
+    res.status(500).json({ error: 'No se pudo revertir la interacción.' });
   }
 });
 

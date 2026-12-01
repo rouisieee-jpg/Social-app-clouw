@@ -26,7 +26,7 @@ export const HashtagFeedModal: React.FC<{
   if (!tag) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-sm p-4 safe-pt safe-pb">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 safe-pt safe-pb">
       <div className="w-full max-w-xl rounded-3xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] p-5 max-h-[88vh] flex flex-col">
         <div className="flex items-center justify-between pb-3 border-b border-[#E6E0F4] dark:border-[#242133]">
           <div className="flex items-center gap-2">

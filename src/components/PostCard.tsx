@@ -888,7 +888,7 @@ export const PostCard: React.FC<{
 
       {/* Report Modal */}
       {showReportModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-sm p-4 safe-pt safe-pb-keyboard">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 safe-pt safe-pb-keyboard">
           <form
             onSubmit={handleReportSubmit}
             className="w-full max-w-sm rounded-3xl bg-white dark:bg-[#14131C] border border-[#E6E0F4] dark:border-[#2A2738] p-5 space-y-4"
